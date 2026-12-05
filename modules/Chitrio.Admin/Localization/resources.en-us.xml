@@ -1,0 +1,4 @@
+<Language Name="English" IsDefault="false" IsRightToLeft="false">
+	<LocaleResource Name="Plugins.FriendlyName.Chitrio.Admin" AppendRootKey="false"><Value>Chitrio Store admin look</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Description.Chitrio.Admin" AppendRootKey="false"><Value>Chitrio look for the shop admin: logo, colours, phone app shell, simple menu, Hindi labels, About page with the source code link.</Value></LocaleResource>
+</Language>

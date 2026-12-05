@@ -1,0 +1,21 @@
+{
+  "name": "Chitrio Store admin",
+  "short_name": "Shop admin",
+  "id": "/admin/?app=chitrio-admin",
+  "start_url": "/admin/?source=app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#faf6f1",
+  "theme_color": "#3a1d10",
+  "icons": [
+    { "src": "/Modules/Chitrio.Admin/brand/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/Modules/Chitrio.Admin/brand/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/Modules/Chitrio.Admin/brand/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Orders", "url": "/admin/order/list/", "icons": [{ "src": "/Modules/Chitrio.Admin/brand/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Add product", "url": "/admin/product/create/", "icons": [{ "src": "/Modules/Chitrio.Admin/brand/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Easy mode", "url": "/easy", "icons": [{ "src": "/Modules/Chitrio.Admin/brand/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

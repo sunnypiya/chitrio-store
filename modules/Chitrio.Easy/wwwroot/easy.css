@@ -191,3 +191,16 @@ details.ez-more > div { padding: 0 14px 14px; display: flex; flex-direction: col
   .ez-stats { grid-template-columns: repeat(4, 1fr); }
   .ez-stat.big { grid-column: span 2; }
 }
+
+/* Desktop and tablet: use the whole screen (Chitrio.Admin layout pass, 5 Dec). Phone layout above is unchanged. */
+@media (min-width: 1024px) {
+  .ez-wrap { max-width: min(1320px, 94vw); padding: 0 24px; }
+  .ez-nav .ez-wrap { max-width: 720px; }
+  .ez-orders { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .ez-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ez-tile.main { grid-column: span 2; }
+  .ez-contact { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 1500px) {
+  .ez-orders { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

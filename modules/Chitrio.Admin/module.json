@@ -1,0 +1,12 @@
+{
+  "$schema": "../module.schema.json",
+  "Author": "Chitrio",
+  "Group": "Admin",
+  "SystemName": "Chitrio.Admin",
+  "FriendlyName": "Chitrio Store admin look",
+  "Description": "Chitrio look for the shop admin: logo, colours, fonts, phone-friendly app shell with bottom tabs, simple menu for small shops, Indian number style, Hindi labels and an About page with the source code link.",
+  "Version": "7.0.0",
+  "MinAppVersion": "7.0.0",
+  "Order": 1,
+  "ResourceRootKey": "Plugins.Chitrio.Admin"
+}
