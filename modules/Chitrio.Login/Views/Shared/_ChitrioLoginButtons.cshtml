@@ -1,0 +1,79 @@
+@model LoginButtonsModel
+@{
+    bool hi = Model.Hi;
+    string L(string en, string h) => hi ? h : en;
+    string Url(string m) => Model.StartUrl + "?m=" + m + "&returnUrl=" + Uri.EscapeDataString(Model.ReturnUrl ?? "/");
+    bool checkout = Model.Place == "checkout";
+}
+<div class="chl chl-@Model.Place" id="chl-@Model.Place">
+    @if (checkout)
+    {
+        <div class="chl-head">
+            <strong>@L("Login to fill your address", "लॉगिन करें, पता अपने आप भर जाएगा")</strong>
+            <span>@L("Your saved address and phone fill in by themselves.", "आपका सेव किया पता और फ़ोन अपने आप भर जाएंगे।")</span>
+        </div>
+    }
+    else if (Model.Place == "register")
+    {
+        <div class="chl-head">
+            <strong>@L("Sign up in one tap", "एक टैप में खाता बनाएं")</strong>
+            <span>@L("No password needed.", "पासवर्ड की ज़रूरत नहीं।")</span>
+        </div>
+    }
+    <div class="chl-btns">
+        @if (Model.Google)
+        {
+            <a class="chl-btn chl-google" href="@Url("google")" rel="nofollow" data-chl>
+                <svg class="chl-ico" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.8c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.8c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>
+                <span class="chl-t">@(checkout ? "Google" : L("Continue with Google", "Google से जारी रखें"))</span><span class="chl-spin" aria-hidden="true"></span>
+            </a>
+        }
+        @if (Model.Otp)
+        {
+            <a class="chl-btn chl-otp" href="@Url("otp")" rel="nofollow" data-chl>
+                <svg class="chl-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+                <span class="chl-t">@(checkout ? L("Mobile OTP", "मोबाइल OTP") : L("Login with mobile OTP", "मोबाइल OTP से लॉगिन"))</span><span class="chl-spin" aria-hidden="true"></span>
+            </a>
+        }
+    </div>
+    <p class="chl-note">@L("We get only your name, email or verified mobile number from the login, to make your account here.", "लॉगिन से हमें सिर्फ़ आपका नाम, ईमेल या सत्यापित मोबाइल नंबर मिलता है, ताकि यहां आपका खाता बन सके।")</p>
+    @if (Model.Place == "register")
+    {
+        <div class="chl-or"><span>@L("or", "या")</span></div>
+    }
+</div>
+<style>
+    .chl{margin:0 0 1rem}.chl-login{margin:.25rem 0 0}
+    .chl-head{display:flex;flex-direction:column;gap:2px;margin-bottom:.6rem}.chl-head strong{font-size:1.05rem}.chl-head span{font-size:.875rem;color:#5b6170}
+    .chl-checkout{border:1px solid #e2e5ea;border-radius:14px;padding:14px;background:#fff}
+    .chl-btns{display:flex;flex-direction:column;gap:10px}
+    .chl-checkout .chl-btns{flex-direction:row;flex-wrap:wrap}.chl-checkout .chl-btn{flex:1 1 140px;min-height:46px;font-size:.95rem}
+    .chl-checkout .chl-note{font-size:.74rem}
+    .chl-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:10px 16px;border-radius:12px;font-weight:600;font-size:1rem;text-decoration:none!important;transition:filter .15s}
+    .chl-btn:hover{filter:brightness(.97)}.chl-ico{width:20px;height:20px;flex:0 0 auto}
+    .chl-google{background:#fff;color:#1f1f1f!important;border:1px solid #c9ced6}
+    .chl-otp{background:#1f7a4d;color:#fff!important;border:1px solid #1f7a4d}
+    .chl-spin{display:none;width:18px;height:18px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:chl-r .8s linear infinite}
+    .chl-btn.busy{pointer-events:none;opacity:.8}.chl-btn.busy .chl-spin{display:inline-block}.chl-btn.busy .chl-ico{display:none}
+    @@keyframes chl-r{to{transform:rotate(360deg)}}
+    .chl-note{font-size:.78rem;color:#6b7180;margin:.6rem 0 0;line-height:1.4}
+    .chl-or{display:flex;align-items:center;gap:10px;color:#8a909c;font-size:.85rem;margin-top:.8rem}.chl-or:before,.chl-or:after{content:"";flex:1;height:1px;background:#e2e5ea}
+</style>
+<script>
+    (function () {
+        var box = document.getElementById('chl-@Model.Place');
+        @if (checkout)
+        {
+            <text>
+            // Checkout: sit right under the page heading of the one-page checkout (once the page body exists).
+            var move = function () { var head = document.querySelector('.ch-qc .ch-qc-head'); if (head && box) head.parentNode.insertBefore(box, head.nextSibling); };
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', move); else move();
+            </text>
+        }
+        box && box.querySelectorAll('[data-chl]').forEach(function (a) {
+            a.addEventListener('click', function () { a.classList.add('busy'); a.setAttribute('aria-busy', 'true'); });
+        });
+        // Back button from the login page: do not leave a spinning button behind.
+        window.addEventListener('pageshow', function () { box && box.querySelectorAll('.busy').forEach(function (a) { a.classList.remove('busy'); }); });
+    })();
+</script>

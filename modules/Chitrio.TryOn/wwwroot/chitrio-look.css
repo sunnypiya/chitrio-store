@@ -1,0 +1,44 @@
+/* Chitrio Try On: product-page button + bottom sheet. Uses the theme's primary colour (--primary) when present. */
+.chlook { margin: .75rem 0 .25rem; }
+.chlook-btn { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .7rem .9rem; border: 1.5px solid var(--primary, #8c1d57);
+  border-radius: 14px; background: #fff; color: #222; text-align: left; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+.chlook-btn:hover, .chlook-btn:focus-visible { background: #fdf6f9; outline: none; }
+.chlook-ico { font-size: 1.6rem; line-height: 1; }
+.chlook-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.chlook-txt b { font-size: 1rem; color: var(--primary, #8c1d57); }
+.chlook-txt small { color: #666; font-size: .8rem; }
+.chlook-arrow { font-size: 1.6rem; color: var(--primary, #8c1d57); }
+html.chlook-lock, html.chlook-lock body { overflow: hidden; }
+.chlook-sheet { position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,.5); display: flex; align-items: flex-end; justify-content: center; }
+.chlook-panel { background: #fff; width: 100%; max-width: 480px; max-height: 94vh; overflow: auto; border-radius: 18px 18px 0 0; padding: 0 0 env(safe-area-inset-bottom); animation: chlook-up .22s ease-out; }
+@media (min-width: 768px) { .chlook-sheet { align-items: center; } .chlook-panel { border-radius: 18px; } }
+@keyframes chlook-up { from { transform: translateY(40px); opacity: .4; } to { transform: none; opacity: 1; } }
+.chlook-head { position: sticky; top: 0; background: #fff; display: flex; align-items: center; justify-content: space-between; padding: .9rem 1rem; border-bottom: 1px solid #eee; font-size: 1.05rem; }
+.chlook-x { border: 0; background: none; font-size: 1.8rem; line-height: 1; color: #555; padding: 0 .25rem; cursor: pointer; }
+.chlook-body { padding: 1rem; }
+.chlook-tip { font-size: .95rem; color: #333; margin: 0 0 .8rem; }
+.chlook-consent { display: flex; gap: .6rem; align-items: flex-start; font-size: .8rem; color: #555; background: #f7f7f7; border-radius: 10px; padding: .65rem .7rem; margin: 0 0 1rem; cursor: pointer; }
+.chlook-consent input { margin-top: .15rem; width: 1.15rem; height: 1.15rem; flex: none; accent-color: var(--primary, #8c1d57); }
+.chlook-row { display: flex; gap: .6rem; flex-wrap: wrap; }
+.chlook-cta { position: relative; flex: 1 1 45%; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 48px; padding: .6rem .8rem;
+  border-radius: 12px; border: 0; background: var(--primary, #8c1d57); color: #fff !important; font-weight: 600; font-size: .95rem; cursor: pointer; overflow: hidden; text-decoration: none; }
+.chlook-cta-2 { background: #fff; color: var(--primary, #8c1d57) !important; border: 1.5px solid var(--primary, #8c1d57); }
+.chlook-cta input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.chlook-cta.is-off { opacity: .45; }
+.chlook-wa { background: #25d366; }
+.chlook-making { display: flex; flex-direction: column; align-items: center; gap: .5rem; text-align: center; padding: .5rem 0 1rem; }
+.chlook-prev { max-height: 38vh; max-width: 100%; border-radius: 12px; filter: blur(3px) brightness(.85); }
+.chlook-spin { width: 38px; height: 38px; border-radius: 50%; border: 4px solid #eee; border-top-color: var(--primary, #8c1d57); animation: chlook-r 0.9s linear infinite; margin-top: -60px; }
+@keyframes chlook-r { to { transform: rotate(360deg); } }
+.chlook-making small { color: #666; }
+.chlook-bar { width: 100%; height: 6px; background: #eee; border-radius: 3px; overflow: hidden; margin-top: .4rem; }
+.chlook-bar i { display: block; height: 100%; width: 0; background: var(--primary, #8c1d57); transition: width .5s linear; }
+.chlook-result { display: block; width: 100%; max-height: 62vh; object-fit: contain; border-radius: 12px; background: #f3f3f3; }
+.chlook-note { font-size: .75rem; color: #777; margin: .5rem 0 .8rem; text-align: center; }
+.chlook-row-small { justify-content: space-between; margin-top: .7rem; }
+.chlook-link { border: 0; background: none; color: #555; text-decoration: underline; font-size: .8rem; padding: .3rem 0; cursor: pointer; }
+.chlook-err { background: #fff4e5; border: 1px solid #ffd8a8; color: #7a4b00; padding: .8rem; border-radius: 10px; font-size: .95rem; }
+/* admin product page picker */
+.chlook-admin { display: inline-flex; align-items: center; gap: .35rem; margin-right: .5rem; }
+.chlook-admin label { margin: 0; font-size: .8rem; color: #555; white-space: nowrap; }
+.chlook-admin select { width: auto; }

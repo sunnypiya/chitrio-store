@@ -1,0 +1,72 @@
+@model ConfigurationModel
+@{
+    Layout = "_ConfigureProvider";
+}
+
+<widget target-zone="admin_button_toolbar_before">
+    <button id="SaveConfigButton" type="submit" name="save" class="btn btn-primary" value="save">
+        <icon name="check" />
+        <span>@T("Admin.Common.Save")</span>
+    </button>
+</widget>
+
+<div class="alert alert-info">
+    @Html.Raw(T("Plugins.Chitrio.TryOn.AdminInstruction"))
+</div>
+
+<form asp-action="Configure">
+    <div asp-validation-summary="All"></div>
+    <div class="adminContent">
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="Enabled" /></div>
+            <div class="adminData"><input type="checkbox" asp-for="Enabled" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="TryOnEnabled" /></div>
+            <div class="adminData"><input type="checkbox" asp-for="TryOnEnabled" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="RoomEnabled" /></div>
+            <div class="adminData"><input type="checkbox" asp-for="RoomEnabled" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="TryOnCategoryIds" /></div>
+            <div class="adminData"><input asp-for="TryOnCategoryIds" class="form-control" placeholder="e.g. 12, 14" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="RoomCategoryIds" /></div>
+            <div class="adminData"><input asp-for="RoomCategoryIds" class="form-control" placeholder="e.g. 20" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="MaxPerIpPerDay" /></div>
+            <div class="adminData"><input asp-for="MaxPerIpPerDay" class="form-control" type="number" min="0" max="50" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="ApiBaseUrl" /></div>
+            <div class="adminData wide"><input asp-for="ApiBaseUrl" class="form-control" placeholder="https://chitrio.com" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="ApiKey" /></div>
+            <div class="adminData wide">
+                <input asp-for="ApiKey" type="password" autocomplete="new-password" class="form-control" placeholder="@(Model.ApiKeyMasked ?? "yta_live_...")" />
+            </div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"></div>
+            <div class="adminData">
+                <button type="button" class="btn btn-secondary" id="chlook-test">@T("Plugins.Chitrio.TryOn.TestConnection")</button>
+                <span id="chlook-test-result" class="ml-2"></span>
+            </div>
+        </div>
+    </div>
+</form>
+
+<script>
+    document.getElementById('chlook-test').addEventListener('click', function () {
+        var out = document.getElementById('chlook-test-result');
+        var fd = new FormData();
+        var t = document.querySelector('input[name="__RequestVerificationToken"]'); if (t) fd.append('__RequestVerificationToken', t.value);
+        fetch('@Url.Action("TestConnection", "LookAdmin", new { area = "Admin" })', { method: 'POST', body: fd, credentials: 'same-origin' })
+            .then(function (r) { return r.json(); }).then(function (j) { out.textContent = j.message; out.className = 'ml-2 ' + (j.ok ? 'text-success' : 'text-danger'); });
+    });
+</script>

@@ -1,0 +1,38 @@
+@{
+    Layout = null;
+    bool hi = ViewBag.Hi == true;
+}
+<!DOCTYPE html>
+<html lang="@(hi ? "hi" : "en")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>@(hi ? "लॉगिन हो रहा है" : "Logging you in")</title>
+    <style>
+        body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans Devanagari',sans-serif;background:#f6f7f9;color:#1b1d22;display:flex;min-height:100vh;align-items:center;justify-content:center}
+        .b{text-align:center;padding:24px}.s{width:36px;height:36px;margin:0 auto 14px;border:3px solid #d5d8de;border-top-color:#1f7a4d;border-radius:50%;animation:r .8s linear infinite}
+        @@keyframes r{to{transform:rotate(360deg)}} p{font-size:16px;margin:0}
+    </style>
+</head>
+<body>
+    <div class="b"><div class="s" aria-hidden="true"></div><p>@(hi ? "लॉगिन हो रहा है..." : "Logging you in...")</p></div>
+    <form id="f" method="post" action="@Url.Content("~/chitrio/login/complete")">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="a" id="a" />
+        <input type="hidden" name="e" id="e" />
+        <noscript><p>@(hi ? "लॉगिन के लिए JavaScript चालू करें।" : "Please turn on JavaScript to log in.")</p></noscript>
+    </form>
+    <script>
+        (function () {
+            var h = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+            // Take the assertion out of the address bar and history before anything else.
+            try { history.replaceState(null, '', location.pathname); } catch (x) { }
+            document.getElementById('a').value = h.get('a') || '';
+            document.getElementById('e').value = h.get('e') || (h.get('a') ? '' : 'failed');
+            document.getElementById('f').submit();
+        })();
+    </script>
+</body>
+</html>

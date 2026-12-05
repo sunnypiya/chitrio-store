@@ -1,0 +1,12 @@
+{
+  "$schema": "../module.schema.json",
+  "Author": "Chitrio",
+  "Group": "Security",
+  "SystemName": "Chitrio.Login",
+  "FriendlyName": "Chitrio Login (Google and mobile OTP for shoppers)",
+  "Description": "Continue with Google and Login with mobile OTP on the login, register and checkout pages, through the central Chitrio login. The shop holds only a public key.",
+  "Version": "7.0.0",
+  "MinAppVersion": "7.0.0",
+  "Order": 3,
+  "ResourceRootKey": "Plugins.Chitrio.Login"
+}

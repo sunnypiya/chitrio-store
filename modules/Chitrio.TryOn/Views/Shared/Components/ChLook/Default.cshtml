@@ -1,0 +1,20 @@
+@model LookWidgetModel
+@{
+    bool tryon = Model.Mode == "tryon";
+    string title = Model.Hindi ? (tryon ? "मुझ पर ट्राई करें" : "अपनी जगह में देखें") : (tryon ? "Try it on me" : "See it in your place");
+    string sub = Model.Hindi ? (tryon ? "अपनी फ़ोटो से देखें यह आप पर कैसा लगेगा" : "अपने कमरे या दुकान की फ़ोटो में देखें")
+                             : (tryon ? "Mujh par try karein: see it on you from one photo" : "Apni jagah mein dekhein: see it in your room or shop");
+    string cfg = System.Text.Json.JsonSerializer.Serialize(new { mode = Model.Mode, productId = Model.ProductId, token = Model.Token, hi = Model.Hindi,
+        name = Model.ProductName, start = Url.Content("~/chitrio-look/start"), status = Url.Content("~/chitrio-look/status/"), del = Url.Content("~/chitrio-look/delete/") });
+}
+<link rel="stylesheet" href="~/Modules/Chitrio.TryOn/chitrio-look.css?v=1" />
+<div class="chlook" data-chlook="@cfg">
+    @* No token input here: this widget sits INSIDE the product form (#pd-form), and a second __RequestVerificationToken
+       would be posted with the cart form as "a,b" and break Add to cart. The script reads the page's own token. *@
+    <button type="button" class="chlook-btn" data-chlook-open>
+        <span class="chlook-ico" aria-hidden="true">@(tryon ? "👗" : "🛋️")</span>
+        <span class="chlook-txt"><b>@title</b><small>@sub</small></span>
+        <span class="chlook-arrow" aria-hidden="true">›</span>
+    </button>
+</div>
+<script src="~/Modules/Chitrio.TryOn/chitrio-look.js?v=1" defer></script>

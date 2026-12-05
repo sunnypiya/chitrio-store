@@ -1,0 +1,26 @@
+<Language Name="Hindi" IsDefault="false" IsRightToLeft="false">
+	<LocaleResource Name="Plugins.FriendlyName.Chitrio.TryOn" AppendRootKey="false"><Value>Chitrio Try On (Mujh par try karein, Apni jagah mein dekhein)</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Description.Chitrio.TryOn" AppendRootKey="false"><Value>Shoppers see a dress on themselves, or a product in their own room, from one photo. The picture is made in your Chitrio account; shopper photos are deleted within 24 hours.</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Chitrio.TryOn" AppendRootKey="false">
+		<Children>
+			<LocaleResource Name="AdminInstruction"><Value><![CDATA[<p>Two buttons on your product pages. <b>Mujh par try karein</b> shows clothes on the shopper from their own full-length photo. <b>Apni jagah mein dekhein</b> shows furniture, decor or large items in the shopper's own room or shop. Your store plan includes free pictures every month; after that each picture uses credits from your <b>Chitrio</b> account (a picture that is not made is not charged). Shopper photos are never saved in your store, are not shown to you, and are deleted within 24 hours.</p><p>Leave the API URL and key empty to use the ones saved in the Chitrio AI module.</p>]]></Value></LocaleResource>
+			<LocaleResource Name="Enabled"><Value>Show the shopper buttons</Value></LocaleResource>
+			<LocaleResource Name="Enabled.Hint"><Value>Off until you switch it on.</Value></LocaleResource>
+			<LocaleResource Name="TryOnEnabled"><Value>Mujh par try karein (clothes)</Value></LocaleResource>
+			<LocaleResource Name="TryOnEnabled.Hint"><Value>Never shown on children's wear.</Value></LocaleResource>
+			<LocaleResource Name="RoomEnabled"><Value>Apni jagah mein dekhein (furniture, decor, large items)</Value></LocaleResource>
+			<LocaleResource Name="RoomEnabled.Hint"><Value>Fill the product's width, height and length to get the right size in the picture.</Value></LocaleResource>
+			<LocaleResource Name="ApiBaseUrl"><Value>Chitrio API URL</Value></LocaleResource>
+			<LocaleResource Name="ApiBaseUrl.Hint"><Value>Empty = the one saved in the Chitrio AI module.</Value></LocaleResource>
+			<LocaleResource Name="ApiKey"><Value>API key</Value></LocaleResource>
+			<LocaleResource Name="ApiKey.Hint"><Value>Empty = the one saved in the Chitrio AI module.</Value></LocaleResource>
+			<LocaleResource Name="TryOnCategoryIds"><Value>Try-on categories (ids)</Value></LocaleResource>
+			<LocaleResource Name="TryOnCategoryIds.Hint"><Value>Comma list of category ids. Empty = chosen by the product and category names (kurta, saree, dress...).</Value></LocaleResource>
+			<LocaleResource Name="RoomCategoryIds"><Value>In-your-room categories (ids)</Value></LocaleResource>
+			<LocaleResource Name="RoomCategoryIds.Hint"><Value>Comma list of category ids. Empty = chosen by the product and category names (chair, sofa, painting...).</Value></LocaleResource>
+			<LocaleResource Name="MaxPerIpPerDay"><Value>Tries per shopper network per day</Value></LocaleResource>
+			<LocaleResource Name="MaxPerIpPerDay.Hint"><Value>Stops one person from using up your credits. 0 = no store limit (your Chitrio account still has its own limits).</Value></LocaleResource>
+			<LocaleResource Name="TestConnection"><Value>Test connection</Value></LocaleResource>
+		</Children>
+	</LocaleResource>
+</Language>

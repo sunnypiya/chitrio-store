@@ -1,0 +1,4 @@
+<Language Name="English" IsDefault="false" IsRightToLeft="false">
+	<LocaleResource Name="Plugins.FriendlyName.Chitrio.Login" AppendRootKey="false"><Value>Chitrio Login (Google and mobile OTP for shoppers)</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Description.Chitrio.Login" AppendRootKey="false"><Value>Continue with Google and Login with mobile OTP through the central Chitrio login.</Value></LocaleResource>
+</Language>

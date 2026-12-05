@@ -1,0 +1,12 @@
+{
+  "$schema": "../module.schema.json",
+  "Author": "Chitrio",
+  "Group": "Marketing",
+  "SystemName": "Chitrio.TryOn",
+  "FriendlyName": "Chitrio Try On (Mujh par try karein, Apni jagah mein dekhein)",
+  "Description": "Shoppers see a dress on themselves, or a product in their own room, from one photo. The picture is made in your Chitrio account; shopper photos are deleted within 24 hours.",
+  "Version": "7.0.0",
+  "MinAppVersion": "7.0.0",
+  "Order": 3,
+  "ResourceRootKey": "Plugins.Chitrio.TryOn"
+}
