@@ -53,7 +53,8 @@ public class RazorpayController : PublicController
             ThemeColor = s.ThemeColor.NullEmpty() ?? "#e3660b",
             KeyId = s.KeyId,
             PrefillName = order.BillingAddress?.GetFullName(),
-            PrefillEmail = order.BillingAddress?.Email,
+            // Phone-only checkouts store a placeholder "...@noemail.invalid" address: never show it to the buyer.
+            PrefillEmail = (order.BillingAddress?.Email ?? "").EndsWith(".invalid", StringComparison.OrdinalIgnoreCase) ? null : order.BillingAddress?.Email,
             PrefillPhone = order.BillingAddress?.PhoneNumber
         };
 

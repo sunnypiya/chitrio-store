@@ -9,6 +9,9 @@ namespace Chitrio.WhatsApp;
 
 internal class Startup : StarterBase
 {
+    // Do not hook into the install wizard: the filters need the database (fresh install returned 500).
+    public override bool Matches(IApplicationContext appContext) => appContext.IsInstalled;
+
     public override void ConfigureServices(IServiceCollection services, IApplicationContext appContext)
     {
         services.AddHttpClient(ChitrioWaClient.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(20))

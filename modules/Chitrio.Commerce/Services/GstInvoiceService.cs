@@ -125,6 +125,14 @@ public class GstInvoiceService
         };
     }
 
+    /// <summary>Issues the bill / tax invoice number when the order is placed (numbers follow order sequence, not first view).</summary>
+    public async Task<string> IssueNumberAsync(Order order)
+    {
+        var s = await _settingFactory.LoadSettingsAsync<CommerceSettings>(order.StoreId);
+        var (number, _) = await EnsureNumberAsync(order, s, s.DocType);
+        return number;
+    }
+
     async Task<(string Number, DateTime DateUtc)> EnsureNumberAsync(Order order, CommerceSettings s, GstDocType docType)
     {
         var existing = order.GenericAttributes.Get<string>(InvoiceNoKey);

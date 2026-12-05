@@ -215,6 +215,11 @@ public class EasyController : ModuleController
         var now = DateTime.UtcNow;
         var picIds = orders.SelectMany(o => o.OrderItems).Select(i => i.Product?.MainPictureId).Where(x => x.HasValue).Select(x => x.Value).Distinct().ToArray();
         var thumbs = await ThumbsAsync(picIds, 128);
+        // "Packed" is marked from the WhatsApp owner page (Chitrio.WhatsApp) as a generic attribute on the order.
+        var orderIds = orders.Select(o => o.Id).ToArray();
+        var packedIds = (await _db.GenericAttributes.AsNoTracking()
+            .Where(a => a.KeyGroup == "Order" && a.Key == EasyOrderFlow.PackedKey && orderIds.Contains(a.EntityId) && a.Value != null && a.Value != "")
+            .Select(a => a.EntityId).ToListAsync()).ToHashSet();
         return orders.Select(o =>
         {
             var addr = o.ShippingAddress ?? o.BillingAddress;
@@ -233,7 +238,7 @@ public class EasyController : ModuleController
                 Total = o.OrderTotal,
                 Cod = EasyOrderFlow.IsCod(o.PaymentMethodSystemName),
                 IsPaid = o.PaymentStatus == PaymentStatus.Paid,
-                StatusKey = EasyOrderFlow.StatusKey(o.OrderStatus, o.ShippingStatus, o.PaymentStatus),
+                StatusKey = EasyOrderFlow.StatusKey(o.OrderStatus, o.ShippingStatus, o.PaymentStatus, packedIds.Contains(o.Id)),
                 Tone = EasyOrderFlow.StatusTone(o.OrderStatus, o.ShippingStatus, o.PaymentStatus),
                 Next = EasyOrderFlow.NextStep(o.OrderStatus, o.ShippingStatus, o.PaymentStatus),
                 Ago = EasyOrderFlow.Ago(lang, o.CreatedOnUtc, now),

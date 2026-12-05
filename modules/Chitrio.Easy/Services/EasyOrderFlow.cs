@@ -46,14 +46,17 @@ public static class EasyOrderFlow
         };
 
     /// <summary>Text key of the simple status label.</summary>
-    public static string StatusKey(OrderStatus os, ShippingStatus ss, PaymentStatus ps)
+    /// <summary>Generic attribute set when the owner marks the order packed (WhatsApp owner page).</summary>
+    public const string PackedKey = "ChitrioOrder.PackedOnUtc";
+
+    public static string StatusKey(OrderStatus os, ShippingStatus ss, PaymentStatus ps, bool packed = false)
     {
         if (os == OrderStatus.Cancelled) return "st_cancelled";
         if (os == OrderStatus.Complete) return "st_done";
         if (os == OrderStatus.Pending) return "st_new";
         return ss switch
         {
-            ShippingStatus.NotYetShipped or ShippingStatus.PartiallyShipped => "st_accepted",
+            ShippingStatus.NotYetShipped or ShippingStatus.PartiallyShipped => packed ? "st_packed" : "st_accepted",
             ShippingStatus.Shipped => "st_sent",
             ShippingStatus.Delivered => "st_delivered",
             _ => "st_accepted",

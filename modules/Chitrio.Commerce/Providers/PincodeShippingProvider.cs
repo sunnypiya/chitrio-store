@@ -24,12 +24,15 @@ public class PincodeShippingProvider : IShippingRateComputationMethod, IConfigur
     private readonly IShippingService _shippingService;
     private readonly ISettingFactory _settingFactory;
     private readonly DeliveryService _delivery;
+    private readonly Lazy<Smartstore.Core.Checkout.Orders.IOrderCalculationService> _calc;
 
-    public PincodeShippingProvider(IShippingService shippingService, ISettingFactory settingFactory, DeliveryService delivery)
+    public PincodeShippingProvider(IShippingService shippingService, ISettingFactory settingFactory, DeliveryService delivery,
+        Lazy<Smartstore.Core.Checkout.Orders.IOrderCalculationService> calc)
     {
         _shippingService = shippingService;
         _settingFactory = settingFactory;
         _delivery = delivery;
+        _calc = calc;
     }
 
     public Localizer T { get; set; } = NullLocalizer.Instance;
@@ -55,13 +58,9 @@ public class PincodeShippingProvider : IShippingRateComputationMethod, IConfigur
         var methods = await _shippingService.GetAllShippingMethodsAsync(request.StoreId, request.MatchRules);
         var pin = request.ShippingAddress?.ZipPostalCode;
 
-        decimal weight = 0, subtotal = 0;
-        foreach (var x in request.Items)
-        {
-            var p = x.Item.Product;
-            weight += (p?.Weight ?? 0) * x.Item.Quantity;
-            subtotal += (p?.Price ?? 0) * x.Item.Quantity;
-        }
+        // Free delivery uses the real cart total (discounts, attributes, tax included), not list prices.
+        var cart = new Smartstore.Core.Checkout.Cart.ShoppingCart(request.Customer, request.StoreId, request.Items);
+        var (subtotal, weight) = await DeliveryService.CartTotalsAsync(_calc.Value, cart);
 
         DeliveryQuote quote = null;
         if (pin.HasValue()) quote = await _delivery.QuoteAsync(s, request.StoreId, pin, weight, subtotal);
@@ -90,7 +89,9 @@ public class PincodeShippingProvider : IShippingRateComputationMethod, IConfigur
                 ShippingMethodId = m.Id,
                 DisplayOrder = m.DisplayOrder,
                 Name = name,
-                Description = T("Plugins.Chitrio.Commerce.Delivery.OptionDesc", eta).ToString(),
+                Description = quote.DaysMax <= 0 ? T("Plugins.Chitrio.Commerce.Delivery.Today").Value
+                    : quote.DaysMax == 1 ? T("Plugins.Chitrio.Commerce.Delivery.Tomorrow").Value
+                    : T("Plugins.Chitrio.Commerce.Delivery.OptionDesc", eta).ToString(),
                 Rate = quote.Fee
             });
         }

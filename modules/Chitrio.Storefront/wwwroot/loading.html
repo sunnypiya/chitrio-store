@@ -1,0 +1,76 @@
+<style id="ch-loading-css">
+#ch-pbar{position:fixed;top:0;left:0;height:3px;width:0;z-index:2147483000;pointer-events:none;opacity:0;background:var(--primary,#e3660b);box-shadow:0 0 8px var(--primary,#e3660b);transition:width .35s ease,opacity .4s ease}
+#ch-pbar.on{opacity:1}
+@keyframes chShimmer{0%{background-position:150% 0}100%{background-position:-50% 0}}
+.art-picture:has(img:not([data-chl])),#pd-gallery .gal-cell .gal:not(:has(img[data-chl])){background:linear-gradient(100deg,#efe9e2 30%,#faf6f1 50%,#efe9e2 70%);background-size:200% 100%;animation:chShimmer 1.2s linear infinite}
+.art-picture img:not([data-chl]),#pd-gallery .gal-cell img:not([data-chl]){opacity:0}
+.art-picture img,#pd-gallery .gal-cell img{transition:opacity .25s ease}
+.ch-busy{pointer-events:none;cursor:progress}
+.ch-busy::before{content:"";display:inline-block;flex:none;width:1em;height:1em;margin-right:.45em;vertical-align:-.15em;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:chSpin .7s linear infinite}
+@keyframes chSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#ch-pbar{transition:none}.art-picture,#pd-gallery .gal{animation:none!important}.art-picture img,#pd-gallery .gal-cell img{transition:none}.ch-busy::before{animation:none;border-right-color:currentColor;opacity:.5}}
+</style>
+<script id="ch-loading-js">
+(function(){
+  /* Image shimmer: mark images loaded (capture phase catches every img load, even before the body is parsed). */
+  function mark(img){ if (img && img.tagName === 'IMG') img.setAttribute('data-chl', '1'); }
+  document.addEventListener('load', function(e){ mark(e.target); }, true);
+  document.addEventListener('error', function(e){ mark(e.target); }, true);
+  function sweep(){ var a = document.querySelectorAll('img:not([data-chl])'); for (var i = 0; i < a.length; i++) if (a[i].complete && (a[i].naturalWidth > 0 || !a[i].currentSrc)) mark(a[i]); }
+  document.addEventListener('DOMContentLoaded', sweep); window.addEventListener('load', sweep);
+  setInterval(sweep, 1500);
+
+  /* Top progress bar: during page load, after a link tap or a form submit. */
+  var bar, w = 0, timer = null;
+  function el(){ if (!bar) { bar = document.createElement('div'); bar.id = 'ch-pbar'; bar.setAttribute('aria-hidden', 'true'); (document.body || document.documentElement).appendChild(bar); } return bar; }
+  function start(){ el(); clearInterval(timer); w = Math.max(w, 8); bar.classList.add('on'); bar.style.width = w + '%';
+    timer = setInterval(function(){ w += (90 - w) * 0.08; bar.style.width = w + '%'; }, 250); }
+  function done(){ if (!bar) return; clearInterval(timer); bar.style.width = '100%';
+    setTimeout(function(){ bar.classList.remove('on'); setTimeout(function(){ w = 0; bar.style.width = '0'; }, 400); }, 250); }
+  start();
+  window.addEventListener('load', done);
+  window.addEventListener('pageshow', function(e){ if (e.persisted) { done(); clearBusy(); } });
+  document.addEventListener('click', function(e){
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    if (a.target && a.target !== '_self' || a.hasAttribute('download')) return;
+    var h = a.getAttribute('href') || '';
+    if (h.charAt(0) === '#' || /^(javascript:|mailto:|tel:|whatsapp:|upi:|intent:)/i.test(h)) return;
+    if (a.host !== location.host) return;
+    if (a.pathname === location.pathname && a.search === location.search && a.hash) return;
+    setTimeout(function(){ if (!e.defaultPrevented) start(); }, 0);
+  });
+  document.addEventListener('submit', function(e){
+    var f = e.target;
+    setTimeout(function(){
+      if (e.defaultPrevented) return;
+      start();
+      var b = f.querySelector('button[type=submit],input[type=submit]'); if (b) busy(b);
+    }, 0);
+  });
+
+  /* Buttons: spinner + disabled while waiting. */
+  var busyList = [];
+  function busy(b){ if (!b || b.classList.contains('ch-busy')) return; b.classList.add('ch-busy'); b.setAttribute('aria-busy', 'true'); b.disabled = true; busyList.push(b);
+    setTimeout(function(){ unbusy(b); }, 15000); }
+  function unbusy(b){ if (!b) return; b.classList.remove('ch-busy'); b.removeAttribute('aria-busy'); b.disabled = false; }
+  function clearBusy(sel){ busyList = busyList.filter(function(b){ if (!sel || b.matches(sel)) { unbusy(b); return false; } return true; }); }
+  var cartSel = '.btn-add-to-cart,#ch-buybar-add';
+  // Capture phase: a second tap while an add-to-cart is still running is ignored (no double quantity).
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest(cartSel + ',#ch-buybar-buy');
+    if (!b) return;
+    if (b.classList.contains('ch-busy')) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    setTimeout(function(){ busy(b); if (b.id === 'ch-buybar-add') busy(document.querySelector('#pd-form .btn-add-to-cart')); }, 0);
+  }, true);
+  document.addEventListener('DOMContentLoaded', function(){
+    if (window.jQuery) jQuery(document).on('ajaxComplete', function(){ setTimeout(function(){ clearBusy(cartSel); }, 150); });
+    // Pincode check: busy while the answer is loading (the result box gets class ok/no when done).
+    var pins = document.querySelectorAll('.ch-pin');
+    for (var i = 0; i < pins.length; i++) (function(box){
+      var btn = box.querySelector('button'), out = box.querySelector('.ch-pin-out'); if (!btn || !out) return;
+      new MutationObserver(function(){ if (/\b(ok|no)\b/.test(out.className)) { unbusy(btn); } else if (out.textContent) { busy(btn); } }).observe(out, { attributes: true, childList: true, characterData: true, subtree: true });
+    })(pins[i]);
+  });
+})();
+</script>

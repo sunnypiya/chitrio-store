@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using System.Net.Http;
 using Chitrio.Commerce.Core;
 using Chitrio.Commerce.Settings;
+using Smartstore.Core.Checkout.Cart;
+using Smartstore.Core.Checkout.Orders;
 using Smartstore.Core.Configuration;
 
 namespace Chitrio.Commerce.Services;
@@ -80,4 +82,32 @@ public class DeliveryService
     }
 
     public static void ClearCache() => Cache.Clear();
+
+    /// <summary>
+    /// The real cart total for COD limits and free delivery: line prices after attributes, tier prices and discounts, tax included.
+    /// Falls back to list price x quantity if the calculation fails.
+    /// </summary>
+    public static async Task<(decimal Total, decimal WeightKg)> CartTotalsAsync(IOrderCalculationService calc, ShoppingCart cart)
+    {
+        decimal total = 0, weight = 0;
+        if (cart == null || !cart.HasItems) return (0, 0);
+        foreach (var x in cart.Items)
+        {
+            total += (x.Item.Product?.Price ?? 0) * x.Item.Quantity;
+            weight += (x.Item.Product?.Weight ?? 0) * x.Item.Quantity;
+        }
+        if (calc != null)
+        {
+            try
+            {
+                var sub = await calc.GetShoppingCartSubtotalAsync(cart, includeTax: true);
+                if (sub?.SubtotalWithDiscount.Amount > 0) total = sub.SubtotalWithDiscount.Amount;
+            }
+            catch
+            {
+                // keep the list-price estimate
+            }
+        }
+        return (total, weight);
+    }
 }

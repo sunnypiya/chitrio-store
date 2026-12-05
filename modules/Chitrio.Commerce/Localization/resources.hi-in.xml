@@ -4,6 +4,8 @@
 	<LocaleResource Name="Plugins.Chitrio.Commerce" AppendRootKey="false">
 		<Children>
 			<LocaleResource Name="Upi.PaymentInfo"><Value>Google Pay, PhonePe, Paytm, BHIM या किसी भी UPI ऐप से भुगतान करें। ऑर्डर के बाद QR कोड और UPI ऐप का बटन दिखेगा।</Value></LocaleResource>
+			<LocaleResource Name="Delivery.Today"><Value>आज पहुँचेगा</Value></LocaleResource>
+			<LocaleResource Name="Delivery.Tomorrow"><Value>कल पहुँचेगा</Value></LocaleResource>
 			<LocaleResource Name="Delivery.OptionDesc"><Value>{0} दिन में पहुँचेगा</Value></LocaleResource>
 			<LocaleResource Name="Delivery.EnterPin"><Value>सही चार्ज और दिन देखने के लिए पिनकोड डालें।</Value></LocaleResource>
 			<LocaleResource Name="Delivery.BadPin"><Value>पते में सही 6 अंकों का पिनकोड डालें।</Value></LocaleResource>

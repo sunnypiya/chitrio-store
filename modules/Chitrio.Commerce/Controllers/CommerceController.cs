@@ -28,8 +28,11 @@ public class CommerceController : PublicController
     private readonly IPaymentService _paymentService;
 
     public CommerceController(SmartDbContext db, DeliveryService delivery, GstInvoiceService gst, CourierService courier,
-        IBarcodeEncoder barcode, IPdfConverter pdf, IPaymentService paymentService)
+        IBarcodeEncoder barcode, IPdfConverter pdf, IPaymentService paymentService,
+        Smartstore.Core.Checkout.Cart.IShoppingCartService cartService, Smartstore.Core.Checkout.Orders.IOrderCalculationService calc)
     {
+        _cartService = cartService;
+        _calc = calc;
         _db = db;
         _delivery = delivery;
         _gst = gst;
@@ -38,6 +41,9 @@ public class CommerceController : PublicController
         _pdf = pdf;
         _paymentService = paymentService;
     }
+
+    private readonly Smartstore.Core.Checkout.Cart.IShoppingCartService _cartService;
+    private readonly Smartstore.Core.Checkout.Orders.IOrderCalculationService _calc;
 
     bool IsHindi => Services.WorkContext.WorkingLanguage?.UniqueSeoCode == "hi";
 
@@ -51,7 +57,18 @@ public class CommerceController : PublicController
     public async Task<IActionResult> Pincode(string pin, decimal w = 0, decimal sub = 0)
     {
         var storeId = Services.StoreContext.CurrentStore.Id;
-        var q = await _delivery.QuoteAsync(storeId, pin, w, sub);
+        var s = await Services.SettingFactory.LoadSettingsAsync<CommerceSettings>(storeId);
+        // COD limit and free delivery follow the buyer's real cart total (not the list price, not a client value).
+        var cart = await _cartService.GetCartAsync(Services.WorkContext.CurrentCustomer, Smartstore.Core.Checkout.Cart.ShoppingCartType.ShoppingCart, storeId);
+        if (cart.HasItems)
+        {
+            var (cartTotal, cartWeight) = await DeliveryService.CartTotalsAsync(_calc, cart);
+            sub = Math.Max(sub, cartTotal);
+            if (w <= 0) w = cartWeight;
+        }
+        var q = await _delivery.QuoteAsync(s, storeId, pin, w, sub);
+        string codBlock = q.Valid && q.Serviceable && q.Cod && s.CodRulesEnabled && sub > 0 ? CodRules.Check(sub, s.CodMinOrderTotal, s.CodMaxOrderTotal, null) : null;
+        if (codBlock != null) q.Cod = false;
         int? stateId = null;
         if (q.StateAbbr.HasValue())
         {
@@ -71,8 +88,17 @@ public class CommerceController : PublicController
         {
             var whenEn = q.DaysMax <= 1 ? (q.DaysMax == 0 ? "today" : "tomorrow") : "by " + by.ToString("ddd, d MMM", en);
             var whenHi = q.DaysMax <= 1 ? (q.DaysMax == 0 ? "आज" : "कल") : by.ToString("ddd, d MMM", hi) + " तक";
-            msgEn = $"Delivery to {q.Pincode} {whenEn}. {(q.Fee == 0 ? "Free delivery." : "Delivery " + feeText + ".")} {(q.Cod ? "Cash on Delivery available." : "Pay online for this pincode.")}";
-            msgHi = $"{q.Pincode} पर डिलीवरी {whenHi}। {(q.Fee == 0 ? "डिलीवरी फ्री।" : "डिलीवरी " + feeText + "।")} {(q.Cod ? "कैश ऑन डिलीवरी उपलब्ध।" : "इस पिनकोड पर ऑनलाइन भुगतान करें।")}";
+            string limitText = Core.Money.Inr(codBlock == "under-minimum" ? s.CodMinOrderTotal : s.CodMaxOrderTotal).Replace(".00", "");
+            string codEn = q.Cod ? "Cash on Delivery available."
+                : codBlock == "over-limit" ? $"Cash on Delivery is for orders up to {limitText}. Pay online for this order."
+                : codBlock == "under-minimum" ? $"Cash on Delivery is for orders from {limitText}. Pay online for this order."
+                : "Pay online for this pincode.";
+            string codHi = q.Cod ? "कैश ऑन डिलीवरी उपलब्ध।"
+                : codBlock == "over-limit" ? $"कैश ऑन डिलीवरी {limitText} तक के ऑर्डर पर है। इस ऑर्डर का भुगतान ऑनलाइन करें।"
+                : codBlock == "under-minimum" ? $"कैश ऑन डिलीवरी {limitText} से ऊपर के ऑर्डर पर है। इस ऑर्डर का भुगतान ऑनलाइन करें।"
+                : "इस पिनकोड पर ऑनलाइन भुगतान करें।";
+            msgEn = $"Delivery to {q.Pincode} {whenEn}. {(q.Fee == 0 ? "Free delivery." : "Delivery " + feeText + ".")} {codEn}";
+            msgHi = $"{q.Pincode} पर डिलीवरी {whenHi}। {(q.Fee == 0 ? "डिलीवरी फ्री।" : "डिलीवरी " + feeText + "।")} {codHi}";
         }
 
         return Json(new

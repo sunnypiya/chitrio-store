@@ -1,0 +1,40 @@
+@using Smartstore.Web.Models.Checkout
+
+@model List<CheckoutProgressStepModel>
+
+@{
+    // Chitrio Store uses a one-page checkout: show 3 steps (Cart, Details and payment, Done) instead of the stock 6.
+    var hi = WorkContext.WorkingLanguage?.UniqueSeoCode == "hi";
+    var active = Model.FirstOrDefault(x => x.Active)?.Name ?? "cart";
+    var current = active == "cart" ? 0 : (active == "complete" ? 2 : 1);
+    var cartUrl = Model.FirstOrDefault(x => x.Name == "cart")?.Url;
+    var steps = new[]
+    {
+        (Label: hi ? "कार्ट" : "Cart", Icon: "cart", Url: cartUrl),
+        (Label: hi ? "पता और भुगतान" : "Address and payment", Icon: "creditcard", Url: (string)null),
+        (Label: hi ? "ऑर्डर हो गया" : "Order placed", Icon: "check", Url: (string)null)
+    };
+}
+
+<zone name="checkout_steps_before" />
+
+<nav aria-label="@T("Aria.Label.CheckoutProcess")">
+    <div class="costeps row g-0 mx-auto" role="list">
+        @for (var i = 0; i < steps.Length; i++)
+        {
+            var s = steps[i];
+            var state = i < current || current == 2 ? "visited" : (i == current ? "active" : "inactive");
+            var link = i < current && current < 2 && s.Url != null;
+            <div class="costep col-4 @state" data-step="@i" role="listitem">
+                <a class="costep-link @(link ? "" : "disabled")" href="@(link ? s.Url : "#")" attr-aria-current='(i == current, "step")' attr-tabindex='(!link, "-1")'>
+                    <span class="costep-icon" aria-hidden="true">
+                        <icon name="@s.Icon" class="d-none d-sm-inline-flex" />
+                    </span>
+                    <span class="costep-label">@s.Label</span>
+                </a>
+            </div>
+        }
+    </div>
+</nav>
+
+<zone name="checkout_steps_after" />

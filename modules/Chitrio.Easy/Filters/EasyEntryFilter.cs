@@ -62,7 +62,9 @@ public class EasyEntryFilter : IAsyncActionFilter
                     }
 
                     _widgets.RegisterHtml("end", new HtmlString(
-                        "<a href=\"/easy\" style=\"position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:1041;display:flex;align-items:center;gap:6px;" +
+                        // Sits above the WhatsApp chat button (theme .ch-wa: 52px at bottom 74px, 84px on product pages, 24px on desktop).
+                        "<style>.ch-easy-fab{bottom:calc(138px + env(safe-area-inset-bottom))}body.ch-pdp .ch-easy-fab{bottom:calc(148px + env(safe-area-inset-bottom))}@media(min-width:992px){.ch-easy-fab{bottom:92px!important;right:24px!important}}</style>" +
+                        "<a href=\"/easy\" class=\"ch-easy-fab\" style=\"position:fixed;right:12px;z-index:1041;display:flex;align-items:center;gap:6px;" +
                         "background:#1f6f5c;color:#fff;border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.2);text-decoration:none\">" +
                         "<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 9 4.5 4h15L21 9\"/><path d=\"M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0\"/><path d=\"M5 12v9h14v-9\"/></svg>" +
                         $"<span>{label}</span></a>"));

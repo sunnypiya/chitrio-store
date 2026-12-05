@@ -18,11 +18,13 @@ public class PaymentRulesFilter : IPaymentMethodFilter
 
     private readonly ISettingFactory _settingFactory;
     private readonly DeliveryService _delivery;
+    private readonly Lazy<Smartstore.Core.Checkout.Orders.IOrderCalculationService> _calc;
 
-    public PaymentRulesFilter(ISettingFactory settingFactory, DeliveryService delivery)
+    public PaymentRulesFilter(ISettingFactory settingFactory, DeliveryService delivery, Lazy<Smartstore.Core.Checkout.Orders.IOrderCalculationService> calc)
     {
         _settingFactory = settingFactory;
         _delivery = delivery;
+        _calc = calc;
     }
 
     public async Task<bool> IsExcludedAsync(PaymentFilterRequest request)
@@ -35,12 +37,8 @@ public class PaymentRulesFilter : IPaymentMethodFilter
 
         if (!s.CodRulesEnabled || request.Cart == null || !request.Cart.HasItems) return false;
 
-        decimal total = 0, weight = 0;
-        foreach (var x in request.Cart.Items)
-        {
-            total += (x.Item.Product?.Price ?? 0) * x.Item.Quantity;
-            weight += (x.Item.Product?.Weight ?? 0) * x.Item.Quantity;
-        }
+        // COD limit uses the real cart total (discounts, attributes, tax included).
+        var (total, weight) = await DeliveryService.CartTotalsAsync(_calc.Value, request.Cart);
 
         DeliveryQuote quote = null;
         var pin = request.Cart.Customer?.ShippingAddress?.ZipPostalCode;

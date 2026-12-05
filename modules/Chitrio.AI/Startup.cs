@@ -10,6 +10,9 @@ namespace Chitrio.AI;
 
 internal class Startup : StarterBase
 {
+    // Do not hook into the install wizard: the filters need the database (fresh install returned 500).
+    public override bool Matches(IApplicationContext appContext) => appContext.IsInstalled;
+
     public override void ConfigureServices(IServiceCollection services, IApplicationContext appContext)
     {
         // Video renders and photo reads can take a while on the Chitrio side; the download of a finished video too.

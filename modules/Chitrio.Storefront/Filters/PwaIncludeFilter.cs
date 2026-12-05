@@ -1,3 +1,4 @@
+using System.IO;
 using System.Net;
 using Chitrio.Storefront.Settings;
 using Microsoft.AspNetCore.Html;
@@ -64,6 +65,9 @@ public class PwaIncludeFilter : IAsyncActionFilter
                 "</a></section>"));
         }
 
+        // Loading feedback for slow networks: top progress bar, image shimmer, busy buttons (wwwroot/loading.html).
+        if (LoadingHtml.Value.Length > 0) _widgetProvider.RegisterHtml("head", new HtmlString(LoadingHtml.Value));
+
         if (_settings.PwaEnabled)
         {
             var color = WebUtility.HtmlEncode(_settings.ThemeColor.NullEmpty() ?? "#e3660b");
@@ -82,6 +86,20 @@ public class PwaIncludeFilter : IAsyncActionFilter
 
         await next();
     }
+
+    static readonly Lazy<string> LoadingHtml = new(() =>
+    {
+        try
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "Modules", "Chitrio.Storefront", "wwwroot", "loading.html");
+            if (!File.Exists(path)) path = Path.Combine(Path.GetDirectoryName(typeof(PwaIncludeFilter).Assembly.Location) ?? "", "wwwroot", "loading.html");
+            return File.Exists(path) ? File.ReadAllText(path) : "";
+        }
+        catch
+        {
+            return "";
+        }
+    });
 
     static string InstallHtml(string label, string close, string color) => $$"""
 <div id="chitrio-install" style="display:none;position:fixed;left:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:1040;align-items:center;gap:2px;background:#fff;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.16);padding:4px">

@@ -17,7 +17,8 @@ public class Events : IConsumer
     public const string CodConfirmUrlKey = "Chitrio.Cod.ConfirmUrl";
     public const string UpiPayUrlKey = "Chitrio.Upi.PayUrl";
 
-    public async Task HandleEventAsync(OrderPlacedEvent message, SmartDbContext db, ISettingFactory settingFactory, IStoreContext storeContext)
+    public async Task HandleEventAsync(OrderPlacedEvent message, SmartDbContext db, ISettingFactory settingFactory, IStoreContext storeContext,
+        Services.GstInvoiceService gst, ILogger<Events> logger)
     {
         var order = message.Order;
         var s = await settingFactory.LoadSettingsAsync<CommerceSettings>(order.StoreId);
@@ -39,6 +40,16 @@ public class Events : IConsumer
             order.GenericAttributes.Set(UpiPayUrlKey, $"{baseUrl}/upi/pay/{order.OrderGuid:N}");
             db.OrderNotes.Add(order, "UPI QR order: check the money in your UPI app, then press Mark as paid.");
             await db.SaveChangesAsync();
+        }
+
+        // The bill number is issued now, so bills are numbered in order sequence (GST rule 46), not when first opened.
+        try
+        {
+            await gst.IssueNumberAsync(order);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Could not issue bill number for order {OrderId}", order.Id);
         }
     }
 }
