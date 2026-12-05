@@ -22,6 +22,23 @@ public class CommerceSettings : ISettings
     /// <summary>COD orders wait for the buyer (WhatsApp link) or the owner (call) to confirm before dispatch.</summary>
     public bool CodConfirmRequired { get; set; } = true;
 
+    // ---- COD shield (risk score per COD order). OFF by default; when ON it replaces CodConfirmRequired:
+    //      low = normal, medium = buyer confirms first, high = the owner's pick below.
+    public bool CodShieldEnabled { get; set; }
+    public int CodShieldMediumAt { get; set; } = 30;
+    public int CodShieldHighAt { get; set; } = 60;
+    /// <summary>confirm | none</summary>
+    public string CodShieldMediumAction { get; set; } = "confirm";
+    /// <summary>confirm | prepaid (offer online pay with a saving) | advance (small advance online) | block (no COD for that order)</summary>
+    public string CodShieldHighAction { get; set; } = "prepaid";
+    /// <summary>Hours the buyer has to confirm.</summary>
+    public int CodShieldConfirmHours { get; set; } = 12;
+    /// <summary>remind (remind once, then the owner decides) | cancel (cancel automatically)</summary>
+    public string CodShieldNoReply { get; set; } = "remind";
+    public decimal CodShieldPrepaidPercent { get; set; } = 5;
+    public decimal CodShieldPrepaidMax { get; set; } = 100;
+    public decimal CodShieldAdvance { get; set; } = 99;
+
     // ---- Delivery ----
     public string OriginPincode { get; set; }
     public bool PincodeBoxOnProduct { get; set; } = true;

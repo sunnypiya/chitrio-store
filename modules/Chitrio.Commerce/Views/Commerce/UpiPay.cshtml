@@ -32,6 +32,7 @@
                     </div>
                     <form method="post" action="@Url.Content("~/upi/paid")" class="text-start border-top pt-3">
                         <input type="hidden" name="orderGuid" value="@Model.OrderGuid" />
+                        <input type="hidden" name="t" value="@Context.Request.Query["t"]" />
                         @Html.AntiForgeryToken()
                         <label class="form-label small mb-1" for="utr">@L("After paying: UPI reference number (12 digits, optional)", "भुगतान के बाद: UPI रेफ़रेंस नंबर (12 अंक, ज़रूरी नहीं)")</label>
                         <input id="utr" name="utr" class="form-control form-control-lg mb-2" inputmode="numeric" maxlength="12" value="@Model.Utr" placeholder="123456789012" />

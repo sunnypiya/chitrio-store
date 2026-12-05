@@ -46,6 +46,7 @@ public class CommerceAdminController : ModuleController
     {
         var model = MiniMapper.Map<CommerceSettings, ConfigurationModel>(settings);
         model.ShiprocketPassword = null; // never sent back to the browser
+        model.CodShieldIsOn = settings.CodShieldEnabled;
         await FillStatusAsync(model, settings);
         return View(model);
     }

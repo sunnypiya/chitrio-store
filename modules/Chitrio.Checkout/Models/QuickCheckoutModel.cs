@@ -41,6 +41,8 @@ public class QuickCheckoutModel
     public string RefundUrl { get; set; }
     public string TrustLine { get; set; }
     public bool PincodeLookup { get; set; }
+    /// <summary>Set when the shop's COD shield took Cash on Delivery off for this order (shown under the payment options).</summary>
+    public string CodNote { get; set; }
 
     public string L(string en, string hi) => Hi ? hi : en;
     public string Err(string field) => FieldErrors.TryGetValue(field, out var e) ? e : null;

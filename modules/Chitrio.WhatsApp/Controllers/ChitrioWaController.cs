@@ -63,7 +63,18 @@ public class ChitrioWaController : PublicController
         string next = WaStage.NextStep(o.OrderStatus, o.ShippingStatus, packed);
         string done;
         // Only the step the page offered (or cancel before shipping): a stale tab cannot skip or repeat a step.
-        if (step == "cancel" && next is WaStage.StepAccept or WaStage.StepPack or WaStage.StepShip)
+        if (step == "codok" && WaCod.Hold(o))
+        {
+            o.GenericAttributes.Set(WaCod.StateKey, "confirmed");
+            o.GenericAttributes.Set("Chitrio.Cod.DecidedUtc", DateTime.UtcNow.ToString("o"));
+            _db.OrderNotes.Add(o, "COD shield: owner confirmed with the buyer (from WhatsApp).", false);
+            done = "codok";
+        }
+        else if (step == next && next == WaStage.StepAccept && WaCod.Hold(o))
+        {
+            return Redirect(Self(id, e, s, "stale"));
+        }
+        else if (step == "cancel" && next is WaStage.StepAccept or WaStage.StepPack or WaStage.StepShip)
         {
             await _orders.CancelOrderAsync(o, false);
             _db.OrderNotes.Add(o, "Cancelled from WhatsApp.");
@@ -132,6 +143,7 @@ public class ChitrioWaController : PublicController
                 "ship" => T2("रवाना हो गया ✓ ग्राहक को WhatsApp पर बता दिया जाएगा.", "Marked as shipped ✓ The buyer will get a WhatsApp update."),
                 "deliver" => T2("पहुंच गया ✓", "Marked as delivered ✓"),
                 "cancel" => T2("ऑर्डर रद्द कर दिया.", "Order cancelled."),
+                "codok" => T2("ग्राहक की पुष्टि दर्ज हो गई ✓ अब ऑर्डर पक्का करें.", "Buyer confirmation saved ✓ You can accept the order now."),
                 _ => T2("यह कदम पहले ही हो चुका है.", "This step was already done."),
             };
             sb.Append($"<div class=\"ok\">{H(m)}</div>");
@@ -149,8 +161,10 @@ public class ChitrioWaController : PublicController
             if (phone.HasValue()) sb.Append($"<div class=\"row\"><a class=\"btn ghost\" href=\"tel:{H(phone)}\">📞 {T2("कॉल करें", "Call")}</a><a class=\"btn ghost\" href=\"https://wa.me/{H(new string(phone.Where(char.IsDigit).ToArray()))}\">💬 WhatsApp</a></div>");
             sb.Append("</div>");
         }
-        sb.Append(Steps(next));
         string action = $"/chitrio/wa/o/{o.Id}?e={e}&s={Uri.EscapeDataString(s)}";
+        bool hold = WaCod.Hold(o) && next == WaStage.StepAccept;
+        sb.Append(WaCod.Card(o, Hi, hold ? action : null));
+        sb.Append(Steps(next));
         if (next == WaStage.StepDone)
         {
             sb.Append($"<p class=\"muted center\">{T2("इस ऑर्डर में अब कुछ करना बाकी नहीं है.", "Nothing left to do on this order.")}</p>");
@@ -164,6 +178,7 @@ public class ChitrioWaController : PublicController
                 WaStage.StepShip => T2("🚚 रवाना कर दिया", "🚚 Mark as shipped"),
                 _ => T2("🏠 पहुंच गया", "🏠 Mark as delivered"),
             };
+            if (!hold) {
             sb.Append($"<form method=\"post\" action=\"{H(action)}\"><input type=\"hidden\" name=\"step\" value=\"{next}\">");
             if (next == WaStage.StepShip)
             {
@@ -171,6 +186,7 @@ public class ChitrioWaController : PublicController
                 sb.Append($"<label>{T2("ट्रैकिंग नंबर (जरूरी नहीं)", "Tracking number (optional)")}</label><input name=\"tracking\" maxlength=\"80\" inputmode=\"text\">");
             }
             sb.Append($"<button class=\"btn big{(a == next ? " pulse" : "")}\" type=\"submit\">{label}</button></form>");
+            }
             if (next is WaStage.StepAccept or WaStage.StepPack or WaStage.StepShip)
                 sb.Append($"<form method=\"post\" action=\"{H(action)}\" onsubmit=\"return confirm('{T2("ऑर्डर रद्द करें?", "Cancel this order?")}')\"><input type=\"hidden\" name=\"step\" value=\"cancel\"><button class=\"btn link\" type=\"submit\">{T2("ऑर्डर रद्द करें", "Cancel order")}</button></form>");
         }

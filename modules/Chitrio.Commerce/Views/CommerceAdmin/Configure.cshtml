@@ -83,6 +83,12 @@
             <div class="adminData"><setting-editor asp-for="CodConfirmRequired"></setting-editor></div>
         </div>
     </div>
+    <div class="alert alert-info mt-3">
+        <b>COD shield</b>: @(Model.CodShieldIsOn ? "ON" : "OFF").
+        Scores every COD order from your own order history (new or repeat buyer, earlier returns, pincode, order value, address, late night, many pieces).
+        Medium risk: the buyer confirms on WhatsApp first. High risk: online payment with a small saving, a small advance, a confirmation, or no COD for that order (your pick).
+        When ON it replaces the "confirm every COD order" switch above. <a href="/easy/cod" target="_blank">Open COD shield settings</a>
+    </div>
     <h5 class="mt-4 mb-2">Delivery by pincode</h5>
     <p class="text-muted">Pincodes you deliver yourself: one rule per line. Ranges, single pincodes and prefixes work: <code>302001-302039, 302040</code> or <code>3021*</code>. Extra settings per line: <code>302001-302099 | fee=40 | days=1 | cod=no | name=Jaipur city</code>. Other pincodes use your courier (if connected) or the all-India rate.</p>
     @if (Model.PincodeErrors.Count > 0) { <div class="alert alert-warning">Skipped entries: @string.Join(", ", Model.PincodeErrors)</div> }

@@ -20,8 +20,14 @@ public class PaymentRulesFilter : IPaymentMethodFilter
     private readonly DeliveryService _delivery;
     private readonly Lazy<Smartstore.Core.Checkout.Orders.IOrderCalculationService> _calc;
 
-    public PaymentRulesFilter(ISettingFactory settingFactory, DeliveryService delivery, Lazy<Smartstore.Core.Checkout.Orders.IOrderCalculationService> calc)
+    private readonly Lazy<CodShieldService> _shield;
+    private readonly Microsoft.AspNetCore.Http.IHttpContextAccessor _http;
+
+    public PaymentRulesFilter(ISettingFactory settingFactory, DeliveryService delivery, Lazy<Smartstore.Core.Checkout.Orders.IOrderCalculationService> calc,
+        Lazy<CodShieldService> shield, Microsoft.AspNetCore.Http.IHttpContextAccessor http)
     {
+        _shield = shield;
+        _http = http;
         _settingFactory = settingFactory;
         _delivery = delivery;
         _calc = calc;
@@ -44,6 +50,27 @@ public class PaymentRulesFilter : IPaymentMethodFilter
         var pin = request.Cart.Customer?.ShippingAddress?.ZipPostalCode;
         if (pin.HasValue()) quote = await _delivery.QuoteAsync(s, request.StoreId, pin, weight, total);
 
-        return CodRules.Check(total, s.CodMinOrderTotal, s.CodMaxOrderTotal, quote) != null;
+        if (CodRules.Check(total, s.CodMinOrderTotal, s.CodMaxOrderTotal, quote) != null) return true;
+
+        // COD shield, shop picked "no COD for high risk": hide COD for THIS order only (never for the buyer in general).
+        if (s.CodShieldEnabled && s.CodShieldHighAction == CodRisk.ActBlock)
+        {
+            var items = _http.HttpContext?.Items;
+            var probe = items?[CodShieldService.ProbeItemKey] as IDictionary<string, string>;
+            const string cacheKey = "Chitrio.Cod.CartScore";
+            var r = items?[cacheKey] as CodRiskResult;
+            if (r == null)
+            {
+                r = await _shield.Value.ScoreCartAsync(request.Cart, s, total, probe);
+                if (items != null && r != null) items[cacheKey] = r;
+            }
+            // Only when the shop can take online payment; otherwise the order goes on as COD and the buyer is asked to confirm.
+            if (r?.Level == CodRisk.High && await _shield.Value.OnlineRouteAsync(s, request.StoreId) != null)
+            {
+                if (items != null) items[CodShieldService.BlockedItemKey] = r;
+                return true;
+            }
+        }
+        return false;
     }
 }

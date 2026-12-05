@@ -61,6 +61,8 @@ public class ChOrderExtrasViewComponent : SmartViewComponent
                 && order.OrderStatus != OrderStatus.Cancelled && ga.Get<DateTime?>("Chitrio.Upi.BuyerSaysPaid") == null,
             CodAwaiting = order.PaymentMethodSystemName == PaymentRulesFilter.CodSystemName && ga.Get<string>(Events.CodStateKey) == "awaiting",
             CodConfirmUrl = ga.Get<string>(Events.CodConfirmUrlKey),
+            CodOffer = ga.Get<string>(CodShieldService.ActionKey) is "prepaid" or "advance" ? ga.Get<string>(CodShieldService.ActionKey) : null,
+            CodOfferAmount = Core.Money.Inr(ga.Get<decimal>(ga.Get<string>(CodShieldService.ActionKey) == "advance" ? CodShieldService.AdvanceKey : CodShieldService.PrepaidOffKey)).Replace(".00", ""),
             TrackingUrl = awb.HasValue() ? ShiprocketApi.TrackingUrl(awb) : null,
             CourierStatus = ga.Get<string>(CourierService.StatusKey)
         };

@@ -14,11 +14,24 @@
         @if (Model.CodAwaiting)
         {
             <div>
-                <b>@L("Cash on Delivery: one quick confirmation", "कैश ऑन डिलीवरी: बस एक पुष्टि")</b>
-                <div class="text-muted small">@L("The shop confirms every COD order before sending it. Tap below now, or answer the shop's call or WhatsApp.", "दुकान हर COD ऑर्डर भेजने से पहले पुष्टि करती है। अभी नीचे टैप करें, या दुकान के कॉल/WhatsApp का जवाब दें।")</div>
+                @if (Model.CodOffer == "prepaid")
+                {
+                    <b>@L($"Pay online now and save {Model.CodOfferAmount}", $"अभी ऑनलाइन भुगतान करें और {Model.CodOfferAmount} बचाएं")</b>
+                    <div class="text-muted small">@L("Or keep Cash on Delivery with one quick confirmation.", "या एक पुष्टि के साथ कैश ऑन डिलीवरी रखें।")</div>
+                }
+                else if (Model.CodOffer == "advance")
+                {
+                    <b>@L($"Cash on Delivery: pay a small advance of {Model.CodOfferAmount}", $"कैश ऑन डिलीवरी: {Model.CodOfferAmount} का छोटा एडवांस दें")</b>
+                    <div class="text-muted small">@L("The rest is paid in cash at delivery. The shop sends the order after the advance.", "बाकी डिलीवरी पर नकद। एडवांस के बाद दुकान ऑर्डर भेजेगी।")</div>
+                }
+                else
+                {
+                    <b>@L("Cash on Delivery: one quick confirmation", "कैश ऑन डिलीवरी: बस एक पुष्टि")</b>
+                    <div class="text-muted small">@L("The shop confirms every COD order before sending it. Tap below now, or answer the shop's call or WhatsApp.", "दुकान हर COD ऑर्डर भेजने से पहले पुष्टि करती है। अभी नीचे टैप करें, या दुकान के कॉल/WhatsApp का जवाब दें।")</div>
+                }
                 @if (Model.CodConfirmUrl.HasValue())
                 {
-                    <a class="btn btn-primary w-100 mt-2" href="@Model.CodConfirmUrl">@L("Confirm my COD order", "मेरा COD ऑर्डर पक्का करें")</a>
+                    <a class="btn btn-primary w-100 mt-2" href="@Model.CodConfirmUrl">@(Model.CodOffer == null ? L("Confirm my COD order", "मेरा COD ऑर्डर पक्का करें") : L("See my options", "मेरे विकल्प देखें"))</a>
                 }
             </div>
         }

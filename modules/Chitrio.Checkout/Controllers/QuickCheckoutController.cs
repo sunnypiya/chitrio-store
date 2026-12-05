@@ -29,6 +29,7 @@ namespace Chitrio.Checkout.Controllers;
 public class QuickCheckoutController : PublicController
 {
     public const string RouteName = "ChitrioQuickCheckout";
+    const string CodSystemName = "Payments.CashOnDelivery";
     static readonly Regex _mobile = new(@"^[6-9]\d{9}$", RegexOptions.Compiled);
 
     private readonly SmartDbContext _db;
@@ -169,7 +170,13 @@ public class QuickCheckoutController : PublicController
         await _db.SaveChangesAsync();
 
         // Delivery + payment choice (validated against what is really offered for this cart and pincode).
+        bool askedCod = CodSystemName.EqualsNoCase(form.PaymentMethod);
         var model = await BuildModelAsync(cart, form, null);
+        if (askedCod && model.CodNote != null)
+        {
+            // The shop's COD shield took COD off for this order: never switch the buyer's payment silently.
+            model.FieldErrors["PaymentMethod"] = model.CodNote;
+        }
         var ga = customer.GenericAttributes;
         if (cart.IsShippingRequired && ga.SelectedShippingOption == null)
         {
@@ -245,7 +252,7 @@ public class QuickCheckoutController : PublicController
         var ga = customer.GenericAttributes;
         var form = new QuickCheckoutForm
         {
-            Email = customer.Email.HasValue() && customer.Email.IsEmail() ? customer.Email : null,
+            Email = customer.Email.HasValue() && customer.Email.IsEmail() && !customer.Email.EndsWith(".invalid", StringComparison.OrdinalIgnoreCase) ? customer.Email : null,
             PaymentMethod = ga.PreferredPaymentMethod,
             ShippingOption = ga.PreferredShippingOption is { } so ? $"{so.ShippingMethodId}___{so.ShippingRateComputationMethodSystemName}" : null
         };
@@ -341,9 +348,23 @@ public class QuickCheckoutController : PublicController
             ga.OfferedShippingOptions = null;
         }
 
+        // What the buyer typed, for the COD shield (Chitrio.Commerce payment filter) to judge THIS order before it is placed.
+        HttpContext.Items["Chitrio.Checkout.Probe"] = new Dictionary<string, string>
+        {
+            ["phone"] = NormalizePhone(form.Phone), ["pincode"] = form.Pincode?.Trim(), ["address1"] = form.Address1?.Trim(),
+            ["address2"] = form.Address2?.Trim(), ["city"] = form.City?.Trim(),
+        };
+        HttpContext.Items.Remove("Chitrio.Cod.CartScore");
+        HttpContext.Items.Remove("Chitrio.Cod.Blocked");
+
         // Payment choice first (fees depend on it), then map both lists with the standard mappers.
         var active = (await _paymentService.LoadActivePaymentProvidersAsync(cart, storeId, PaymentMethodType.Standard | PaymentMethodType.Redirection))
             .Where(x => x.Value.DisplayInPaymentMethodList).Select(x => x.Metadata.SystemName).ToList();
+        if (HttpContext.Items.ContainsKey("Chitrio.Cod.Blocked") && !active.Contains(CodSystemName, StringComparer.OrdinalIgnoreCase))
+        {
+            model.CodNote = L("Cash on Delivery is not available for this order. Please pay online (UPI, card or net banking).",
+                "इस ऑर्डर पर कैश ऑन डिलीवरी उपलब्ध नहीं है। कृपया ऑनलाइन भुगतान करें (UPI, कार्ड या नेट बैंकिंग)।");
+        }
         var pay = active.FirstOrDefault(x => x.EqualsNoCase(form.PaymentMethod))
             ?? active.FirstOrDefault(x => x.EqualsNoCase(ga.PreferredPaymentMethod))
             ?? active.FirstOrDefault();

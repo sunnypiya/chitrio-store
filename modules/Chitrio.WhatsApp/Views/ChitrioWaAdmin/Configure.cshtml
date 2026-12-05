@@ -18,6 +18,14 @@
     <div asp-validation-summary="All"></div>
     <div class="adminContent">
         <div class="adminRow">
+            <div class="adminTitle">@T("Plugins.Chitrio.WhatsApp.OwnNumber")</div>
+            <div class="adminData wide">
+                <div id="cwa-number" class="text-muted">...</div>
+                <a id="cwa-connect" class="btn btn-success mt-2" style="display:none" target="_blank" rel="noopener">@T("Plugins.Chitrio.WhatsApp.ConnectOwnNumber")</a>
+                <div class="form-text text-muted">@T("Plugins.Chitrio.WhatsApp.OwnNumber.Hint")</div>
+            </div>
+        </div>
+        <div class="adminRow">
             <div class="adminTitle"><smart-label asp-for="Enabled" /></div>
             <div class="adminData"><input asp-for="Enabled" type="checkbox" /></div>
         </div>
@@ -96,15 +104,23 @@
             if (r && r.messages) {
                 var h = '<div class="mb-1"><b>' + (r.dry_run ? 'Test mode (not sent)' : 'Live') + '</b></div>';
                 r.messages.forEach(function (m) {
+                    var who = m.who || m.Who, link = m.waLink || m.WaLink;
                     h += '<div style="max-width:420px;background:#dcf8c6;border-radius:10px;padding:10px 12px;margin:6px 0;white-space:pre-wrap;font-size:14px">'
-                        + '<div class="text-muted" style="font-size:12px">' + esc(m.who) + ' ' + esc(m.to) + ' &middot; ' + esc(m.template) + ' (' + esc(m.lang) + ') &middot; <b>' + esc(m.outcome) + '</b></div>'
-                        + esc(m.text) + '</div>';
+                        + '<div class="text-muted" style="font-size:12px">' + esc(who) + ' ' + esc(m.to || m.To) + ' &middot; ' + esc(m.template || m.Template) + ' (' + esc(m.lang || m.Lang) + ') &middot; <b>' + esc(m.outcome || m.Outcome) + '</b></div>'
+                        + esc(m.text || m.Text)
+                        + (link && link.indexOf('https://wa.me/') === 0 ? '<div class="mt-1"><a target="_blank" rel="noopener" href="' + esc(link) + '">Free: confirm to the buyer on WhatsApp</a></div>' : '')
+                        + '</div>';
                 });
                 out.html(h);
             } else out.text((r && (r.message || JSON.stringify(r))) || 'Error');
         }
         function post(url) { out.text('...'); $.ajax({ url: url, type: 'POST' }).done(show).fail(function () { out.text('Error'); }); }
         $('#cwa-test').on('click', function () { post('@Url.Action("TestConnection", "ChitrioWaAdmin", new { area = "Admin" })'); });
+        // The shop's own WhatsApp number: read once on open; the Connect button opens the Chitrio page (Meta's popup runs there).
+        $.ajax({ url: '@Url.Action("TestConnection", "ChitrioWaAdmin", new { area = "Admin" })', type: 'POST' }).done(function (r) {
+            $('#cwa-number').text((r && r.message) || '');
+            if (r && r.ok && r.connect_url && !r.own_number) $('#cwa-connect').attr('href', r.connect_url).show();
+        }).fail(function () { $('#cwa-number').text(''); });
         $('#cwa-send').on('click', function () { post('@Url.Action("SendTest", "ChitrioWaAdmin", new { area = "Admin" })'); });
         $('#cwa-run').on('click', function () { post('@Url.Action("RunNow", "ChitrioWaAdmin", new { area = "Admin" })'); });
     });

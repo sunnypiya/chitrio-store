@@ -1,0 +1,9 @@
+@model ValueTuple<int, string, string>
+@* COD shield piece from Chitrio.Commerce (risk badge / panel / home line). Renders nothing when that module is not installed. *@
+@try
+{
+    @await Component.InvokeAsync("CodShield", new { orderId = Model.Item1, lang = Model.Item2, mode = Model.Item3 })
+}
+catch (InvalidOperationException)
+{
+}

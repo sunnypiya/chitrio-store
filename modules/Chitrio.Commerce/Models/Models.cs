@@ -28,6 +28,34 @@ public class CodConfirmModel
     public string State { get; set; }
     public bool Cancelled { get; set; }
     public bool Hindi { get; set; }
+
+    // COD shield offers (empty when the shield is off or the order is low risk)
+    /// <summary>none | confirm | prepaid | advance</summary>
+    public string ShieldAction { get; set; }
+    /// <summary>yes | no | null: the answer the WhatsApp button pre-picked.</summary>
+    public string Pick { get; set; }
+    public string PrepaidOffText { get; set; }
+    public string PrepaidTotalText { get; set; }
+    public string AdvanceText { get; set; }
+    public string CollectText { get; set; }
+    public string PayUrl { get; set; }
+    public string DueText { get; set; }
+    public bool AdvanceSent { get; set; }
+}
+
+public class CodAdvanceModel
+{
+    public string OrderGuid { get; set; }
+    public string Token { get; set; }
+    public string OrderNumber { get; set; }
+    public string AdvanceText { get; set; }
+    public string CollectText { get; set; }
+    public string UpiId { get; set; }
+    public string PayeeName { get; set; }
+    public string Link { get; set; }
+    public string QrSvg { get; set; }
+    public bool Sent { get; set; }
+    public bool Hindi { get; set; }
 }
 
 public class PincodeWidgetModel
@@ -48,6 +76,9 @@ public class OrderExtrasModel
     public bool UpiPending { get; set; }
     public bool CodAwaiting { get; set; }
     public string CodConfirmUrl { get; set; }
+    /// <summary>COD shield offer on a risky order: prepaid | advance | null.</summary>
+    public string CodOffer { get; set; }
+    public string CodOfferAmount { get; set; }
     public string TrackingUrl { get; set; }
     public string CourierStatus { get; set; }
     public bool OnCompletedPage { get; set; }
@@ -100,6 +131,8 @@ public class ConfigurationModel : ModelBase
     [LocalizedDisplay("*CodMinOrderTotal")] public decimal CodMinOrderTotal { get; set; }
     [LocalizedDisplay("*CodFee")] public decimal CodFee { get; set; }
     [LocalizedDisplay("*CodConfirmRequired")] public bool CodConfirmRequired { get; set; }
+    /// <summary>Display only (not CodShieldEnabled, so the admin save never maps it back and switches the shield off).</summary>
+    public bool CodShieldIsOn { get; set; }
 
     [LocalizedDisplay("*OriginPincode")] public string OriginPincode { get; set; }
     [LocalizedDisplay("*PincodeBoxOnProduct")] public bool PincodeBoxOnProduct { get; set; }

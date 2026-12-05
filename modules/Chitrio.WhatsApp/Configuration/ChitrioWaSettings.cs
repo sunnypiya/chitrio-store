@@ -27,6 +27,12 @@ public class ChitrioWaSettings : ISettings
     /// <summary>Optional discount code for the second reminder (create it under Promotions first).</summary>
     public string CartCoupon { get; set; }
 
+    /// <summary>COD shield: ask risky COD buyers to confirm on the shop's own WhatsApp (Confirm / Cancel buttons).</summary>
+    public bool CodConfirmMessages { get; set; } = true;
+    /// <summary>true = the COD messages are only written to the order notes (test mode), nothing goes to Chitrio or WhatsApp.
+    /// Stays true until the COD templates are approved in the shop's WhatsApp account.</summary>
+    public bool CodConfirmDryRun { get; set; } = true;
+
     /// <summary>The WhatsApp updates box at checkout starts ticked. Off by default: consent must be the buyer's own tick.</summary>
     public bool OptInPreChecked { get; set; }
 

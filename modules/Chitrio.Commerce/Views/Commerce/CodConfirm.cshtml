@@ -3,10 +3,12 @@
     Layout = "_Layout";
     string L(string en, string h) => Model.Hindi ? h : en;
     Assets.AppendTitleParts(L("Confirm your order", "ऑर्डर पक्का करें"));
+    var prepaid = Model.ShieldAction == "prepaid" && Model.PrepaidOffText.HasValue();
+    var advance = Model.ShieldAction == "advance" && Model.AdvanceText.HasValue();
 }
 <div class="page">
     <div class="page-body">
-        <div class="card mx-auto my-3" style="max-width:460px;border-radius:18px">
+        <div class="card mx-auto my-3 ch-codc" style="max-width:460px;border-radius:18px">
             <div class="card-body text-center p-4">
                 <h1 class="h4 mb-1">@L("Cash on Delivery order", "कैश ऑन डिलीवरी ऑर्डर")</h1>
                 <p class="text-muted mb-2">@L("Order", "ऑर्डर") #@Model.OrderNumber</p>
@@ -19,9 +21,33 @@
                 {
                     <div class="alert alert-success">@L("Thank you! Your order is confirmed. Please keep the cash ready at delivery.", "धन्यवाद! आपका ऑर्डर पक्का है। डिलीवरी पर नकद तैयार रखें।")</div>
                 }
-                else if (Model.State == "declined")
+                else if (Model.State == "declined" || Model.State == "expired")
                 {
                     <div class="alert alert-secondary">@L("Noted. This order will not be sent.", "ठीक है, यह ऑर्डर नहीं भेजा जाएगा।")</div>
+                }
+                else if (Model.State == "prepay")
+                {
+                    <div class="alert alert-info">@L("You chose to pay online. Finish the payment to confirm your order.", "आपने ऑनलाइन भुगतान चुना है। ऑर्डर पक्का करने के लिए भुगतान पूरा करें।")</div>
+                    <a class="btn btn-primary btn-lg w-100" style="min-height:52px" href="@Url.Content(Model.PayUrl)">@L("Pay now", "अभी भुगतान करें")</a>
+                }
+                else if (advance)
+                {
+                    @if (Model.AdvanceSent)
+                    {
+                        <div class="alert alert-info">@L("Thank you! The shop will check your advance and send your order.", "धन्यवाद! दुकान आपका एडवांस जांच कर ऑर्डर भेजेगी।")</div>
+                    }
+                    else
+                    {
+                        <p>@L($"To send this order on Cash on Delivery, the shop asks for a small advance of {Model.AdvanceText}. Pay the rest, {Model.CollectText}, at delivery.",
+                               $"इस ऑर्डर को कैश ऑन डिलीवरी पर भेजने के लिए दुकान {Model.AdvanceText} का छोटा एडवांस मांग रही है। बाकी {Model.CollectText} डिलीवरी पर दें।")</p>
+                        <a class="btn btn-success btn-lg w-100 mb-2" style="min-height:52px" href="@Url.Content(Model.PayUrl)">@L($"Pay {Model.AdvanceText} advance now", $"{Model.AdvanceText} एडवांस अभी दें")</a>
+                        <form method="post" action="@Url.Content("~/cod/confirm")">
+                            <input type="hidden" name="orderGuid" value="@Model.OrderGuid" />
+                            <input type="hidden" name="t" value="@Model.Token" />
+                            @Html.AntiForgeryToken()
+                            <button type="submit" name="answer" value="no" class="btn btn-link text-danger w-100">@L("Cancel this order", "यह ऑर्डर रद्द करें")</button>
+                        </form>
+                    }
                 }
                 else
                 {
@@ -30,9 +56,29 @@
                         <input type="hidden" name="orderGuid" value="@Model.OrderGuid" />
                         <input type="hidden" name="t" value="@Model.Token" />
                         @Html.AntiForgeryToken()
-                        <button type="submit" name="answer" value="yes" class="btn btn-success btn-lg w-100 mb-2" style="min-height:52px">@L("Yes, confirm my order", "हाँ, मेरा ऑर्डर पक्का करें")</button>
-                        <button type="submit" name="answer" value="no" class="btn btn-link text-danger w-100">@L("No, I did not order this", "नहीं, यह ऑर्डर मैंने नहीं किया")</button>
+                        @if (prepaid)
+                        {
+                            <div class="border rounded-3 p-3 mb-3 text-start" style="background:#f3fbf5;border-color:#bfe5c9!important">
+                                <b>@L($"Pay online now and save {Model.PrepaidOffText}", $"अभी ऑनलाइन भुगतान करें और {Model.PrepaidOffText} बचाएं")</b>
+                                <div class="small text-muted mb-2">@L($"New total {Model.PrepaidTotalText}. UPI, card or net banking. Faster dispatch.", $"नया कुल {Model.PrepaidTotalText}। UPI, कार्ड या नेट बैंकिंग। जल्दी डिस्पैच।")</div>
+                                <button type="submit" name="answer" value="prepay" class="btn btn-success btn-lg w-100" style="min-height:52px">@L($"Pay {Model.PrepaidTotalText} online", $"{Model.PrepaidTotalText} ऑनलाइन दें")</button>
+                            </div>
+                        }
+                        @if (Model.Pick == "no")
+                        {
+                            <button type="submit" name="answer" value="no" class="btn btn-danger btn-lg w-100 mb-2" style="min-height:52px">@L("Yes, cancel this order", "हाँ, यह ऑर्डर रद्द करें")</button>
+                            <button type="submit" name="answer" value="yes" class="btn btn-link w-100">@L("No, keep my order", "नहीं, मेरा ऑर्डर रखें")</button>
+                        }
+                        else
+                        {
+                            <button type="submit" name="answer" value="yes" class="btn @(prepaid ? "btn-outline-success" : "btn-success") btn-lg w-100 mb-2" style="min-height:52px">@(prepaid ? L("Keep Cash on Delivery", "कैश ऑन डिलीवरी ही रखें") : L("Yes, confirm my order", "हाँ, मेरा ऑर्डर पक्का करें"))</button>
+                            <button type="submit" name="answer" value="no" class="btn btn-link text-danger w-100">@L("No, I did not order this", "नहीं, यह ऑर्डर मैंने नहीं किया")</button>
+                        }
                     </form>
+                    @if (Model.DueText.HasValue())
+                    {
+                        <p class="small text-muted mt-2 mb-0">@L($"Please answer by {Model.DueText}.", $"कृपया {Model.DueText} तक जवाब दें।")</p>
+                    }
                 }
             </div>
         </div>

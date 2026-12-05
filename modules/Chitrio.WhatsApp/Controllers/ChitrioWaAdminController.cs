@@ -74,8 +74,24 @@ public class ChitrioWaAdminController : ModuleController
         var r = await _client.SendAsync(s, Services.StoreContext.CurrentStore.Id, HttpMethod.Get, "status", null, HttpContext.RequestAborted);
         if (!r.Ok) return Json(new { ok = false, message = r.Error });
         using var d = JsonDocument.Parse(r.Json);
-        bool dry = d.RootElement.TryGetProperty("dry_run", out var dr) && dr.ValueKind == JsonValueKind.True;
-        return Json(new { ok = true, message = dry ? "Connected. Test mode: messages are prepared but not sent yet." : "Connected. Messages are live." });
+        var root = d.RootElement;
+        bool dry = root.TryGetProperty("dry_run", out var dr) && dr.ValueKind == JsonValueKind.True;
+        string Str(string k) => root.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+        int Num(string k) => root.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
+        bool own = root.TryGetProperty("connected", out var c) && c.ValueKind == JsonValueKind.True;
+        bool reconnect = root.TryGetProperty("needs_reconnect", out var nr) && nr.ValueKind == JsonValueKind.True;
+        // Own number (Chitrio 2026-12-05): messages go from the SHOP's own WhatsApp Business number, billed by Meta to the shop.
+        string number = own
+            ? $"Your WhatsApp number {Str("number")} is connected. Templates approved: {Num("templates_approved")}, waiting: {Num("templates_pending")}, rejected: {Num("templates_rejected")}."
+            : reconnect ? "Your WhatsApp number needs to be connected again."
+            : "No WhatsApp number of your own is connected yet: nothing is sent on WhatsApp (you still get the order email).";
+        string mode = dry ? " Test mode: messages are prepared but not sent yet." : "";
+        string connectUrl = Str("connect_url");
+        return Json(new
+        {
+            ok = true, message = "Chitrio connected. " + number + mode, own_number = own, needs_reconnect = reconnect, sender = Str("sender"),
+            connect_url = connectUrl != null && connectUrl.StartsWith("https://", StringComparison.Ordinal) ? connectUrl : null,
+        });
     }
 
     /// <summary>The latest order as an OWNER alert only (buyer never messaged from here), so the owner sees exactly what arrives.</summary>

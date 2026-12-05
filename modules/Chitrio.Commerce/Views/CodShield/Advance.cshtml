@@ -1,0 +1,37 @@
+@model CodAdvanceModel
+@{
+    Layout = "_Layout";
+    string L(string en, string h) => Model.Hindi ? h : en;
+    Assets.AppendTitleParts(L("Pay the advance", "एडवांस दें"));
+}
+<div class="page ch-upi-page">
+    <div class="page-body">
+        <div class="card mx-auto my-3" style="max-width:460px;border-radius:18px">
+            <div class="card-body text-center p-4">
+                <h1 class="h4 mb-1">@L("Advance for your COD order", "COD ऑर्डर का एडवांस")</h1>
+                <p class="text-muted mb-2">@L("Order", "ऑर्डर") #@Model.OrderNumber</p>
+                <div class="fw-bold mb-1" style="font-size:2rem">@Model.AdvanceText</div>
+                <p class="small text-muted mb-3">@L($"Pay the rest, {Model.CollectText}, in cash at delivery.", $"बाकी {Model.CollectText} डिलीवरी पर नकद दें।")</p>
+                @if (Model.Sent)
+                {
+                    <div class="alert alert-info">@L("Thank you! The shop will check your advance and send your order.", "धन्यवाद! दुकान आपका एडवांस जांच कर ऑर्डर भेजेगी।")</div>
+                }
+                else
+                {
+                    <a href="@Model.Link" class="btn btn-primary btn-lg w-100 mb-3 ch-upi-app" style="min-height:52px">@L("Pay with UPI app", "UPI ऐप से भुगतान करें")</a>
+                    <div class="small text-muted mb-2">@L("Or scan this QR with any UPI app", "या किसी भी UPI ऐप से यह QR स्कैन करें")</div>
+                    <div class="mx-auto mb-2 p-2 bg-white border rounded" style="width:220px;height:220px">@Html.Raw(Model.QrSvg.Replace("<svg ", "<svg width=\"100%\" height=\"100%\" "))</div>
+                    <div class="mb-3 small">@L("UPI ID", "UPI आईडी"): <b>@Model.UpiId</b><div class="text-muted">@Model.PayeeName</div></div>
+                    <form method="post" action="@Url.Content("~/cod/advance/sent")" class="text-start border-top pt-3">
+                        <input type="hidden" name="orderGuid" value="@Model.OrderGuid" />
+                        <input type="hidden" name="t" value="@Model.Token" />
+                        @Html.AntiForgeryToken()
+                        <label class="form-label small mb-1" for="utr">@L("After paying: UPI reference number (12 digits)", "भुगतान के बाद: UPI रेफ़रेंस नंबर (12 अंक)")</label>
+                        <input id="utr" name="utr" class="form-control form-control-lg mb-2" inputmode="numeric" maxlength="12" placeholder="123456789012" required />
+                        <button type="submit" class="btn btn-success btn-lg w-100" style="min-height:52px">@L("I have paid the advance", "मैंने एडवांस दे दिया")</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

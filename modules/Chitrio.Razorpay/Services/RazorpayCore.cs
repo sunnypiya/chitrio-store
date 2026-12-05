@@ -26,6 +26,14 @@ public static class RazorpayCore
         return a.Length == b.Length && CryptographicOperations.FixedTimeEquals(a, b);
     }
 
+    /// <summary>Constant-time string compare (link tokens).</summary>
+    public static bool FixedEquals(string a, string b)
+    {
+        var x = Encoding.UTF8.GetBytes(a ?? "");
+        var y = Encoding.UTF8.GetBytes(b ?? "");
+        return x.Length == y.Length && CryptographicOperations.FixedTimeEquals(x, y);
+    }
+
     /// <summary>Checkout handler signature: HMAC_SHA256(order_id + "|" + payment_id, key_secret).</summary>
     public static bool VerifyPaymentSignature(string razorpayOrderId, string razorpayPaymentId, string signature, string keySecret)
     {

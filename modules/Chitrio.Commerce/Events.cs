@@ -18,13 +18,33 @@ public class Events : IConsumer
     public const string UpiPayUrlKey = "Chitrio.Upi.PayUrl";
 
     public async Task HandleEventAsync(OrderPlacedEvent message, SmartDbContext db, ISettingFactory settingFactory, IStoreContext storeContext,
-        Services.GstInvoiceService gst, ILogger<Events> logger)
+        Services.GstInvoiceService gst, Services.CodShieldService shield, Smartstore.Scheduling.ITaskStore taskStore, ILogger<Events> logger)
     {
         var order = message.Order;
         var s = await settingFactory.LoadSettingsAsync<CommerceSettings>(order.StoreId);
         var baseUrl = (storeContext.GetStoreById(order.StoreId) ?? storeContext.CurrentStore).GetBaseUrl().TrimEnd('/');
 
-        if (order.PaymentMethodSystemName == PaymentRulesFilter.CodSystemName && s.CodConfirmRequired)
+        if (order.PaymentMethodSystemName == PaymentRulesFilter.CodSystemName && s.CodShieldEnabled)
+        {
+            // COD shield: score this order from the shop's own history; low = normal, medium/high = the shop's action.
+            try
+            {
+                var token = CodRules.NewToken();
+                await shield.ApplyAtPlacementAsync(order, s, $"{baseUrl}/cod/confirm/{order.OrderGuid:N}?t={token}", token);
+                await db.SaveChangesAsync();
+                await taskStore.GetOrAddTaskAsync<Tasks.CodShieldTask>(x =>
+                {
+                    x.Name = "Chitrio COD shield: reminders and time-outs";
+                    x.CronExpression = "*/5 * * * *";
+                    x.Enabled = true;
+                });
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "COD shield failed for order {OrderId}; the order goes on as a normal COD order.", order.Id);
+            }
+        }
+        else if (order.PaymentMethodSystemName == PaymentRulesFilter.CodSystemName && s.CodConfirmRequired)
         {
             var token = CodRules.NewToken();
             var url = $"{baseUrl}/cod/confirm/{order.OrderGuid:N}?t={token}";

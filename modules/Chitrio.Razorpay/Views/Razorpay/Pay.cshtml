@@ -23,8 +23,9 @@
                 {
                     <p class="mb-3">@T("Plugins.Chitrio.Razorpay.PaymentInfo")</p>
                     <button id="rzp-pay" type="button" class="btn btn-primary btn-lg w-100">@T("Plugins.Chitrio.Razorpay.PayNow", Model.AmountFormatted)</button>
-                    <form id="rzp-verify" method="post" action="@Url.Content("~/razorpay/verify")" class="d-none">
+                    <form id="rzp-verify" method="post" action="@Url.Content(Model.VerifyUrl ?? "~/razorpay/verify")" class="d-none">
                         <input type="hidden" name="orderGuid" value="@Model.OrderGuid.ToString("N")" />
+                        <input type="hidden" name="t" value="@Model.Token" />
                         <input type="hidden" name="razorpay_payment_id" />
                         <input type="hidden" name="razorpay_order_id" />
                         <input type="hidden" name="razorpay_signature" />
@@ -69,7 +70,7 @@
                     </script>
                 }
                 <p class="small text-muted mt-3 mb-0">
-                    <a href="@Url.Action("Details", "Order", new { id = Model.OrderId })">@T("Plugins.Chitrio.Razorpay.ViewOrder")</a>
+                    <a href="@(Model.BackUrl ?? (Model.Token != null ? Url.Content("~/cod/confirm/" + Model.OrderGuid.ToString("N") + "?t=" + Uri.EscapeDataString(Model.Token)) : Url.Action("Details", "Order", new { id = Model.OrderId })))">@T("Plugins.Chitrio.Razorpay.ViewOrder")</a>
                 </p>
             </div>
         </div>

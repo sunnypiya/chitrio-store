@@ -27,6 +27,31 @@ public sealed record WaResult(int Status, string Json)
         }
     }
 
+    /// <summary>
+    /// The shop has no WhatsApp number of its own connected (or the owner's number IS the shop's number): Chitrio sent the
+    /// owner nothing and returned a free wa.me link (owner -> buyer, order confirmation). Null when there is none.
+    /// </summary>
+    public string OwnerFallbackLink
+    {
+        get
+        {
+            try
+            {
+                using var d = JsonDocument.Parse(Json);
+                if (!d.RootElement.TryGetProperty("messages", out var ms) || ms.ValueKind != JsonValueKind.Array) return null;
+                foreach (var m in ms.EnumerateArray())
+                    if (m.TryGetProperty("Who", out var w) || m.TryGetProperty("who", out w))
+                        if (w.GetString() == "owner" && (m.TryGetProperty("WaLink", out var l) || m.TryGetProperty("waLink", out l)) && l.ValueKind == JsonValueKind.String)
+                        {
+                            var link = l.GetString();
+                            return link != null && link.StartsWith("https://wa.me/", StringComparison.Ordinal) ? link : null;
+                        }
+            }
+            catch { }
+            return null;
+        }
+    }
+
     /// <summary>Chitrio asked to try again later (quiet hours for a cart reminder).</summary>
     public bool RetryLater
     {

@@ -112,22 +112,25 @@ public class CommerceController : PublicController
 
     // ------------------------------------------------------------------ helpers
 
-    async Task<Order> FindOwnOrderAsync(string id, string paymentSystemName = null)
+    async Task<Order> FindOwnOrderAsync(string id, string paymentSystemName = null, string t = null)
     {
         if (!Guid.TryParse(id, out var guid)) return null;
         var order = await _db.Orders.Include(x => x.BillingAddress).FirstOrDefaultAsync(x => x.OrderGuid == guid);
         if (order == null || order.Deleted) return null;
         if (paymentSystemName != null && order.PaymentMethodSystemName != paymentSystemName) return null;
-        if (order.CustomerId != Services.WorkContext.CurrentCustomer.Id) return null;
+        // The buyer's own browser, or the COD shield link (WhatsApp opens it in another browser) after a switch to online pay.
+        var token = order.GenericAttributes.Get<string>(Events.CodTokenKey);
+        bool byToken = t.HasValue() && token.HasValue() && RazorFree.FixedEquals(token, t);
+        if (order.CustomerId != Services.WorkContext.CurrentCustomer.Id && !byToken) return null;
         return order;
     }
 
     // ------------------------------------------------------------------ UPI QR
 
     [HttpGet, Route("upi/pay/{id}")]
-    public async Task<IActionResult> UpiPay(string id)
+    public async Task<IActionResult> UpiPay(string id, string t = null)
     {
-        var order = await FindOwnOrderAsync(id, UpiQrProvider.SystemName);
+        var order = await FindOwnOrderAsync(id, UpiQrProvider.SystemName, t);
         if (order == null) return NotFound();
         var s = await Services.SettingFactory.LoadSettingsAsync<CommerceSettings>(order.StoreId);
         var model = new UpiPayModel
@@ -151,15 +154,15 @@ public class CommerceController : PublicController
     }
 
     [HttpPost, Route("upi/paid"), ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpiPaid(string orderGuid, string utr)
+    public async Task<IActionResult> UpiPaid(string orderGuid, string utr, string t = null)
     {
-        var order = await FindOwnOrderAsync(orderGuid, UpiQrProvider.SystemName);
+        var order = await FindOwnOrderAsync(orderGuid, UpiQrProvider.SystemName, t);
         if (order == null) return NotFound();
         utr = (utr ?? "").Trim().Replace(" ", "");
         if (utr.HasValue() && !Upi.IsValidUtr(utr))
         {
             NotifyError(IsHindi ? "UPI रेफ़रेंस 12 अंकों का होता है।" : "The UPI reference has 12 digits.");
-            return RedirectToAction(nameof(UpiPay), new { id = orderGuid });
+            return RedirectToAction(nameof(UpiPay), new { id = orderGuid, t });
         }
         if (order.PaymentStatus == PaymentStatus.Pending)
         {
@@ -168,22 +171,46 @@ public class CommerceController : PublicController
             _db.OrderNotes.Add(order, "UPI: buyer says paid" + (utr.HasValue() ? ", UPI ref " + utr : "") + ". Check your UPI app, then Mark as paid.");
             await _db.SaveChangesAsync();
         }
+        if (order.CustomerId != Services.WorkContext.CurrentCustomer.Id) return RedirectToAction(nameof(UpiPay), new { id = orderGuid, t });
         return RedirectToAction("Completed", "Checkout");
     }
 
     // ------------------------------------------------------------------ COD confirm (link sent by WhatsApp / shown to buyer)
 
     [HttpGet, Route("cod/confirm/{id}")]
-    public async Task<IActionResult> CodConfirm(string id, string t)
+    public async Task<IActionResult> CodConfirm(string id, string t, string a = null)
     {
         var order = await FindByTokenAsync(id, t);
         if (order == null) return NotFound();
-        return View(new CodConfirmModel
+        var ga = order.GenericAttributes;
+        var model = new CodConfirmModel
         {
             OrderGuid = order.OrderGuid.ToString("N"), Token = t, OrderNumber = order.GetOrderNumber(),
-            AmountText = Core.Money.Inr(order.OrderTotal), State = order.GenericAttributes.Get<string>(Events.CodStateKey), Hindi = IsHindi,
-            Cancelled = order.OrderStatus == OrderStatus.Cancelled
-        });
+            AmountText = Core.Money.Inr(order.OrderTotal), State = ga.Get<string>(Events.CodStateKey), Hindi = IsHindi,
+            Cancelled = order.OrderStatus == OrderStatus.Cancelled,
+            ShieldAction = ga.Get<string>(CodShieldService.ActionKey), Pick = a is "yes" or "no" ? a : null,
+        };
+        if (DateTime.TryParse(ga.Get<string>(CodShieldService.DueKey), null, System.Globalization.DateTimeStyles.RoundtripKind, out var due))
+            model.DueText = due.AddMinutes(330).ToString(IsHindi ? "d MMM, h:mm tt" : "d MMM, h:mm tt", new System.Globalization.CultureInfo("en-IN"));
+        var g = model.OrderGuid; var te = Uri.EscapeDataString(t);
+        if (model.State == "prepay")
+            model.PayUrl = order.PaymentMethodSystemName == CodShieldService.RazorpaySystemName ? $"~/razorpay/pay/{g}?t={te}" : $"~/upi/pay/{g}?t={te}";
+        else if (model.ShieldAction == CodRisk.ActPrepaid)
+        {
+            var off = ga.Get<decimal>(CodShieldService.PrepaidOffKey);
+            model.PrepaidOffText = Core.Money.Inr(off).Replace(".00", "");
+            model.PrepaidTotalText = Core.Money.Inr(Math.Max(1, order.OrderTotal - off - order.PaymentMethodAdditionalFeeInclTax));
+        }
+        else if (model.ShieldAction == CodRisk.ActAdvance)
+        {
+            var adv = ga.Get<decimal>(CodShieldService.AdvanceKey);
+            model.AdvanceText = Core.Money.Inr(adv).Replace(".00", "");
+            model.CollectText = Core.Money.Inr(order.OrderTotal - adv);
+            model.AdvanceSent = model.State == "advance-check";
+            var shield = HttpContext.RequestServices.GetService(typeof(CodShieldService)) as CodShieldService;
+            model.PayUrl = await shield.RazorpayReadyAsync(order.StoreId) ? $"~/razorpay/advance/{g}?t={te}" : $"~/cod/advance/{g}?t={te}";
+        }
+        return View(model);
     }
 
     /// <summary>POST only, so WhatsApp / link previews never confirm by themselves.</summary>
@@ -192,13 +219,41 @@ public class CommerceController : PublicController
     {
         var order = await FindByTokenAsync(orderGuid, t);
         if (order == null) return NotFound();
-        var state = order.GenericAttributes.Get<string>(Events.CodStateKey);
+        var ga = order.GenericAttributes;
+        var state = ga.Get<string>(Events.CodStateKey);
+        var action = ga.Get<string>(CodShieldService.ActionKey);
         if (state == "awaiting" && order.OrderStatus != OrderStatus.Cancelled)
         {
-            var yes = answer != "no";
-            order.GenericAttributes.Set(Events.CodStateKey, yes ? "confirmed" : "declined");
-            _db.OrderNotes.Add(order, yes ? "COD order confirmed by the buyer (link)." : "Buyer said NO to this COD order (link). Please cancel it.");
-            await _db.SaveChangesAsync();
+            var s = await Services.SettingFactory.LoadSettingsAsync<CommerceSettings>(order.StoreId);
+            var shield = HttpContext.RequestServices.GetService(typeof(CodShieldService)) as CodShieldService;
+            if (answer == "prepay" && action == CodRisk.ActPrepaid)
+            {
+                var route = await shield.SwitchToPrepaidAsync(order, s);
+                var g = order.OrderGuid.ToString("N"); var te = Uri.EscapeDataString(t);
+                if (route == "razorpay") return Redirect(Url.Content($"~/razorpay/pay/{g}?t={te}"));
+                if (route == "upi") return Redirect(Url.Content($"~/upi/pay/{g}?t={te}"));
+            }
+            else if (answer == "yes" && action == CodRisk.ActAdvance)
+            {
+                // COD stays possible only with the advance: the yes button is the pay button here.
+                return RedirectToAction(nameof(CodConfirm), new { id = orderGuid, t });
+            }
+            else if (answer is "yes" or "no")
+            {
+                var yes = answer == "yes";
+                ga.Set(Events.CodStateKey, yes ? "confirmed" : "declined");
+                if (action.HasValue()) ga.Set(CodShieldService.DecidedKey, DateTime.UtcNow.ToString("o"));
+                _db.OrderNotes.Add(order, yes ? "COD order confirmed by the buyer (link)." : "Buyer said NO to this COD order (link)."
+                    + (!yes && !s.CodShieldEnabled ? " Please cancel it." : ""));
+                await _db.SaveChangesAsync();
+                if (!yes && s.CodShieldEnabled && order.OrderStatus == OrderStatus.Pending)
+                {
+                    var orders = HttpContext.RequestServices.GetService(typeof(IOrderProcessingService)) as IOrderProcessingService;
+                    await orders.CancelOrderAsync(order, false);
+                    _db.OrderNotes.Add(order, "COD shield: cancelled because the buyer said no.", false);
+                    await _db.SaveChangesAsync();
+                }
+            }
         }
         return RedirectToAction(nameof(CodConfirm), new { id = orderGuid, t });
     }

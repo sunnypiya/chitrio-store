@@ -35,4 +35,9 @@ public class PayModel
     public string PrefillPhone { get; set; }
     public bool NotConfigured { get; set; }
     public string Error { get; set; }
+    /// <summary>COD shield link token (buyer opened the link in another browser). Null = own browser.</summary>
+    public string Token { get; set; }
+    /// <summary>Null = the normal order payment.</summary>
+    public string VerifyUrl { get; set; }
+    public string BackUrl { get; set; }
 }

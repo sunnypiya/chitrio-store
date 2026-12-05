@@ -1,0 +1,82 @@
+@model Chitrio.Commerce.Settings.CommerceSettings
+@{
+    Layout = null;
+    bool hi = ViewBag.Hindi == true;
+    string L(string en, string h) => hi ? h : en;
+    var saved = ((int, int))ViewBag.Saved;
+    string online = ViewBag.Online as string;
+    string Sel(string a, string b) => a == b ? "checked" : null;
+}
+<!DOCTYPE html>
+<html lang="@(hi ? "hi" : "en")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#1f6f5c" />
+    <title>@L("COD shield", "COD सुरक्षा") · @ViewBag.Shop</title>
+    <link rel="stylesheet" href="/Modules/Chitrio.Easy/easy.css?v=4" />
+    <style>
+        .cs-opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--ez-line, #eee); font-size: 15px; }
+        .cs-opt:first-of-type { border-top: 0; }
+        .cs-opt input { margin-top: 4px; width: 20px; height: 20px; flex: none; }
+        .cs-opt small { display: block; color: var(--ez-sub, #666); font-size: 13px; }
+        .cs-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 0; font-size: 15px; }
+        .cs-row input[type=number] { width: 90px; min-height: 42px; font-size: 16px; padding: 6px 8px; border-radius: 10px; border: 1px solid #ccc; }
+        .cs-sw { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 16px; font-weight: 700; }
+        .cs-sw input { width: 26px; height: 26px; }
+        .cs-lvl { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+        .cs-lvl.m { background: #fff4d6; color: #8a5a00; } .cs-lvl.h { background: #fde3e0; color: #b3261e; }
+    </style>
+</head>
+<body class="ez">
+    <header class="ez-top"><div class="ez-wrap">
+        <a class="ez-back" href="/easy/shop" aria-label="back">&#8592;</a>
+        <div class="ez-top-t"><div class="ez-top-shop">@ViewBag.Shop</div><div class="ez-top-title">@L("COD shield", "COD सुरक्षा")</div></div>
+    </div></header>
+    <div class="ez-wrap">
+        @if (Context.Request.Query["saved"] == "1") { <div class="ez-flash" role="status">@L("Saved", "सेव हो गया")</div> }
+        <main>
+        <p class="ez-muted" style="margin:14px 2px 0">@L("Checks every Cash on Delivery order for signs of a parcel coming back, and asks risky buyers to confirm first. Good buyers order as usual.",
+            "हर कैश ऑन डिलीवरी ऑर्डर में पार्सल वापस आने के संकेत देखती है, और जोखिम वाले ग्राहकों से पहले पुष्टि करवाती है। अच्छे ग्राहक हमेशा की तरह ऑर्डर करते हैं।")</p>
+        <div class="ez-card ez-pad" style="margin-top:12px">
+            <div class="ez-kv"><span>@L("Last 30 days: risky COD orders confirmed", "पिछले 30 दिन: जोखिम वाले COD ऑर्डर पक्के हुए")</span><b>@saved.Item1</b></div>
+            <div class="ez-kv"><span>@L("Stopped before sending", "भेजने से पहले रोके")</span><b>@saved.Item2</b></div>
+        </div>
+        <form method="post" action="/easy/cod">
+            @Html.AntiForgeryToken()
+            <div class="ez-card ez-pad" style="margin-top:14px">
+                <label class="cs-sw">@L("COD shield on", "COD सुरक्षा चालू") <input type="checkbox" name="on" value="true" @(Model.CodShieldEnabled ? "checked" : null) /></label>
+                <input type="hidden" name="on" value="false" />
+            </div>
+            <div class="ez-h"><h2><span class="cs-lvl m">@L("Medium risk", "मध्यम जोखिम")</span></h2></div>
+            <div class="ez-card ez-pad">
+                <label class="cs-opt"><input type="radio" name="medium" value="confirm" @Sel(Model.CodShieldMediumAction, "confirm") /><span>@L("Ask the buyer to confirm on WhatsApp first", "पहले ग्राहक से WhatsApp पर पुष्टि करवाएं")<small>@L("Confirm / Cancel buttons. The order waits until the buyer confirms.", "पक्का करें / रद्द करें बटन। ग्राहक के पक्का करने तक ऑर्डर रुका रहेगा।")</small></span></label>
+                <label class="cs-opt"><input type="radio" name="medium" value="none" @Sel(Model.CodShieldMediumAction, "none") /><span>@L("Just show me the warning", "बस मुझे चेतावनी दिखाएं")</span></label>
+            </div>
+            <div class="ez-h"><h2><span class="cs-lvl h">@L("High risk", "ज़्यादा जोखिम")</span></h2></div>
+            <div class="ez-card ez-pad">
+                <label class="cs-opt"><input type="radio" name="high" value="prepaid" @Sel(Model.CodShieldHighAction, "prepaid") /><span>@L("Offer online payment with a small saving", "छोटी छूट के साथ ऑनलाइन भुगतान का विकल्प दें")<small>@L("The buyer can still keep COD by confirming.", "ग्राहक पुष्टि करके COD भी रख सकता है।")</small></span></label>
+                <label class="cs-opt"><input type="radio" name="high" value="advance" @Sel(Model.CodShieldHighAction, "advance") /><span>@L("Ask for a small advance online, rest in cash", "थोड़ा एडवांस ऑनलाइन, बाकी नकद")</span></label>
+                <label class="cs-opt"><input type="radio" name="high" value="confirm" @Sel(Model.CodShieldHighAction, "confirm") /><span>@L("Ask the buyer to confirm on WhatsApp", "ग्राहक से WhatsApp पर पुष्टि करवाएं")</span></label>
+                <label class="cs-opt"><input type="radio" name="high" value="block" @Sel(Model.CodShieldHighAction, "block") /><span>@L("No COD for that order (online payment only)", "उस ऑर्डर पर COD नहीं (सिर्फ़ ऑनलाइन भुगतान)")<small>@L("Only that order. The same buyer can use COD again later.", "सिर्फ़ उसी ऑर्डर पर। वही ग्राहक बाद में COD ले सकता है।")</small></span></label>
+                @if (online == null)
+                {
+                    <p class="ez-hint">@L("Online payment is not set up yet, so risky buyers are asked to confirm instead. Add your UPI ID or Razorpay in settings.", "ऑनलाइन भुगतान अभी चालू नहीं है, इसलिए जोखिम वाले ग्राहकों से पुष्टि ली जाएगी। सेटिंग्स में अपना UPI ID या Razorpay जोड़ें।")</p>
+                }
+                <div class="cs-row"><span>@L("Saving for online payment (%)", "ऑनलाइन भुगतान पर छूट (%)")</span><input type="number" name="percent" min="0" max="20" step="1" value="@Model.CodShieldPrepaidPercent.ToString("0")" /></div>
+                <div class="cs-row"><span>@L("Saving at most (₹)", "छूट ज़्यादा से ज़्यादा (₹)")</span><input type="number" name="max" min="0" max="1000" step="1" value="@Model.CodShieldPrepaidMax.ToString("0")" /></div>
+                <div class="cs-row"><span>@L("Advance amount (₹)", "एडवांस राशि (₹)")</span><input type="number" name="advance" min="0" max="2000" step="1" value="@Model.CodShieldAdvance.ToString("0")" /></div>
+            </div>
+            <div class="ez-h"><h2>@L("If the buyer does not answer", "अगर ग्राहक जवाब न दे")</h2></div>
+            <div class="ez-card ez-pad">
+                <div class="cs-row"><span>@L("Wait (hours)", "इंतज़ार (घंटे)")</span><input type="number" name="hours" min="1" max="72" step="1" value="@Model.CodShieldConfirmHours" /></div>
+                <label class="cs-opt"><input type="radio" name="noReply" value="remind" @Sel(Model.CodShieldNoReply, "remind") /><span>@L("Remind once, then I decide", "एक बार याद दिलाएं, फिर मैं तय करूँगा")</span></label>
+                <label class="cs-opt"><input type="radio" name="noReply" value="cancel" @Sel(Model.CodShieldNoReply, "cancel") /><span>@L("Cancel the order automatically", "ऑर्डर अपने आप रद्द करें")</span></label>
+            </div>
+            <button type="submit" class="ez-btn pri block" style="margin:18px 0 30px">@L("Save", "सेव करें")</button>
+        </form>
+        </main>
+    </div>
+</body>
+</html>

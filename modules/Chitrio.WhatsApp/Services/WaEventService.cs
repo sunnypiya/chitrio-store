@@ -139,6 +139,10 @@ public class WaEventService
             if (!r.Ok) { errors.Add($"order {id}: {r.Error}"); if (r.Status is 0 or >= 500 or 429) break; continue; }
             o.GenericAttributes.Set(WaStage.GaPlacedSent, now.ToString("o"));
             o.GenericAttributes.Set(WaStage.GaBuyerOptIn, optIn);
+            // No WhatsApp number of the shop's own yet: no paid message was sent. The admin order page gets a free one-tap
+            // link to confirm the order to the buyer on WhatsApp from the owner's phone (the store's order email still goes).
+            if (r.OwnerFallbackLink is { } wa)
+                _db.OrderNotes.Add(o, "WhatsApp: confirm this order to the buyer for free (opens WhatsApp on your phone): " + wa, false);
             o.GenericAttributes.Set(WaStage.GaStageSent, WaStage.Placed);
             await _db.SaveChangesAsync(ct);
             placed++;
@@ -220,7 +224,92 @@ public class WaEventService
             }
         }
 
+        // 4. COD shield: risky COD buyers confirm on the shop's own WhatsApp (and get one reminder when the shop reminds).
+        if (s.CodConfirmMessages) await CodAsksAsync(s, store, now, errors, ct);
+
         if (errors.Count > 0) _logger.LogWarning("Chitrio WhatsApp: {Count} event(s) not reported: {First}", errors.Count, errors[0]);
         return new RunResult(placed, stages, carts, errors);
+    }
+
+    public const string GaCodAsk = "ChitrioWa.CodAskSent", GaCodRemind = "ChitrioWa.CodRemindSent", GaCodDry = "ChitrioWa.CodAskDryRun";
+
+    /// <summary>
+    /// One message per risky COD order (confirm / prepaid offer / advance), plus one reminder after the shop's
+    /// "no answer" time. Opted-in buyers only. Dry run (default until the templates are approved): the message is written
+    /// to the order notes and nothing leaves the shop.
+    /// </summary>
+    private async Task CodAsksAsync(ChitrioWaSettings s, Store store, DateTime now, List<string> errors, CancellationToken ct)
+    {
+        var waiting = await _db.GenericAttributes.AsNoTracking()
+            .Where(g => g.KeyGroup == nameof(Order) && g.Key == WaCod.StateKey && g.Value == "awaiting")
+            .Select(g => g.EntityId).OrderByDescending(x => x).Take(100).ToListAsync(ct);
+        if (waiting.Count == 0) return;
+        var asked = await OrderIdsWithAsync(GaCodAsk, waiting);
+        var reminded = await OrderIdsWithAsync(GaCodRemind, waiting);
+        var remindDue = await OrderIdsWithAsync(WaCod.RemindKey, waiting);
+        int n = 0;
+        foreach (var id in waiting)
+        {
+            if (n >= Batch) break;
+            string kind;
+            if (!asked.Contains(id)) kind = null;               // first message: kind from the shop's action
+            else if (remindDue.Contains(id) && !reminded.Contains(id)) kind = "reminder";
+            else continue;
+            var o = await Orders(store.Id).FirstOrDefaultAsync(x => x.Id == id, ct);
+            if (o == null || o.OrderStatus == OrderStatus.Cancelled || o.CreatedOnUtc < now.AddDays(-4)) continue;
+            var ga = o.GenericAttributes;
+            var action = ga.Get<string>(WaCod.ActionKey);
+            if (!action.HasValue() || action == "none") continue;
+            kind ??= action is "prepaid" or "advance" ? action : "confirm";
+            var link = ga.Get<string>(WaCod.LinkKey);
+            if (!link.HasValue()) continue;
+
+            string lang = WaStage.Lang(await CultureOfAsync(o.CustomerLanguageId));
+            bool optIn = await CustomerOptedInAsync(o.CustomerId);
+            var addr = o.BillingAddress ?? o.ShippingAddress;
+            string total = WaStage.Money(o.OrderTotal * (o.CurrencyRate > 0 ? o.CurrencyRate : 1), o.CustomerCurrencyCode);
+            decimal amt = kind == "prepaid" ? ga.Get<decimal>(WaCod.PrepaidOffKey) : kind == "advance" ? ga.Get<decimal>(WaCod.AdvanceKey) : 0;
+            string amount = amt > 0 ? WaStage.Money(amt, "INR") : null;
+            var links = new Dictionary<string, string>
+            {
+                ["confirm"] = link + "&a=yes",
+                ["cancel"] = link + "&a=no",
+            };
+            if (kind is "prepaid" or "advance") links["pay"] = link;
+            var (template, text, buttons) = WaCod.Render(kind, lang == "hi", addr?.FirstName, o.GetOrderNumber(), total, store.Name, amount);
+
+            if (s.CodConfirmDryRun || !optIn)
+            {
+                // Test mode, or the buyer did not tick WhatsApp updates: nothing is sent. The owner can still use "Ask on WhatsApp".
+                string why = !optIn ? "buyer did not opt in to WhatsApp, not sent" : "test mode, not sent";
+                var urls = kind switch { "reminder" => new[] { link }, "prepaid" => new[] { link, links["confirm"] }, "advance" => new[] { link, links["cancel"] }, _ => new[] { links["confirm"], links["cancel"] } };
+                var btn = string.Join(" | ", buttons.Select((b, i) => $"[{b}] {(i < urls.Length ? urls[i] : link)}"));
+                _db.OrderNotes.Add(o, $"WhatsApp COD {kind} ({why}): template {template} ({lang}) to {Mask(addr?.PhoneNumber)}: " + text + " " + btn, false);
+                ga.Set(GaCodDry, $"{template}|{lang}|{(optIn ? "opted-in" : "no-opt-in")}");
+            }
+            else
+            {
+                var body = new
+                {
+                    shop = Shop(store, s),
+                    order = new { @ref = o.Id.ToString(), number = o.GetOrderNumber(), total },
+                    buyer = new { name = addr?.FirstName, phone = (o.BillingAddress?.PhoneNumber).NullEmpty() ?? o.ShippingAddress?.PhoneNumber, opted_in = true, lang },
+                    kind,
+                    amount,
+                    links,
+                };
+                var r = await _client.SendAsync(s, store.Id, HttpMethod.Post, "cod-confirm", body, ct);
+                if (!r.Ok) { errors.Add($"cod {id} {kind}: {r.Error}"); if (r.Status is 0 or >= 500 or 429) break; continue; }
+            }
+            ga.Set(kind == "reminder" ? GaCodRemind : GaCodAsk, now.ToString("o"));
+            await _db.SaveChangesAsync(ct);
+            n++;
+        }
+    }
+
+    private static string Mask(string phone)
+    {
+        var d = new string((phone ?? "").Where(char.IsDigit).ToArray());
+        return d.Length >= 4 ? "+91 ••••• " + d[^4..] : "(no number)";
     }
 }

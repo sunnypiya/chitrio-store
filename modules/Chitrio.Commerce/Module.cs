@@ -13,6 +13,7 @@ using Smartstore.Core.Configuration;
 using Smartstore.Core.Stores;
 using Smartstore.Engine.Modularity;
 using Smartstore.Http;
+using Smartstore.Scheduling;
 
 namespace Chitrio.Commerce;
 
@@ -21,8 +22,11 @@ internal class Module : ModuleBase, IConfigurable
     private readonly ISettingFactory _settingFactory;
     private readonly IStoreContext _storeContext;
 
-    public Module(ISettingFactory settingFactory, IStoreContext storeContext)
+    private readonly Smartstore.Scheduling.ITaskStore _taskStore;
+
+    public Module(ISettingFactory settingFactory, IStoreContext storeContext, Smartstore.Scheduling.ITaskStore taskStore)
     {
+        _taskStore = taskStore;
         _settingFactory = settingFactory;
         _storeContext = storeContext;
     }
@@ -49,6 +53,7 @@ internal class Module : ModuleBase, IConfigurable
 
     public override async Task UninstallAsync()
     {
+        await _taskStore.TryDeleteTaskAsync<Tasks.CodShieldTask>();
         await DeleteLanguageResourcesAsync();
         await DeleteSettingsAsync<CommerceSettings>();
         await base.UninstallAsync();

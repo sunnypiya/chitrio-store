@@ -40,6 +40,10 @@
     {
         <p class="text-danger small">@Model.Err("PaymentMethod")</p>
     }
+    else if (Model.CodNote != null)
+    {
+        <p class="small ch-qc-codnote" style="background:#fff7e6;border-radius:10px;padding:8px 10px">@Model.CodNote</p>
+    }
     <div role="radiogroup" aria-labelledby="qc-h-pay">
         @foreach (var p in Model.Payment.PaymentMethods)
         {
