@@ -1,15 +1,38 @@
 @model ProductsModel
 @{
     Layout = "_EasyLayout";
-    var here = "/easy/products?f=" + Model.Filter + (Model.Q.HasValue() ? "&q=" + Uri.EscapeDataString(Model.Q) : "") + (Model.Page > 1 ? "&page=" + Model.Page : "");
+    var here = "/easy/products?f=" + Model.Filter + (Model.Q.HasValue() ? "&q=" + Uri.EscapeDataString(Model.Q) : "") + (Model.Page > 1 ? "&page=" + Model.Page : "") + (Model.Select ? "&sel=1" : "");
     string Tab(string key, string label, int? n) =>
-        $"<a href=\"/easy/products?f={key}{(Model.Q.HasValue() ? "&q=" + Uri.EscapeDataString(Model.Q) : "")}\" class=\"{(Model.Filter == key ? "on" : "")}\">{System.Net.WebUtility.HtmlEncode(label)}{(n > 0 ? $"<i>{n}</i>" : "")}</a>";
+        $"<a href=\"/easy/products?f={key}{(Model.Q.HasValue() ? "&q=" + Uri.EscapeDataString(Model.Q) : "")}{(Model.Select ? "&sel=1" : "")}\" class=\"{(Model.Filter == key ? "on" : "")}\">{System.Net.WebUtility.HtmlEncode(label)}{(n > 0 ? $"<i>{n}</i>" : "")}</a>";
+}
+<link rel="stylesheet" href="/Modules/Chitrio.Easy/catalog.css?v=1" />
+@if (Model.Undo.HasValue())
+{
+    <form method="post" action="/easy/bulk/undo" class="cz-undo">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="token" value="@Model.Undo" />
+        <span>@Model.T("bulk_undo_q")</span>
+        <button type="submit" class="ez-btn sm ghost" data-busy>@Model.T("undo")</button>
+    </form>
 }
 <form class="ez-search" method="get" action="/easy/products">
-    <input type="search" name="q" value="@Model.Q" placeholder="@Model.T("search")" enterkeyhint="search" />
+    <input type="search" name="q" value="@Model.Q" placeholder="@Model.T("search_or_code")" enterkeyhint="search" />
     <input type="hidden" name="f" value="@Model.Filter" />
+    @if (Model.Select) { <input type="hidden" name="sel" value="1" /> }
+    <a class="ez-btn soft cz-scanq" href="/easy/scan" aria-label="@Model.T("scan_title")"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg></a>
     <a class="ez-btn acc" href="/easy/products/new" aria-label="@Model.T("add_product")">+</a>
 </form>
+<div class="cz-quick">
+    <a href="/easy/photos">@Model.T("q_photos")</a>
+    <a href="/easy/import">@Model.T("q_excel")</a>
+    <a href="/easy/scan?mode=count">@Model.T("q_count")</a>
+    @if (Model.Select) { <a href="/easy/products?f=@Model.Filter" class="on">@Model.T("q_select_done")</a> } else { <a href="@(here + "&sel=1")">@Model.T("q_select")</a> }
+    <a href="/easy/catalog">@Model.T("q_more")</a>
+</div>
+@if (Model.Drafts > 0)
+{
+    <a class="ez-warnbar cz-draftbar" href="/easy/photos">@Model.T("ph_waiting", Model.Drafts)</a>
+}
 <div class="ez-tabs">
     @Html.Raw(Tab("all", Model.T("f_all"), null))
     @Html.Raw(Tab("out", Model.T("f_out"), Model.Counts["out"]))
@@ -17,16 +40,25 @@
     @Html.Raw(Tab("hidden", Model.T("f_hidden"), Model.Counts["hidden"]))
 </div>
 <div style="height:12px"></div>
+@if (Model.Select)
+{
+    <form id="cz-sel" method="get" action="/easy/bulk"></form>
+    <label class="cz-selall"><input type="checkbox" id="cz-selall" /> <span>@Model.T("select_all")</span></label>
+}
 @if (Model.Products.Count == 0)
 {
     <div class="ez-card ez-empty">@Model.T("no_products")</div>
 }
 else
 {
-    <div class="ez-prods">
+    <div class="ez-prods @(Model.Select ? "cz-selecting" : "")">
         @foreach (var p in Model.Products)
         {
             <div class="ez-card ez-prod @(p.Published ? "" : "off")">
+                @if (Model.Select)
+                {
+                    <label class="cz-check"><input type="checkbox" name="ids" value="@p.Id" form="cz-sel" aria-label="@p.Name" /></label>
+                }
                 <a class="ez-prod-main" href="/easy/products/@p.Id">
                     @if (p.Thumb.HasValue()) { <img class="ez-thumb" src="@p.Thumb" alt="" loading="lazy" width="56" height="56" /> } else { <span class="ez-thumb"></span> }
                     <span class="ez-prod-n">
@@ -34,23 +66,42 @@ else
                         <span>@EasyOrderFlow.Money(p.Price)</span>@if (p.ComparePrice > p.Price) {<s>@EasyOrderFlow.Money(p.ComparePrice)</s>}
                         <span class="ez-order-meta">
                             @if (!p.Published) { <span class="ez-pill mute">@Model.T("hidden")</span> }
+                            @if (p.Variants > 0) { <span class="ez-pill info">@Model.T("n_variants", p.Variants)</span> }
                             @if (p.Out) { <span class="ez-pill warn">@Model.T("out_of_stock")</span> }
-                            else if (p.Low) { <span class="ez-pill warn">@Model.T("pieces_left", p.Qty)</span> }
+                            else if (p.Low) { <span class="ez-pill warn">@(p.Variants > 0 ? Model.T("some_low", p.Qty) : Model.T("pieces_left", p.Qty))</span> }
                             else if (p.Qty.HasValue) { <span class="ez-pill ok">@Model.T("pieces_left", p.Qty)</span> }
                         </span>
                     </span>
                 </a>
-                <form method="post" action="/easy/products/@p.Id/stock">
-                    @Html.AntiForgeryToken()
-                    <input type="hidden" name="inStock" value="@(p.Out ? "true" : "false")" />
-                    <input type="hidden" name="back" value="@here" />
-                    <button type="submit" class="ez-btn sm @(p.Out ? "pri" : "ghost")" data-busy>@Model.T(p.Out ? "mark_in" : "mark_out")</button>
-                </form>
+                @if (!Model.Select)
+                {
+                    @if (p.Variants > 0)
+                    {
+                        <a class="ez-btn sm ghost" href="/easy/products/@p.Id/variants#grid">@Model.T("stock")</a>
+                    }
+                    else
+                    {
+                        <form method="post" action="/easy/products/@p.Id/stock">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="inStock" value="@(p.Out ? "true" : "false")" />
+                            <input type="hidden" name="back" value="@here" />
+                            <button type="submit" class="ez-btn sm @(p.Out ? "pri" : "ghost")" data-busy>@Model.T(p.Out ? "mark_in" : "mark_out")</button>
+                        </form>
+                    }
+                }
             </div>
         }
     </div>
     @if (Model.More)
     {
-        <a class="ez-btn soft block" style="margin-top:12px" href="/easy/products?f=@Model.Filter&page=@(Model.Page + 1)@(Model.Q.HasValue() ? "&q=" + Uri.EscapeDataString(Model.Q) : "")">@Model.T("see_all") &#8594;</a>
+        <a class="ez-btn soft block" style="margin-top:12px" href="/easy/products?f=@Model.Filter&page=@(Model.Page + 1)@(Model.Q.HasValue() ? "&q=" + Uri.EscapeDataString(Model.Q) : "")@(Model.Select ? "&sel=1" : "")">@Model.T("see_all") &#8594;</a>
     }
 }
+@if (Model.Select)
+{
+    <div class="cz-selbar" id="cz-selbar" data-t="@Model.T("n_selected")">
+        <span>@Model.T("n_selected", 0)</span>
+        <button type="submit" form="cz-sel" class="ez-btn pri sm" disabled>@Model.T("bulk_change")</button>
+    </div>
+}
+<script src="/Modules/Chitrio.Easy/catalog.js?v=1" defer></script>

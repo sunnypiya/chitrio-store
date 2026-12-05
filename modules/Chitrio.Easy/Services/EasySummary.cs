@@ -13,6 +13,9 @@ public class EasyDay
     public List<(string Name, int Qty)> LowStock { get; set; } = new();
     public int OutOfStock { get; set; }
     public string AppUrl { get; set; }
+    /// <summary>COD shield, today: risky COD orders confirmed by the buyer / stopped before dispatch.</summary>
+    public int CodConfirmed { get; set; }
+    public int CodStopped { get; set; }
 
     public int Waiting => NewOrders + ToShip;
 }
@@ -41,6 +44,12 @@ public static class EasySummary
             lines.Add(hi
                 ? $"आपका काम बाकी: {d.NewOrders} नए, {d.ToShip} भेजने हैं"
                 : $"Waiting for you: {d.NewOrders} new, {d.ToShip} to send");
+        }
+        if (d.CodConfirmed + d.CodStopped > 0)
+        {
+            lines.Add(hi
+                ? $"COD सुरक्षा: {d.CodConfirmed} जोखिम वाले ऑर्डर पक्के, {d.CodStopped} रोके"
+                : $"COD saved: {d.CodConfirmed} risky orders confirmed, {d.CodStopped} stopped");
         }
         if (d.LowStock.Count > 0)
         {

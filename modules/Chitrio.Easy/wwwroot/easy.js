@@ -46,12 +46,18 @@
       if (!f) return;
       img.src = URL.createObjectURL(f); img.hidden = false; box.classList.add('has');
       var lbl = $('.ez-photo-cta span', box); if (lbl) lbl.textContent = lbl.getAttribute('data-has');
-      shrink(f, 1600, function (blob) {
-        if (!blob || blob.size >= f.size) return;
-        try {
-          var nf = new File([blob], (f.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
-          var dt = new DataTransfer(); dt.items.add(nf); input.files = dt.files; resized = nf;
-        } catch (e) { /* old browser: upload the original */ }
+      // Several photos at once (gallery): shrink every one, keep the order. The first one is the main photo.
+      var all = Array.prototype.slice.call(input.files || []), out = new Array(all.length), left = all.length;
+      all.forEach(function (one, i) {
+        shrink(one, 1600, function (blob) {
+          out[i] = blob && blob.size < one.size ? new File([blob], (one.name || 'photo').replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : one;
+          if (--left) return;
+          try {
+            var dt = new DataTransfer(); out.forEach(function (x) { dt.items.add(x); }); input.files = dt.files; resized = out[0];
+          } catch (e) { /* old browser: upload the originals */ }
+          var hint = document.querySelector('.cz-photo-hint');
+          if (hint && out.length > 1) hint.textContent = (hint.getAttribute('data-t') || '{0}').replace('{0}', out.length);
+        });
       });
       var ai = $('#ez-ai'); if (ai) ai.classList.add('on');
     });
@@ -92,6 +98,7 @@
           set('Name', d.title_en); set('Desc', d.short_desc_en); set('NameHi', d.title_hi); set('DescHi', d.short_desc_hi);
           if (d.title_hi || d.short_desc_en) { var det = $('details.ez-more'); if (det) det.open = true; }
           if (d.price_suggestion_inr && !($('#Price') || {}).value) set('Price', d.price_suggestion_inr.min);
+          try { document.dispatchEvent(new CustomEvent('ez-ai-draft', { detail: d })); } catch (e) { /* old browser */ }
           setMsg(ai.dataset.tDone);
         })
         .catch(function () { setMsg(ai.dataset.tFailed, true); btn.disabled = false; });

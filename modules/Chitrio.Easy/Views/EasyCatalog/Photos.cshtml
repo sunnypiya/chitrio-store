@@ -1,0 +1,102 @@
+@model PhotosModel
+@using System.Globalization
+@{
+    Layout = "_EasyLayout";
+    string Money(decimal? d) => d?.ToString("0.##", CultureInfo.InvariantCulture);
+}
+<link rel="stylesheet" href="/Modules/Chitrio.Easy/catalog.css?v=1" />
+
+<div class="ez-card ez-pad cz-up" id="cz-up"
+     data-t-up="@Model.T("ph_uploading")" data-t-done="@Model.T("ph_uploaded")" data-t-fail="@Model.T("ph_failed")">
+    @Html.AntiForgeryToken()
+    <b>@Model.T("ph_lead")</b>
+    <div class="ez-seg" style="grid-template-columns:1fr 1fr;margin-top:10px" role="radiogroup">
+        <label><input type="radio" name="ph_mode" value="each" checked /><span>@Model.T("ph_each")</span></label>
+        <label><input type="radio" name="ph_mode" value="one" /><span>@Model.T("ph_one")</span></label>
+    </div>
+    <div class="cz-up-btns">
+        <label class="ez-btn acc">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m21 15-5-5L5 19"/></svg>
+            @Model.T("ph_choose")
+            <input type="file" accept="image/*" multiple hidden id="cz-up-files" />
+        </label>
+        <label class="ez-btn ghost">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            @Model.T("take_photo")
+            <input type="file" accept="image/*" capture="environment" hidden id="cz-up-cam" />
+        </label>
+    </div>
+    <div class="cz-prog" hidden><i></i></div>
+    <div class="cz-up-msg ez-muted" aria-live="polite"></div>
+    <noscript><p class="ez-hint">@Model.T("ph_nojs")</p></noscript>
+</div>
+
+@if (Model.Drafts.Count == 0)
+{
+    <div class="ez-card ez-empty" style="margin-top:12px">@Model.T("ph_empty")</div>
+}
+else
+{
+    <form method="post" action="/easy/photos/publish" class="cz-drafts" id="cz-drafts">
+        @Html.AntiForgeryToken()
+        <div class="ez-h"><h2>@Model.T("ph_review", Model.Drafts.Count)</h2></div>
+        <p class="ez-hint" style="margin-top:-4px">@Model.T("ph_stock_ph")</p>
+        <div class="ez-field">
+            <label for="cat_all">@Model.T("ph_cat_all")</label>
+            <select id="cat_all" name="cat_all">
+                <option value="0">@Model.T("choose")</option>
+                @foreach (var c in Model.Categories) { <option value="@c.Id">@c.Name</option> }
+            </select>
+        </div>
+        @if (Model.AiReady)
+        {
+            <div class="ez-ai on cz-ai-all" id="cz-ai-all" data-info="/admin/chitrioai/info" data-photo="/admin/chitrioai/photo"
+                 data-t-cost="@Model.T("ai_cost")" data-t-working="@Model.T("ph_ai_working")" data-t-done="@Model.T("ai_done")" data-t-failed="@Model.T("ai_failed")" data-t-low="@Model.T("ai_low")">
+                <button type="button" class="ez-btn soft block">&#10024; @Model.T("ph_ai_all")</button>
+                <div class="ez-ai-msg ez-muted"></div>
+            </div>
+        }
+        @foreach (var d in Model.Drafts)
+        {
+            <div class="ez-card cz-draft" data-id="@d.Id" data-photo="@d.BigPhoto">
+                <div class="cz-strip">
+                    @foreach (var t in d.Thumbs) { <img src="@t" alt="" loading="lazy" /> }
+                </div>
+                <div class="cz-draft-f">
+                    <input type="text" name="name_@d.Id" value="@d.Name" placeholder="@Model.T("name")" aria-label="@Model.T("name")" maxlength="400" class="cz-name" />
+                    <div class="ez-row2">
+                        <input type="number" name="price_@d.Id" value="@Money(d.Price)" placeholder="@Model.T("price_short")" aria-label="@Model.T("price")" inputmode="decimal" min="0" step="0.01" />
+                        <input type="number" name="stock_@d.Id" value="@d.Stock" placeholder="@Model.T("stock")" aria-label="@Model.T("stock")" inputmode="numeric" min="0" />
+                    </div>
+                    <select name="cat_@d.Id" aria-label="@Model.T("category")">
+                        <option value="0">@Model.T("ph_cat_same")</option>
+                        @foreach (var c in Model.Categories) { <option value="@c.Id" selected="@(c.Id == d.CategoryId)">@c.Name</option> }
+                    </select>
+                    <input type="hidden" name="desc_@d.Id" value="@d.Desc" class="cz-desc" />
+                    <input type="hidden" name="namehi_@d.Id" class="cz-namehi" />
+                    <input type="hidden" name="deschi_@d.Id" class="cz-deschi" />
+                    <input type="hidden" name="tags_@d.Id" class="cz-tags" />
+                    <div class="cz-desc-show ez-muted">@d.Desc</div>
+                    <label class="cz-merge" @(d.MatchId.HasValue ? "" : "hidden")>
+                        <input type="checkbox" name="merge_@d.Id" value="@d.MatchId" @(d.MatchId.HasValue ? "checked" : "") />
+                        <span data-t="@Model.T("ph_merge")">@(d.MatchId.HasValue ? Model.T("ph_merge", d.MatchName, d.MatchStock?.ToString() ?? "-") : "")</span>
+                    </label>
+                    <div class="cz-draft-act">
+                        @if (Model.AiReady) { <button type="button" class="ez-btn soft sm cz-ai1">&#10024; AI</button> }
+                        <button type="submit" class="ez-btn danger sm" form="cz-discard-@d.Id" data-confirm="@Model.T("ph_discard_q")">@Model.T("ph_discard")</button>
+                    </div>
+                </div>
+            </div>
+        }
+        <div class="ez-sticky">
+            <button type="submit" class="ez-btn pri block" data-busy="@Model.T("saving")">@Model.T("ph_publish_all")</button>
+        </div>
+        <p class="ez-hint" style="text-align:center">@Model.T("ph_publish_note")</p>
+    </form>
+    @* Discard forms live outside the list form so Enter in a field never hits "remove". *@
+    @foreach (var d in Model.Drafts)
+    {
+        <form id="cz-discard-@d.Id" method="post" action="/easy/photos/@d.Id/discard" hidden>@Html.AntiForgeryToken()</form>
+    }
+}
+<script src="/Modules/Chitrio.Easy/catalog.js?v=1" defer></script>

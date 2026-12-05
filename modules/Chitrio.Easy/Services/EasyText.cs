@@ -14,7 +14,10 @@ public static class EasyText
     public static string T(string lang, string key)
     {
         var d = Norm(lang) == English ? En : Hi;
-        return d.TryGetValue(key, out var v) ? v : (En.TryGetValue(key, out var e) ? e : key);
+        if (d.TryGetValue(key, out var v)) return v;
+        // Catalog power pack words live in CatalogText.
+        if (CatalogText.TryGet(Norm(lang), key, out var c)) return c;
+        return En.TryGetValue(key, out var e) ? e : key;
     }
 
     public static string T(string lang, string key, params object[] args) => string.Format(T(lang, key), args);

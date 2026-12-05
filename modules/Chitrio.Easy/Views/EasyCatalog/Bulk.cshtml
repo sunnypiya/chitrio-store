@@ -1,0 +1,51 @@
+@model BulkModel
+@{
+    Layout = "_EasyLayout";
+}
+<link rel="stylesheet" href="/Modules/Chitrio.Easy/catalog.css?v=1" />
+<div class="ez-card ez-pad" style="margin-top:14px">
+    <b>@Model.T("bulk_n", Model.Ids.Length)</b>
+    <div class="ez-muted">@string.Join(", ", Model.Names)@(Model.Ids.Length > Model.Names.Count ? " ..." : "")</div>
+</div>
+<form class="ez-form" method="post" action="/easy/bulk" id="cz-bulk">
+    @Html.AntiForgeryToken()
+    @foreach (var id in Model.Ids) { <input type="hidden" name="ids" value="@id" /> }
+    <div class="cz-whats" role="radiogroup">
+        @foreach (var (k, label) in new[] { ("price", Model.T("bulk_price")), ("stock", Model.T("bulk_stock")), ("category", Model.T("category")), ("show", Model.T("bulk_show")), ("hide", Model.T("bulk_hide")), ("delete", Model.T("bulk_delete")) })
+        {
+            <label><input type="radio" name="what" value="@k" @(k == "price" ? "checked" : "") /><span>@label</span></label>
+        }
+    </div>
+    <div class="ez-card ez-pad cz-what" data-what="price">
+        <div class="ez-seg" role="radiogroup">
+            <label><input type="radio" name="priceMode" value="pct" checked /><span>@Model.T("bulk_pct")</span></label>
+            <label><input type="radio" name="priceMode" value="add" /><span>@Model.T("bulk_add_rs")</span></label>
+            <label><input type="radio" name="priceMode" value="set" /><span>@Model.T("bulk_set_rs")</span></label>
+        </div>
+        <div class="ez-field" style="margin-top:10px">
+            <input type="number" name="amount" step="0.01" inputmode="decimal" placeholder="@Model.T("bulk_amount_ph")" aria-label="@Model.T("bulk_amount_ph")" />
+            <div class="ez-hint">@Model.T("bulk_price_hint")</div>
+        </div>
+    </div>
+    <div class="ez-card ez-pad cz-what" data-what="stock" hidden>
+        <div class="ez-seg" role="radiogroup">
+            <label><input type="radio" name="stockMode" value="set" checked /><span>@Model.T("bulk_stock_set")</span></label>
+            <label><input type="radio" name="stockMode" value="add" /><span>@Model.T("bulk_stock_add")</span></label>
+            <label><input type="radio" name="stockMode" value="always" /><span>@Model.T("stock_always")</span></label>
+        </div>
+        <div class="ez-field" style="margin-top:10px">
+            <input type="number" name="stock" inputmode="numeric" placeholder="@Model.T("stock_qty")" aria-label="@Model.T("stock_qty")" />
+            <div class="ez-hint">@Model.T("bulk_stock_hint")</div>
+        </div>
+    </div>
+    <div class="ez-card ez-pad cz-what" data-what="category" hidden>
+        <select name="category" aria-label="@Model.T("category")">
+            @foreach (var c in Model.Categories) { <option value="@c.Id">@c.Name</option> }
+        </select>
+    </div>
+    <div class="ez-card ez-pad cz-what ez-muted" data-what="delete" hidden>@Model.T("bulk_delete_hint")</div>
+    <div class="ez-sticky">
+        <button type="submit" class="ez-btn pri block" data-busy="@Model.T("saving")">@Model.T("bulk_apply", Model.Ids.Length)</button>
+    </div>
+</form>
+<script src="/Modules/Chitrio.Easy/catalog.js?v=1" defer></script>

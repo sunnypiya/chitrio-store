@@ -1,0 +1,33 @@
+@model ScanModel
+@{
+    Layout = "_EasyLayout";
+}
+<link rel="stylesheet" href="/Modules/Chitrio.Easy/catalog.css?v=1" />
+<div class="ez-tabs">
+    <a href="/easy/scan" class="@(Model.Mode == "find" ? "on" : "")">@Model.T("scan_find")</a>
+    <a href="/easy/scan?mode=count" class="@(Model.Mode == "count" ? "on" : "")">@Model.T("count_title")</a>
+</div>
+<div id="cz-scanpage" data-mode="@Model.Mode"
+     data-t-nocam="@Model.T("scan_nocam")" data-t-loading="@Model.T("scan_loading")" data-t-point="@Model.T("scan_point")"
+     data-t-notfound="@Model.T("scan_notfound")" data-t-new="@Model.T("scan_new")" data-t-attach="@Model.T("scan_attach")"
+     data-t-open="@Model.T("edit")" data-t-stock="@Model.T("pieces_left")" data-t-always="@Model.T("stock_always")"
+     data-t-pickvar="@Model.T("scan_pick_variant")" data-t-taken="@Model.T("scan_taken")" data-t-attached="@Model.T("scan_attached")"
+     data-t-search="@Model.T("search")">
+    <p class="ez-muted" style="margin:12px 2px 8px">@(Model.Mode == "count" ? Model.T("count_lead") : Model.T("scan_lead"))</p>
+    <div class="cz-cam big"><video playsinline muted autoplay></video><i class="cz-aim"></i>
+        <button type="button" class="ez-btn pri cz-cam-start">@Model.T("scan_start")</button>
+    </div>
+    <div class="cz-scan-msg ez-muted" aria-live="polite"></div>
+    <form class="cz-manual" onsubmit="return false">
+        <input type="text" inputmode="numeric" placeholder="@Model.T("scan_type")" aria-label="@Model.T("scan_type")" enterkeyhint="done" />
+        <button type="submit" class="ez-btn soft sm">@Model.T("ok")</button>
+    </form>
+    <div id="cz-result" aria-live="polite"></div>
+    @if (Model.Mode == "count")
+    {
+        <div class="ez-h"><h2>@Model.T("count_done_list")</h2></div>
+        <div id="cz-counted" class="cz-counted"><div class="ez-card ez-empty">@Model.T("count_empty")</div></div>
+    }
+    @Html.AntiForgeryToken()
+</div>
+<script src="/Modules/Chitrio.Easy/catalog.js?v=1" defer></script>

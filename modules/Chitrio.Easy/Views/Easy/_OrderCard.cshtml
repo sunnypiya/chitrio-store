@@ -14,6 +14,7 @@
             <span class="ez-order-meta">
                 <span class="ez-pill @o.Tone">@P.T(o.StatusKey)</span>
                 @if (o.Cod) { <span class="ez-pill cod">@P.T("cod_short")</span> } else if (o.IsPaid) { <span class="ez-pill ok">@P.T("paid")</span> }
+                @await Html.PartialAsync("_CodShield", (o.Id, P.Lang, "badge"))
                 <span>#@o.Number</span>
                 @if (o.City.HasValue()) { <span>· @o.City</span> }
                 <span>· @o.Ago</span>

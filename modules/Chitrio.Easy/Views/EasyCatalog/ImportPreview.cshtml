@@ -1,0 +1,88 @@
+@model ImportModel
+@using System.Globalization
+@{
+    Layout = "_EasyLayout";
+    var pv = Model.Preview;
+    string Err(string e) { var p = e.Split('|'); return p.Length > 1 ? Model.T(p[0], p[1]) : Model.T(p[0]); }
+    string M(decimal? d) => d.HasValue ? EasyOrderFlow.Money(d.Value) : "";
+}
+<link rel="stylesheet" href="/Modules/Chitrio.Easy/catalog.css?v=1" />
+
+<div class="cz-sum">
+    <div class="ez-card"><b>@pv.New</b><span>@Model.T("imp_sum_new")</span></div>
+    <div class="ez-card"><b>@pv.Updates</b><span>@Model.T("imp_sum_update")</span></div>
+    <div class="ez-card @(pv.Errors > 0 ? "bad" : "")"><b>@pv.Errors</b><span>@Model.T("imp_sum_err")</span></div>
+</div>
+@if (Model.Unknown.Count > 0)
+{
+    <p class="ez-hint">@Model.T("imp_unknown_cols", string.Join(", ", Model.Unknown.Take(6)))</p>
+}
+
+<form method="post" action="/easy/import/apply" id="cz-apply">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="token" value="@Model.Token" />
+    @if (pv.Lines.Any(l => l.ExistingId.HasValue && l.AddStock.HasValue))
+    {
+        <div class="ez-card ez-pad cz-mode">
+            <b>@Model.T("imp_mode_q")</b>
+            <div class="ez-seg" style="grid-template-columns:1fr 1fr;margin-top:8px" role="radiogroup">
+                <label><input type="radio" name="stockMode" value="add" checked /><span>@Model.T("imp_mode_add")</span></label>
+                <label><input type="radio" name="stockMode" value="set" /><span>@Model.T("imp_mode_set")</span></label>
+            </div>
+            <div class="ez-hint">@Model.T("imp_mode_hint")</div>
+        </div>
+    }
+    <div class="cz-lines">
+        @foreach (var l in pv.Lines)
+        {
+            <div class="ez-card cz-line @l.Action">
+                <div class="cz-line-top">
+                    <span class="cz-rowno">@Model.T("imp_row", l.Line)</span>
+                    @switch (l.Action)
+                    {
+                        case "new": <span class="ez-pill new">@Model.T("imp_act_new")</span> break;
+                        case "update": <span class="ez-pill info">@Model.T("imp_act_update")</span> break;
+                        case "same": <span class="ez-pill mute">@Model.T("imp_act_same")</span> break;
+                        default: <span class="ez-pill warn">@Model.T("imp_act_error")</span> break;
+                    }
+                </div>
+                <b>@(string.IsNullOrEmpty(l.Name) ? "?" : l.Name)</b>@if (l.Variant != null) {<span class="cz-var"> · @l.Variant</span>}
+                @if (l.Action == "error")
+                {
+                    <ul class="cz-errs">@foreach (var e in l.Errors) {<li>@Err(e)</li>}</ul>
+                }
+                else
+                {
+                    <div class="cz-line-facts">
+                        @if (l.ExistingId.HasValue)
+                        {
+                            <span>@Model.T("imp_exists_by_" + (l.MatchBy ?? "name"))</span>
+                            @if (l.AddStock.HasValue)
+                            {
+                                <span class="cz-stockchg" data-add="@Model.T("imp_stock_chg", l.OldStock ?? 0, l.AddStock)" data-set="@Model.T("imp_stock_chg", l.OldStock ?? 0, l.SetStock)">@Model.T("imp_stock_chg", l.OldStock ?? 0, l.AddStock)</span>
+                            }
+                            @if (l.NewPrice.HasValue && l.NewPrice != l.OldPrice)
+                            {
+                                <span>@Model.T("imp_price_chg", M(l.OldPrice), M(l.NewPrice))</span>
+                            }
+                        }
+                        else
+                        {
+                            <span>@M(l.NewPrice)</span>
+                            @if (l.AddStock.HasValue) { <span>@Model.T("pieces_left", l.AddStock)</span> }
+                        }
+                        @foreach (var n in l.Notes) { <span class="ez-muted">@Model.T(n)</span> }
+                    </div>
+                }
+            </div>
+        }
+    </div>
+    <div class="ez-sticky">
+        <button type="submit" class="ez-btn pri block" data-busy="@Model.T("saving")" @(pv.Ok == 0 ? "disabled" : "")>@Model.T("imp_apply", pv.Ok)</button>
+    </div>
+    @if (pv.Errors > 0)
+    {
+        <p class="ez-hint" style="text-align:center">@Model.T("imp_err_skip_note")</p>
+    }
+</form>
+<script src="/Modules/Chitrio.Easy/catalog.js?v=1" defer></script>

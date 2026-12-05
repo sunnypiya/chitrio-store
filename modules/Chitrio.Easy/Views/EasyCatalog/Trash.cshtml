@@ -1,0 +1,27 @@
+@model TrashModel
+@{
+    Layout = "_EasyLayout";
+}
+<p class="ez-muted" style="margin:14px 2px 10px">@Model.T("trash_lead")</p>
+@if (Model.Rows.Count == 0)
+{
+    <div class="ez-card ez-empty">@Model.T("trash_empty")</div>
+}
+else
+{
+    <div class="ez-prods">
+        @foreach (var p in Model.Rows)
+        {
+            <div class="ez-card ez-prod off">
+                <span class="ez-prod-main" style="display:flex;gap:12px;align-items:center;flex:1;min-width:0">
+                    @if (p.Thumb.HasValue()) { <img class="ez-thumb" src="@p.Thumb" alt="" loading="lazy" width="56" height="56" /> } else { <span class="ez-thumb"></span> }
+                    <span class="ez-prod-n"><b>@p.Name</b><span>@EasyOrderFlow.Money(p.Price)</span></span>
+                </span>
+                <form method="post" action="/easy/trash/@p.Id/restore">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="ez-btn sm pri" data-busy>@Model.T("restore")</button>
+                </form>
+            </div>
+        }
+    </div>
+}

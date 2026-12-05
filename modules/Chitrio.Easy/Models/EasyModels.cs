@@ -84,6 +84,7 @@ public class ProductRow
     public bool Out { get; set; }
     public int? Qty { get; set; }
     public bool Low { get; set; }
+    public int Variants { get; set; }
 }
 
 public class ProductsModel : EasyPage
@@ -94,6 +95,9 @@ public class ProductsModel : EasyPage
     public Dictionary<string, int> Counts { get; set; } = new();
     public bool More { get; set; }
     public int Page { get; set; } = 1;
+    public bool Select { get; set; }
+    public int Drafts { get; set; }
+    public string Undo { get; set; }
 }
 
 public class ProductEditModel : EasyPage
@@ -118,6 +122,27 @@ public class ProductEditModel : EasyPage
     public string AiPhotoUrl { get; set; }
     public List<(int Id, string Name)> Categories { get; set; } = new();
     public List<string> Errors { get; set; } = new();
+
+    // catalog power pack
+    public string Sku { get; set; }
+    public string Barcode { get; set; }
+    public string Hsn { get; set; }
+    public int TaxCategoryId { get; set; }
+    public List<(int Id, string Name)> TaxCategories { get; set; } = new();
+    public bool PricesIncludeTax { get; set; } = true;
+    public string Tags { get; set; }
+    public int VariantCount { get; set; }
+    public int VariantStock { get; set; }
+    public string VariantSummary { get; set; }
+    public int PhotoCount { get; set; }
+    /// <summary>Set when a new product looks like one already in the shop.</summary>
+    public int DupId { get; set; }
+    public string DupName { get; set; }
+    public int? DupStock { get; set; }
+    public string DupBy { get; set; }
+    public bool AllowDuplicate { get; set; }
+    public int MergeInto { get; set; }
+    public bool GoVariants { get; set; }
 }
 
 public class ShopModel : EasyPage

@@ -27,6 +27,8 @@
     }
 </div>
 
+@await Html.PartialAsync("_CodShield", (o.Id, Model.Lang, "panel"))
+
 <div class="ez-h"><h2>@Model.T("items") (@o.ItemCount)</h2></div>
 <div class="ez-card ez-pad">
     @foreach (var l in Model.Lines)

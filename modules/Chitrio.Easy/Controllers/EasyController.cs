@@ -45,6 +45,7 @@ public class EasyController : ModuleController
     private readonly IOrderProcessingService _orders;
     private readonly ISettingService _settingService;
     private readonly EasySettings _settings;
+    private readonly CatalogService _catalog;
 
     public EasyController(
         SmartDbContext db,
@@ -53,8 +54,10 @@ public class EasyController : ModuleController
         ILocalizedEntityService localized,
         IOrderProcessingService orders,
         ISettingService settingService,
-        EasySettings settings)
+        EasySettings settings,
+        CatalogService catalog)
     {
+        _catalog = catalog;
         _db = db;
         _media = media;
         _urlService = urlService;
@@ -121,7 +124,7 @@ public class EasyController : ModuleController
         }
         if (TempData["easy_flash"] is string f)
         {
-            m.Flash = m.T(f);
+            m.Flash = TempData["easy_flash_args"] is string fa ? m.T(f, fa.Split('\u001f')) : m.T(f);
             m.FlashTone = TempData["easy_tone"] as string ?? "ok";
         }
         return m;
@@ -178,13 +181,10 @@ public class EasyController : ModuleController
             .Select(o => new { o.OrderStatusId, o.ShippingStatusId })
             .ToListAsync();
         int thr = Math.Max(1, _settings.LowStockThreshold);
-        var low = await _db.Products.AsNoTracking()
-            .Where(p => !p.Deleted && p.Published && p.ManageInventoryMethodId == (int)ManageInventoryMethod.ManageStock && p.StockQuantity > 0 && p.StockQuantity <= thr)
-            .OrderBy(p => p.StockQuantity)
-            .Select(p => new { p.Name, p.StockQuantity })
-            .Take(10)
-            .ToListAsync();
-        var outCount = await _db.Products.CountAsync(p => !p.Deleted && p.Published && p.ManageInventoryMethodId == (int)ManageInventoryMethod.ManageStock && p.StockQuantity <= 0);
+        // Variant-aware: "Kurta (M / Red)" counts as its own line (catalog power pack).
+        var low = await _catalog.LowStockLinesAsync(thr, 10);
+        var outCount = await _catalog.OutOfStockCountAsync();
+        var (codOk, codStopped) = await EasyCod.SinceAsync(_db, start);
 
         return new EasyDay
         {
@@ -195,9 +195,11 @@ public class EasyController : ModuleController
             NewOrders = open.Count(x => x.OrderStatusId == (int)OrderStatus.Pending),
             ToShip = open.Count(x => x.OrderStatusId == (int)OrderStatus.Processing && (x.ShippingStatusId == (int)ShippingStatus.NotYetShipped || x.ShippingStatusId == (int)ShippingStatus.PartiallyShipped)),
             OnTheWay = open.Count(x => x.ShippingStatusId == (int)ShippingStatus.Shipped),
-            LowStock = low.Select(x => (x.Name, x.StockQuantity)).ToList(),
+            LowStock = low,
             OutOfStock = outCount,
             AppUrl = shopUrl.TrimEnd('/') + "/easy",
+            CodConfirmed = codOk,
+            CodStopped = codStopped,
         };
     }
 
@@ -439,7 +441,7 @@ public class EasyController : ModuleController
     // ------------------------------------------------------------------------------------------ products --
 
     [HttpGet, Route("easy/products")]
-    public async Task<IActionResult> Products(string q = null, string f = null, int page = 1)
+    public async Task<IActionResult> Products(string q = null, string f = null, int page = 1, string sel = null)
     {
         var m = await PageAsync<ProductsModel>("products", "products_title");
         m.Q = q?.Trim();
@@ -447,20 +449,38 @@ public class EasyController : ModuleController
         m.Page = Math.Max(1, page);
         int thr = Math.Max(1, _settings.LowStockThreshold);
         const int manage = (int)ManageInventoryMethod.ManageStock;
+        const int byAttr = (int)ManageInventoryMethod.ManageStockByAttributes;
+        m.Select = sel is "1" or "true" or "True";
+        if (TempData["easy_undo"] is string undo) m.Undo = undo;
 
-        var baseQ = _db.Products.AsNoTracking().Where(p => !p.Deleted && p.Visibility != ProductVisibility.Hidden);
+        // Drafts from "many photos" are not in the list until published.
+        var draftIds = _db.GenericAttributes.Where(a => a.KeyGroup == nameof(Product) && a.Key == CatalogService.DraftKey && a.Value == "1").Select(a => a.EntityId);
+        var baseQ = _db.Products.AsNoTracking().Where(p => !p.Deleted && p.Visibility != ProductVisibility.Hidden && !draftIds.Contains(p.Id));
+        var combos = _db.ProductVariantAttributeCombinations;
+        System.Linq.Expressions.Expression<Func<Product, bool>> isOut = p =>
+            (p.ManageInventoryMethodId == manage && p.StockQuantity <= 0)
+            || (p.ManageInventoryMethodId == byAttr && !combos.Any(c => c.ProductId == p.Id && c.IsActive && (c.StockQuantity > 0 || c.AllowOutOfStockOrders)));
+        System.Linq.Expressions.Expression<Func<Product, bool>> isLow = p =>
+            (p.ManageInventoryMethodId == manage && p.StockQuantity > 0 && p.StockQuantity <= thr)
+            || (p.ManageInventoryMethodId == byAttr && combos.Any(c => c.ProductId == p.Id && c.IsActive && !c.AllowOutOfStockOrders && c.StockQuantity <= thr)
+                && combos.Any(c => c.ProductId == p.Id && c.IsActive && (c.StockQuantity > 0 || c.AllowOutOfStockOrders)));
         m.Counts = new()
         {
-            ["out"] = await baseQ.CountAsync(p => p.ManageInventoryMethodId == manage && p.StockQuantity <= 0),
-            ["low"] = await baseQ.CountAsync(p => p.ManageInventoryMethodId == manage && p.StockQuantity > 0 && p.StockQuantity <= thr),
+            ["out"] = await baseQ.CountAsync(isOut),
+            ["low"] = await baseQ.CountAsync(isLow),
             ["hidden"] = await baseQ.CountAsync(p => !p.Published),
         };
+        m.Drafts = await _db.Products.CountAsync(p => !p.Deleted && draftIds.Contains(p.Id));
         var query = baseQ;
-        if (m.Q.HasValue()) query = query.Where(p => p.Name.Contains(m.Q) || p.Sku.Contains(m.Q));
+        if (m.Q.HasValue())
+        {
+            var code = CatalogCore.NormCode(m.Q);
+            query = query.Where(p => p.Name.Contains(m.Q) || p.Sku.Contains(m.Q) || p.Gtin == code || combos.Any(c => c.ProductId == p.Id && (c.Sku == code || c.Gtin == code)));
+        }
         query = m.Filter switch
         {
-            "out" => query.Where(p => p.ManageInventoryMethodId == manage && p.StockQuantity <= 0),
-            "low" => query.Where(p => p.ManageInventoryMethodId == manage && p.StockQuantity > 0 && p.StockQuantity <= thr),
+            "out" => query.Where(isOut),
+            "low" => query.Where(isLow),
             "hidden" => query.Where(p => !p.Published),
             _ => query
         };
@@ -471,17 +491,23 @@ public class EasyController : ModuleController
         m.More = rows.Count > PageSize;
         rows = rows.Take(PageSize).ToList();
         var thumbs = await ThumbsAsync(rows.Where(r => r.MainPictureId.HasValue).Select(r => r.MainPictureId.Value).Distinct().ToArray(), 128);
-        m.Products = rows.Select(r => new ProductRow
+        var stock = await _catalog.StockAsync(rows.Select(r => r.Id).ToList(), thr);
+        m.Products = rows.Select(r =>
         {
-            Id = r.Id,
-            Name = r.Name,
-            Price = r.Price,
-            ComparePrice = r.ComparePrice,
-            Thumb = r.MainPictureId is int pid && thumbs.TryGetValue(pid, out var u) ? u : null,
-            Published = r.Published,
-            Out = r.ManageInventoryMethodId == manage && r.StockQuantity <= 0,
-            Qty = r.ManageInventoryMethodId == manage ? r.StockQuantity : null,
-            Low = r.ManageInventoryMethodId == manage && r.StockQuantity > 0 && r.StockQuantity <= thr,
+            var si = stock.GetValueOrDefault(r.Id);
+            return new ProductRow
+            {
+                Id = r.Id,
+                Name = r.Name,
+                Price = r.Price,
+                ComparePrice = r.ComparePrice,
+                Thumb = r.MainPictureId is int pid && thumbs.TryGetValue(pid, out var u) ? u : null,
+                Published = r.Published,
+                Out = si?.Out ?? false,
+                Qty = si?.Tracked == true ? si.Total : null,
+                Low = si?.Low ?? false,
+                Variants = si?.Variants ?? 0,
+            };
         }).ToList();
         return View(m);
     }
@@ -491,6 +517,7 @@ public class EasyController : ModuleController
     public async Task<IActionResult> Stock(int id, bool inStock, string back = null)
     {
         var p = await _db.Products.FirstOrDefaultAsync(x => x.Id == id && !x.Deleted);
+        if (p?.ManageInventoryMethod == ManageInventoryMethod.ManageStockByAttributes) return LocalRedirect($"/easy/products/{id}/variants#grid");
         if (p != null)
         {
             if (inStock)
@@ -505,6 +532,7 @@ public class EasyController : ModuleController
             {
                 SetStock(p, "out", 0);
             }
+            if (_settings.AutoHideOutOfStock) CatalogService.AutoHide(p);
             p.UpdatedOnUtc = DateTime.UtcNow;
             await _db.SaveChangesAsync();
             Flash("saved");
@@ -536,10 +564,11 @@ public class EasyController : ModuleController
     }
 
     [HttpGet, Route("easy/products/new")]
-    public async Task<IActionResult> NewProduct(int? cat = null)
+    public async Task<IActionResult> NewProduct(int? cat = null, string barcode = null)
     {
         var m = await PageAsync<ProductEditModel>("products", "new_product");
         m.CategoryId = cat ?? 0;
+        m.Barcode = CatalogCore.NormCode(barcode).NullEmpty();
         await FillEditAsync(m);
         return View("Product", m);
     }
@@ -559,7 +588,7 @@ public class EasyController : ModuleController
         m.Published = p.Published;
         m.StockMode = p.ManageInventoryMethod != ManageInventoryMethod.ManageStock ? "always" : (p.StockQuantity <= 0 ? "out" : "count");
         m.StockQty = p.ManageInventoryMethod == ManageInventoryMethod.ManageStock && p.StockQuantity > 0 ? p.StockQuantity : null;
-        if (p.MainPictureId.HasValue) m.PhotoUrl = await _media.GetUrlAsync(p.MainPictureId, 600, null, false);
+        if (p.MainPictureId.HasValue) m.PhotoUrl = await _media.GetUrlAsync(p.MainPictureId, 680, null, false);
         var hiId = await HindiIdAsync();
         if (hiId.HasValue)
         {
@@ -568,6 +597,21 @@ public class EasyController : ModuleController
         }
         var slug = await _urlService.GetActiveSlugAsync(p.Id, nameof(Product), 0);
         if (slug.HasValue()) m.PublicUrl = "/" + slug;
+        m.Sku = p.Sku;
+        m.Barcode = p.Gtin;
+        m.Hsn = p.CustomsTariffNumber;
+        m.TaxCategoryId = p.TaxCategoryId;
+        m.Tags = string.Join(", ", await _db.Products.Where(x => x.Id == p.Id).SelectMany(x => x.ProductTags).Select(t => t.Name).ToListAsync());
+        m.PhotoCount = await _db.ProductMediaFiles.CountAsync(x => x.ProductId == p.Id);
+        if (p.ManageInventoryMethod == ManageInventoryMethod.ManageStockByAttributes)
+        {
+            var vars = await _catalog.VariantsAsync(p.Id);
+            m.VariantCount = vars.Count;
+            m.VariantStock = vars.Where(v => v.Active).Sum(v => Math.Max(0, v.Stock));
+            var opts = await _catalog.OptionsAsync(p.Id);
+            m.VariantSummary = string.Join(" · ", opts.Select(o => string.Join(" ", o.ProductVariantAttributeValues.OrderBy(v => v.DisplayOrder).Select(v => v.Name).Take(6))
+                + (o.ProductVariantAttributeValues.Count > 6 ? " +" + (o.ProductVariantAttributeValues.Count - 6) : "")));
+        }
         await FillEditAsync(m);
         return View("Product", m);
     }
@@ -578,6 +622,11 @@ public class EasyController : ModuleController
             .Select(c => new { c.Id, c.Name }).ToListAsync()).Select(c => (c.Id, c.Name)).ToList();
         m.HasHindi = (await HindiIdAsync()).HasValue;
         m.AiReady = await AiReadyAsync();
+        m.TaxCategories = (await _db.TaxCategories.AsNoTracking().OrderBy(t => t.DisplayOrder).ThenBy(t => t.Name).Select(t => new { t.Id, t.Name }).ToListAsync())
+            .Select(t => (t.Id, t.Name)).ToList();
+        if (m.Id == 0 && m.TaxCategoryId == 0) m.TaxCategoryId = await _catalog.DefaultTaxCategoryAsync();
+        var tax = await Services.SettingFactory.LoadSettingsAsync<Smartstore.Core.Checkout.Tax.TaxSettings>();
+        m.PricesIncludeTax = tax.PricesIncludeTax;
         if (m.AiReady)
         {
             m.AiInfoUrl = "/admin/chitrioai/info";
@@ -602,14 +651,16 @@ public class EasyController : ModuleController
         }
     }
 
-    [HttpPost, Route("easy/products/save"), RequestSizeLimit(14_000_000)]
-    public async Task<IActionResult> SaveProduct(ProductEditModel form, IFormFile photo)
+    [HttpPost, Route("easy/products/save"), RequestSizeLimit(80_000_000)]
+    public async Task<IActionResult> SaveProduct(ProductEditModel form, List<IFormFile> photo)
     {
         var m = await PageAsync<ProductEditModel>("products", form.Id > 0 ? "edit_product" : "new_product");
         // Copy posted values onto the page model (the base page fields stay server-side).
         m.Id = form.Id; m.Name = form.Name?.Trim(); m.NameHi = form.NameHi?.Trim(); m.Price = form.Price; m.ComparePrice = form.ComparePrice;
         m.CategoryId = form.CategoryId; m.NewCategory = form.NewCategory?.Trim(); m.StockMode = form.StockMode; m.StockQty = form.StockQty;
         m.Desc = form.Desc?.Trim(); m.DescHi = form.DescHi?.Trim(); m.Published = form.Published;
+        m.Sku = CatalogCore.NormCode(form.Sku).NullEmpty(); m.Barcode = CatalogCore.NormCode(form.Barcode).NullEmpty(); m.Hsn = form.Hsn?.Trim().NullEmpty();
+        m.TaxCategoryId = form.TaxCategoryId; m.Tags = form.Tags; m.AllowDuplicate = form.AllowDuplicate; m.MergeInto = form.MergeInto;
 
         Product p = null;
         if (m.Id > 0)
@@ -617,38 +668,70 @@ public class EasyController : ModuleController
             p = await _db.Products.Include(x => x.ProductCategories).Include(x => x.ProductMediaFiles).FirstOrDefaultAsync(x => x.Id == m.Id && !x.Deleted);
             if (p == null) return LocalRedirect("/easy/products");
         }
+        bool variants = p?.ManageInventoryMethod == ManageInventoryMethod.ManageStockByAttributes;
 
         if (m.Name.IsEmpty()) m.Errors.Add(m.T("err_name"));
         if (m.Price is not > 0) m.Errors.Add(m.T("err_price"));
-        if (m.Id == 0 && m.CategoryId <= 0 && m.NewCategory.IsEmpty()) m.Errors.Add(m.T("err_cat"));
-        bool photoOk = photo != null && photo.Length > 0;
-        if (photoOk && (photo.Length > MaxPhotoBytes || !(photo.ContentType ?? "").StartsWith("image/", StringComparison.OrdinalIgnoreCase)))
+        if (m.Id == 0 && m.CategoryId <= 0 && m.NewCategory.IsEmpty() && m.MergeInto == 0) m.Errors.Add(m.T("err_cat"));
+        var photos = (photo ?? new List<IFormFile>()).Where(f => f != null && f.Length > 0).Take(10).ToList();
+        if (photos.Any(f => f.Length > MaxPhotoBytes || !(f.ContentType ?? "").StartsWith("image/", StringComparison.OrdinalIgnoreCase)))
         {
             m.Errors.Add(m.T("err_photo"));
-            photoOk = false;
+            photos = photos.Where(f => f.Length <= MaxPhotoBytes && (f.ContentType ?? "").StartsWith("image/", StringComparison.OrdinalIgnoreCase)).ToList();
         }
-        if (m.Errors.Count > 0)
+        // The same code may not sit on two products (scanner + import rely on it).
+        foreach (var (code, isSku) in new[] { (m.Sku, true), (m.Barcode, false) })
         {
-            if (p?.MainPictureId != null) m.PhotoUrl = await _media.GetUrlAsync(p.MainPictureId, 600, null, false);
+            if (code == null) continue;
+            var other = await _catalog.FindAsync(isSku ? code : null, isSku ? null : code, null, m.Id);
+            if (other != null && other.By != "name" && other.Product.Id != m.Id && m.MergeInto == 0) m.Errors.Add(m.T("err_code_taken", code, other.Product.Name));
+        }
+
+        // New product that is already in the shop: offer to add the stock to it instead of a second copy.
+        if (p == null && m.Errors.Count == 0 && !m.AllowDuplicate && m.MergeInto == 0)
+        {
+            var dup = await _catalog.FindAsync(m.Sku, m.Barcode, m.Name);
+            if (dup != null)
+            {
+                var si = (await _catalog.StockAsync(new[] { dup.Product.Id }, Math.Max(1, _settings.LowStockThreshold))).GetValueOrDefault(dup.Product.Id);
+                m.DupId = dup.Product.Id; m.DupName = dup.Product.Name; m.DupBy = dup.By; m.DupStock = si?.Tracked == true ? si.Total : null;
+                if (dup.Product.ManageInventoryMethod == ManageInventoryMethod.ManageStockByAttributes) m.DupStock = null;
+            }
+        }
+        if (m.Errors.Count > 0 || m.DupId > 0)
+        {
+            if (p?.MainPictureId != null) m.PhotoUrl = await _media.GetUrlAsync(p.MainPictureId, 680, null, false);
             await FillEditAsync(m);
             return View("Product", m);
+        }
+
+        if (p == null && m.MergeInto > 0)
+        {
+            var target = await _db.Products.FirstOrDefaultAsync(x => x.Id == m.MergeInto && !x.Deleted);
+            if (target != null)
+            {
+                int? before = null, after = null;
+                if (m.StockMode == "count" && (m.StockQty ?? 0) > 0 && target.ManageInventoryMethod != ManageInventoryMethod.ManageStockByAttributes)
+                {
+                    var r = await _catalog.ChangeStockAsync(target, null, "add", m.StockQty.Value, _settings.AutoHideOutOfStock);
+                    before = r?.Old; after = r?.New;
+                }
+                foreach (var f in photos)
+                {
+                    await using var fs = f.OpenReadStream();
+                    await _catalog.AddPhotoAsync(target, fs, f.ContentType, false);
+                }
+                if (before.HasValue) Flash2("merged_stock", target.Name, before, after);
+                else Flash2("merged_photos", target.Name);
+                return LocalRedirect(target.ManageInventoryMethod == ManageInventoryMethod.ManageStockByAttributes ? $"/easy/products/{target.Id}/variants#grid" : $"/easy/products/{target.Id}");
+            }
         }
 
         bool isNew = p == null;
         if (isNew)
         {
-            p = new Product
-            {
-                ProductType = ProductType.SimpleProduct,
-                Visibility = ProductVisibility.Full,
-                IsShippingEnabled = true,
-                OrderMinimumQuantity = 1,
-                OrderMaximumQuantity = 100,
-                AllowCustomerReviews = true,
-                TaxCategoryId = await DefaultTaxCategoryAsync(),
-                CreatedOnUtc = DateTime.UtcNow,
-            };
-            _db.Products.Add(p);
+            p = await _catalog.NewProductAsync(m.Name, m.Price.Value, m.Published);
+            if (m.TaxCategoryId <= 0) m.TaxCategoryId = p.TaxCategoryId;
         }
         p.Name = m.Name.Truncate(400);
         p.Price = Math.Round(m.Price.Value, 2);
@@ -656,63 +739,35 @@ public class EasyController : ModuleController
         p.ShortDescription = m.Desc.NullEmpty();
         if (isNew && m.Desc.HasValue()) p.FullDescription = "<p>" + System.Net.WebUtility.HtmlEncode(m.Desc).Replace("\n", "<br />") + "</p>";
         p.Published = m.Published;
-        SetStock(p, m.StockMode is "out" or "count" ? m.StockMode : "always", m.StockQty ?? 0);
-        if (m.StockMode == "count" && (m.StockQty ?? 0) <= 0) SetStock(p, "out", 0);
+        p.Sku = m.Sku;
+        p.Gtin = m.Barcode;
+        p.CustomsTariffNumber = m.Hsn?.Truncate(30);
+        if (m.TaxCategoryId > 0 && await _db.TaxCategories.AnyAsync(t => t.Id == m.TaxCategoryId)) p.TaxCategoryId = m.TaxCategoryId;
+        if (!variants)
+        {
+            SetStock(p, m.StockMode is "out" or "count" ? m.StockMode : "always", m.StockQty ?? 0);
+            if (m.StockMode == "count" && (m.StockQty ?? 0) <= 0) SetStock(p, "out", 0);
+        }
+        // Owner hid it himself: it must not come back by itself when stock returns.
+        if (!m.Published) p.LowStockActivity = LowStockActivity.Nothing;
+        else if (_settings.AutoHideOutOfStock) CatalogService.AutoHide(p);
         p.UpdatedOnUtc = DateTime.UtcNow;
         await _db.SaveChangesAsync();
 
-        if (isNew)
-        {
-            await _urlService.SaveSlugAsync(p, p.Name, true);
-        }
-
-        // Category: an existing one, or a new one typed by the owner.
-        int catId = m.CategoryId;
-        if (m.NewCategory.HasValue())
-        {
-            var name = m.NewCategory.Truncate(400);
-            var cat = await _db.Categories.FirstOrDefaultAsync(c => c.Name == name && !c.Deleted);
-            if (cat == null)
-            {
-                cat = new Category { Name = name, Published = true, ShowOnHomePage = true, DisplayOrder = 100, CreatedOnUtc = DateTime.UtcNow, UpdatedOnUtc = DateTime.UtcNow };
-                _db.Categories.Add(cat);
-                await _db.SaveChangesAsync();
-                await _urlService.SaveSlugAsync(cat, name, true);
-            }
-            catId = cat.Id;
-        }
+        // Category: an existing one, or a new one typed by the owner (same name = same category).
+        int catId = m.NewCategory.HasValue() ? await _catalog.CategoryIdAsync(m.NewCategory) : m.CategoryId;
         if (catId > 0 && await _db.Categories.AnyAsync(c => c.Id == catId && !c.Deleted))
         {
-            var existing = await _db.ProductCategories.Where(x => x.ProductId == p.Id).ToListAsync();
-            if (!existing.Any(x => x.CategoryId == catId))
-            {
-                // Easy mode keeps one main category: replace the first one, keep any extra ones set in the full admin.
-                var main = existing.OrderBy(x => x.DisplayOrder).FirstOrDefault();
-                if (main != null) _db.ProductCategories.Remove(main);
-                _db.ProductCategories.Add(new ProductCategory { ProductId = p.Id, CategoryId = catId, DisplayOrder = 1 });
-            }
+            await _catalog.SetMainCategoryAsync(p.Id, catId);
         }
 
-        if (photoOk)
+        // Photos: the first new one becomes the main photo, the others join the gallery.
+        for (int i = 0; i < photos.Count; i++)
         {
-            var ext = (photo.ContentType ?? "").ToLowerInvariant() switch
-            {
-                "image/png" => "png",
-                "image/webp" => "webp",
-                "image/gif" => "gif",
-                _ => "jpg"
-            };
-            var fileSlug = SlugUtility.Slugify(p.Name).NullEmpty() ?? "product";
-            await using var s = photo.OpenReadStream();
-            var file = await _media.SaveFileAsync($"catalog/{fileSlug.Truncate(60)}.{ext}", s, false, DuplicateFileHandling.Rename);
-            var links = await _db.ProductMediaFiles.Where(x => x.ProductId == p.Id).ToListAsync();
-            links.Each(x => x.DisplayOrder += 1);
-            _db.ProductMediaFiles.Add(new ProductMediaFile { ProductId = p.Id, MediaFileId = file.Id, DisplayOrder = 1 });
-            p.MainPictureId = file.Id;
-            var cat = catId > 0 ? await _db.Categories.FindAsync(catId) : null;
-            if (cat != null && cat.MediaFileId == null) cat.MediaFileId = file.Id;
+            await using var fs = photos[i].OpenReadStream();
+            await _catalog.AddPhotoAsync(p, fs, photos[i].ContentType, i == 0);
         }
-        await _db.SaveChangesAsync();
+        if (form.Tags != null) await _catalog.SetTagsAsync(p, form.Tags.Split(','));
 
         var hiId = await HindiIdAsync();
         if (hiId.HasValue)
@@ -723,7 +778,15 @@ public class EasyController : ModuleController
         }
 
         Flash("saved");
-        return LocalRedirect($"/easy/products/{p.Id}");
+        TempData["easy_saved_id"] = p.Id;
+        return LocalRedirect(form.GoVariants && !variants ? $"/easy/products/{p.Id}/variants" : $"/easy/products/{p.Id}");
+    }
+
+    private void Flash2(string key, params object[] args)
+    {
+        TempData["easy_flash"] = key;
+        TempData["easy_flash_args"] = string.Join("\u001f", args.Select(a => a?.ToString() ?? ""));
+        TempData["easy_tone"] = "ok";
     }
 
     private async Task<int> DefaultTaxCategoryAsync()

@@ -1,0 +1,17 @@
+@model EasyPage
+@* Bottom sheet with the camera for barcode/QR scanning. Opened by [data-scan-into] buttons (fills that input) or the scan page. *@
+<div class="cz-sheet" id="cz-scan" hidden role="dialog" aria-modal="true" aria-label="@Model.T("scan_title")"
+     data-t-nocam="@Model.T("scan_nocam")" data-t-loading="@Model.T("scan_loading")" data-t-point="@Model.T("scan_point")">
+    <div class="cz-sheet-box">
+        <div class="cz-sheet-top">
+            <b>@Model.T("scan_title")</b>
+            <button type="button" class="cz-x" data-scan-close aria-label="@Model.T("close")">&times;</button>
+        </div>
+        <div class="cz-cam"><video playsinline muted autoplay></video><i class="cz-aim"></i></div>
+        <div class="cz-scan-msg ez-muted">@Model.T("scan_point")</div>
+        <form class="cz-manual" onsubmit="return false">
+            <input type="text" inputmode="numeric" placeholder="@Model.T("scan_type")" aria-label="@Model.T("scan_type")" enterkeyhint="done" />
+            <button type="submit" class="ez-btn soft sm">@Model.T("ok")</button>
+        </form>
+    </div>
+</div>

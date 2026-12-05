@@ -1,0 +1,43 @@
+@model ImportModel
+@{
+    Layout = "_EasyLayout";
+}
+<link rel="stylesheet" href="/Modules/Chitrio.Easy/catalog.css?v=1" />
+
+<div class="ez-card ez-pad cz-steps">
+    <b>@Model.T("imp_how")</b>
+    <ol>
+        <li>@Model.T("imp_step1")</li>
+        <li>@Model.T("imp_step2")</li>
+        <li>@Model.T("imp_step3")</li>
+    </ol>
+    <div class="cz-dl">
+        <a class="ez-btn soft sm" href="/easy/import/template.xlsx" download>&#8595; Excel</a>
+        <a class="ez-btn soft sm" href="/easy/import/template.csv" download>&#8595; CSV</a>
+    </div>
+    <p class="ez-hint">@Model.T("imp_variants_hint")</p>
+</div>
+
+<form class="ez-form" method="post" action="/easy/import/preview" enctype="multipart/form-data" id="cz-imp-file">
+    @Html.AntiForgeryToken()
+    <label class="ez-photo cz-file">
+        <span class="ez-photo-cta">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/></svg>
+            <span data-has="@Model.T("imp_file_chosen")">@Model.T("imp_choose")</span>
+        </span>
+        <small class="ez-muted">Excel (.xlsx) / CSV</small>
+        <input type="file" name="file" accept=".xlsx,.xls,.csv,.tsv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" required />
+    </label>
+    <button type="submit" class="ez-btn pri block" data-busy="@Model.T("imp_reading")">@Model.T("imp_check")</button>
+</form>
+
+<div class="ez-h"><h2>@Model.T("imp_or_paste")</h2></div>
+<form class="ez-form" method="post" action="/easy/import/preview" style="margin-top:0">
+    @Html.AntiForgeryToken()
+    <div class="ez-field">
+        <textarea name="text" rows="7" placeholder="@Model.T("imp_paste_ph")" aria-label="@Model.T("imp_or_paste")" required></textarea>
+        <div class="ez-hint">@Model.T("imp_paste_hint")</div>
+    </div>
+    <button type="submit" class="ez-btn ghost block" data-busy="@Model.T("imp_reading")">@Model.T("imp_check")</button>
+</form>
+<script src="/Modules/Chitrio.Easy/catalog.js?v=1" defer></script>

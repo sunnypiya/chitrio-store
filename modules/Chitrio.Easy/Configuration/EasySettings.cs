@@ -18,4 +18,7 @@ public class EasySettings : ISettings
 
     /// <summary>Send the daily summary (read by Chitrio; the store itself never sends).</summary>
     public bool DailySummaryEnabled { get; set; } = true;
+
+    /// <summary>Hide a product from buyers when its counted stock reaches 0, show it again when stock comes back.</summary>
+    public bool AutoHideOutOfStock { get; set; }
 }

@@ -4,13 +4,31 @@
     ViewData["Back"] = "/easy/products";
     string Chk(bool b) => b ? "checked" : "";
 }
+<link rel="stylesheet" href="/Modules/Chitrio.Easy/catalog.css?v=1" />
 @if (Model.Errors.Count > 0)
 {
     <ul class="ez-errors">@foreach (var e in Model.Errors) {<li>@e</li>}</ul>
 }
-<form class="ez-form" method="post" action="/easy/products/save" enctype="multipart/form-data" id="ez-product">
+<form class="ez-form" method="post" action="/easy/products/save" enctype="multipart/form-data" id="ez-product" data-draft="ez-draft-@(Model.Id > 0 ? Model.Id.ToString() : "new")"
+      data-t-restore="@Model.T("draft_restore")" data-t-restore-btn="@Model.T("draft_restore_btn")" data-t-match="@Model.T("dup_live")" data-id="@Model.Id">
     @Html.AntiForgeryToken()
     <input type="hidden" name="Id" value="@Model.Id" />
+    @if (Model.DupId > 0)
+    {
+        <div class="ez-card ez-pad cz-dup" role="alert">
+            <b>@Model.T("dup_title")</b>
+            <p>@Model.T("dup_text_" + (Model.DupBy ?? "name"), Model.DupName)@if (Model.DupStock.HasValue) {<span> @Model.T("dup_stock", Model.DupStock)</span>}</p>
+            @if (Model.StockMode == "count" && Model.StockQty > 0 && Model.DupStock.HasValue)
+            {
+                <button type="submit" class="ez-btn pri block" name="MergeInto" value="@Model.DupId">@Model.T("dup_add_stock", Model.StockQty, Model.DupStock, Model.DupStock + Model.StockQty)</button>
+            }
+            else
+            {
+                <a class="ez-btn pri block" href="/easy/products/@Model.DupId">@Model.T("dup_open")</a>
+            }
+            <button type="submit" class="ez-btn ghost block" name="AllowDuplicate" value="true" style="margin-top:8px">@Model.T("dup_save_anyway")</button>
+        </div>
+    }
 
     <label class="ez-photo @(Model.PhotoUrl.HasValue() ? "has" : "")" id="ez-photo">
         <img id="ez-photo-img" src="@Model.PhotoUrl" alt="" @(Model.PhotoUrl.HasValue() ? "" : "hidden") />
@@ -18,8 +36,9 @@
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
             <span data-has="@Model.T("change_photo")">@(Model.PhotoUrl.HasValue() ? Model.T("change_photo") : Model.T("take_photo"))</span>
         </span>
-        <input type="file" name="photo" accept="image/*" capture="environment" id="ez-photo-input" />
+        <input type="file" name="photo" accept="image/*" multiple id="ez-photo-input" />
     </label>
+    <div class="cz-photo-hint ez-hint" data-t="@Model.T("photos_n")">@(Model.PhotoCount > 1 ? Model.T("photos_in_gallery", Model.PhotoCount) : Model.T("photos_tip"))</div>
 
     @if (Model.AiReady)
     {
@@ -34,6 +53,7 @@
     <div class="ez-field">
         <label for="Name">@Model.T("name")</label>
         <input type="text" id="Name" name="Name" value="@Model.Name" required maxlength="400" autocomplete="off" />
+        <div class="cz-match ez-hint" hidden></div>
     </div>
     <div class="ez-row2">
         <div class="ez-field">
@@ -58,6 +78,15 @@
         <input type="text" name="NewCategory" value="@Model.NewCategory" placeholder="@Model.T("add_new_cat")" maxlength="100" style="margin-top:8px" aria-label="@Model.T("new_category")" />
     </div>
 
+    @if (Model.VariantCount > 0)
+    {
+        <a class="ez-card cz-varcard" href="/easy/products/@Model.Id/variants#grid">
+            <span><b>@Model.T("var_card_title")</b><small>@Model.VariantSummary</small></span>
+            <span class="cz-varcard-n"><b>@Model.VariantStock</b><small>@Model.T("var_card_stock", Model.VariantCount)</small></span>
+        </a>
+    }
+    else
+    {
     <div class="ez-field">
         <span class="ez-label">@Model.T("stock")</span>
         <div class="ez-seg" role="radiogroup">
@@ -69,6 +98,21 @@
             <input type="number" name="StockQty" value="@Model.StockQty" inputmode="numeric" min="0" step="1" placeholder="@Model.T("stock_qty")" aria-label="@Model.T("stock_qty")" />
         </div>
     </div>
+    @if (Model.Id > 0)
+    {
+        <a class="ez-card cz-varcard add" href="/easy/products/@Model.Id/variants">
+            <span><b>@Model.T("var_has_q")</b><small>@Model.T("var_has_sub")</small></span>
+            <span class="cz-varcard-n">&#8250;</span>
+        </a>
+    }
+    else
+    {
+        <label class="ez-card ez-switch">
+            <span><b>@Model.T("var_has_q")</b><small>@Model.T("var_has_sub_new")</small></span>
+            <input type="checkbox" name="GoVariants" value="true" aria-label="@Model.T("var_has_q")" />
+        </label>
+    }
+    }
 
     <div class="ez-card ez-switch">
         <b>@Model.T("show_in_shop")</b>
@@ -76,12 +120,42 @@
         <input type="hidden" name="Published" value="false" />
     </div>
 
-    <details class="ez-more" @(Model.Desc.HasValue() || Model.NameHi.HasValue() ? "open" : "")>
+    <details class="ez-more" @(Model.Desc.HasValue() || Model.NameHi.HasValue() || Model.Barcode.HasValue() ? "open" : "")>
         <summary>@Model.T("more_details")</summary>
         <div>
             <div class="ez-field">
                 <label for="Desc">@Model.T("desc")</label>
                 <textarea id="Desc" name="Desc" maxlength="2000">@Model.Desc</textarea>
+            </div>
+            <div class="ez-row2">
+                <div class="ez-field">
+                    <label for="Sku">SKU</label>
+                    <input type="text" id="Sku" name="Sku" value="@Model.Sku" maxlength="60" autocapitalize="characters" />
+                </div>
+                <div class="ez-field">
+                    <label for="Barcode">@Model.T("barcode")</label>
+                    <span class="cz-code"><input type="text" id="Barcode" name="Barcode" value="@Model.Barcode" maxlength="40" inputmode="numeric" /><button type="button" class="cz-scanbtn" data-scan-into="Barcode" aria-label="@Model.T("scan_title")">&#9638;</button></span>
+                </div>
+            </div>
+            @if (Model.TaxCategories.Count > 0)
+            {
+                <div class="ez-row2">
+                    <div class="ez-field">
+                        <label for="TaxCategoryId">@Model.T("gst_slab")</label>
+                        <select id="TaxCategoryId" name="TaxCategoryId">
+                            @foreach (var t in Model.TaxCategories) { <option value="@t.Id" selected="@(t.Id == Model.TaxCategoryId)">@t.Name</option> }
+                        </select>
+                    </div>
+                    <div class="ez-field">
+                        <label for="Hsn">HSN</label>
+                        <input type="text" id="Hsn" name="Hsn" value="@Model.Hsn" maxlength="10" inputmode="numeric" />
+                    </div>
+                </div>
+                <div class="ez-hint" style="margin-top:-8px">@(Model.PricesIncludeTax ? Model.T("gst_incl") : Model.T("gst_excl"))</div>
+            }
+            <div class="ez-field">
+                <label for="Tags">@Model.T("tags")</label>
+                <input type="text" id="Tags" name="Tags" value="@Model.Tags" maxlength="300" placeholder="@Model.T("tags_ph")" />
             </div>
             @if (Model.HasHindi)
             {
@@ -108,3 +182,18 @@
         </p>
     }
 </form>
+@if (Model.Id > 0)
+{
+    <div class="cz-prodact">
+        <form method="post" action="/easy/products/@Model.Id/copy">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="ez-btn ghost block" data-busy>@Model.T("copy_product")</button>
+        </form>
+        <form method="post" action="/easy/products/@Model.Id/delete" data-confirm="@Model.T("delete_q")">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="ez-btn danger block" data-busy>@Model.T("delete_product")</button>
+        </form>
+    </div>
+}
+@await Html.PartialAsync("_ScanSheet", Model)
+<script src="/Modules/Chitrio.Easy/catalog.js?v=1" defer></script>

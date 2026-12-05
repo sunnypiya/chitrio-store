@@ -61,6 +61,7 @@
 
 <div class="ez-card ez-list" style="margin-top:18px">
     <a href="/easy/lang/@(Model.Lang == "en" ? "hi" : "en")?r=/easy/shop">@Model.T("language")</a>
+    <a href="/easy/cod">@(Model.Lang == "en" ? "COD shield (risky Cash on Delivery orders)" : "COD सुरक्षा (जोखिम वाले कैश ऑन डिलीवरी ऑर्डर)")</a>
     <a href="#" id="ez-install" hidden>@Model.T("install_app")</a>
     @if (Model.CanFullAdmin) { <a href="/admin">@Model.T("full_admin")</a> }
     <a href="/logout">@Model.T("logout")</a>

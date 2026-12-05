@@ -1,0 +1,142 @@
+@model VariantsModel
+@using System.Globalization
+@{
+    Layout = "_EasyLayout";
+    string Money(decimal? d) => d?.ToString("0.##", CultureInfo.InvariantCulture);
+    // Blocks to show: the product's options, else one block of the guessed kind; plus one empty "add another".
+    var blocks = Model.Options.Select(o => (Kind: KindOf(o.Name), Name: o.Name, Values: string.Join(", ", o.Values.Select(v => v.Name)))).ToList();
+    if (blocks.Count == 0) blocks.Add((Model.Kind, Model.Kind == "weight" ? "Weight" : "Size", ""));
+    bool emptyExtra = blocks.Count < 3;
+    static string KindOf(string n) => n.ToLowerInvariant() switch { "size" => "size", "colour" or "color" => "colour", "weight" => "weight", _ => "other" };
+}
+<link rel="stylesheet" href="/Modules/Chitrio.Easy/catalog.css?v=1" />
+
+<div class="cz-head">
+    <b>@Model.ProductName</b>
+    <span class="ez-muted">@Model.T("var_base_price", EasyOrderFlow.Money(Model.BasePrice))</span>
+</div>
+
+<form method="post" action="/easy/products/@Model.ProductId/options" class="cz-opts" id="cz-opts">
+    @Html.AntiForgeryToken()
+    <p class="ez-muted cz-lead">@Model.T("var_lead")</p>
+    @for (int i = 0; i < blocks.Count + (emptyExtra ? 1 : 0); i++)
+    {
+        var b = i < blocks.Count ? blocks[i] : (Kind: "", Name: "", Values: "");
+        bool extra = i >= blocks.Count;
+        <div class="ez-card cz-opt @(extra ? "cz-extra" : "")" data-i="@i" data-kind="@b.Kind">
+            @if (extra)
+            {
+                <button type="button" class="ez-btn soft block cz-addopt">+ @Model.T("var_add_option")</button>
+            }
+            <div class="cz-opt-body" @(extra ? "data-hide" : "")>
+                <div class="cz-kinds" role="radiogroup" aria-label="@Model.T("var_option")">
+                    @foreach (var (k, label) in new[] { ("size", Model.T("var_size")), ("colour", Model.T("var_colour")), ("weight", Model.T("var_weight")), ("other", Model.T("var_other")) })
+                    {
+                        <label><input type="radio" name="opt@(i)_kind" value="@k" @(b.Kind == k ? "checked" : "") /><span>@label</span></label>
+                    }
+                </div>
+                <input type="text" class="cz-optname" name="opt@(i)_name" value="@b.Name" maxlength="40" placeholder="@Model.T("var_other_ph")" aria-label="@Model.T("var_option")" />
+                <div class="cz-chips" data-for="size">
+                    @foreach (var v in CatalogCore.SizePreset) { <button type="button" class="cz-chip" data-v="@v">@v</button> }
+                    @foreach (var v in new[] { "28", "30", "32", "34", "36", "38", "40" }) { <button type="button" class="cz-chip alt" data-v="@v">@v</button> }
+                </div>
+                <div class="cz-chips" data-for="colour">
+                    @foreach (var c in CatalogCore.Colours)
+                    {
+                        <button type="button" class="cz-chip sw" data-v="@c.Name"><i style="background:@(string.IsNullOrEmpty(c.Hex) ? "conic-gradient(red,orange,yellow,green,blue,purple,red)" : c.Hex)"></i>@(Model.Lang == "en" ? c.Name : c.Hi)</button>
+                    }
+                </div>
+                <div class="cz-chips" data-for="weight">
+                    @foreach (var v in CatalogCore.WeightPreset) { <button type="button" class="cz-chip" data-v="@v">@v</button> }
+                    @foreach (var v in new[] { "1 pc", "6 pcs", "12 pcs", "1 box" }) { <button type="button" class="cz-chip alt" data-v="@v">@v</button> }
+                </div>
+                <div class="cz-own">
+                    <input type="text" class="cz-own-in" maxlength="40" placeholder="@Model.T("var_own_ph")" aria-label="@Model.T("var_own_ph")" enterkeyhint="done" />
+                    <button type="button" class="ez-btn soft sm cz-own-add">@Model.T("var_add")</button>
+                </div>
+                <label class="cz-vals-l">@Model.T("var_values")
+                    <input type="text" class="cz-vals" name="opt@(i)_values" value="@b.Values" placeholder="S, M, L" />
+                </label>
+                <div class="cz-picked" aria-live="polite"></div>
+            </div>
+        </div>
+    }
+    <div class="ez-hint" id="cz-will" data-t="@Model.T("var_will_make")"></div>
+    <button type="submit" class="ez-btn pri block" data-busy="@Model.T("saving")">@(Model.Rows.Count > 0 ? Model.T("var_update_opts") : Model.T("var_make"))</button>
+    @if (Model.Rows.Count > 0)
+    {
+        <p class="ez-hint">@Model.T("var_keep_note")</p>
+    }
+</form>
+
+@if (Model.Rows.Count > 0)
+{
+    <form method="post" action="/easy/products/@Model.ProductId/variants" enctype="multipart/form-data" id="grid" class="cz-grid">
+        @Html.AntiForgeryToken()
+        <div class="ez-h"><h2>@Model.T("var_grid_title", Model.Rows.Count)</h2><span class="ez-muted" id="cz-total" data-t="@Model.T("var_total")">@Model.T("var_total", Model.Rows.Where(r => r.Active).Sum(r => Math.Max(0, r.Stock)))</span></div>
+        <div class="ez-card cz-fill">
+            <div class="cz-fill-row">
+                <input type="number" id="cz-fill-stock" inputmode="numeric" min="0" placeholder="@Model.T("stock")" aria-label="@Model.T("var_same_stock")" />
+                <button type="button" class="ez-btn soft sm" data-fill="stock">@Model.T("var_same_stock")</button>
+            </div>
+            <div class="cz-fill-row">
+                <input type="number" id="cz-fill-price" inputmode="decimal" min="0" step="0.01" placeholder="@Model.T("price_short")" aria-label="@Model.T("var_same_price")" />
+                <button type="button" class="ez-btn soft sm" data-fill="price">@Model.T("var_same_price")</button>
+            </div>
+        </div>
+        @foreach (var r in Model.Rows)
+        {
+            var photo = Model.Photos.FirstOrDefault(x => x.Id == r.PhotoId).Url;
+            <div class="ez-card cz-row @(r.Active ? "" : "off")" data-id="@r.Id">
+                <div class="cz-row-top">
+                    <label class="cz-ph" title="@Model.T("photo")">
+                        @if (photo != null) { <img src="@photo" alt="" loading="lazy" /> } else { <span>+</span> }
+                        <input type="file" name="photo_@r.Id" accept="image/*" class="cz-ph-in" />
+                    </label>
+                    <b class="cz-label">@r.Label</b>
+                    <label class="cz-on" title="@Model.T("var_selling")">
+                        <input type="checkbox" name="active_@r.Id" value="true" @(r.Active ? "checked" : "") aria-label="@Model.T("var_selling")" />
+                        <input type="hidden" name="active_@r.Id" value="false" />
+                    </label>
+                </div>
+                <div class="cz-row-in">
+                    <label>@Model.T("stock")
+                        <span class="cz-step">
+                            <button type="button" class="cz-dec" aria-label="-1">&minus;</button>
+                            <input type="number" name="stock_@r.Id" value="@(r.Always ? "" : r.Stock.ToString())" placeholder="@Model.T("var_always")" inputmode="numeric" min="0" class="cz-stock" />
+                            <button type="button" class="cz-inc" aria-label="+1">+</button>
+                        </span>
+                    </label>
+                    <label>@Model.T("price_short")
+                        <input type="number" name="price_@r.Id" value="@Money(r.Price)" placeholder="@Money(Model.BasePrice)" inputmode="decimal" min="0" step="0.01" class="cz-price" />
+                    </label>
+                </div>
+                <details class="cz-more">
+                    <summary>@Model.T("var_codes")@(string.IsNullOrEmpty(r.Sku) ? "" : ": " + r.Sku)</summary>
+                    <div class="cz-row-in">
+                        <label>SKU <input type="text" name="sku_@r.Id" value="@r.Sku" maxlength="60" autocapitalize="characters" /></label>
+                        <label>@Model.T("barcode")
+                            <span class="cz-code"><input type="text" name="barcode_@r.Id" value="@r.Barcode" maxlength="40" inputmode="numeric" /><button type="button" class="cz-scanbtn" data-scan-into="barcode_@r.Id" aria-label="@Model.T("scan_title")">&#9638;</button></span>
+                        </label>
+                    </div>
+                    @if (Model.Photos.Count > 0)
+                    {
+                        <div class="cz-pics" role="radiogroup" aria-label="@Model.T("photo")">
+                            <label><input type="radio" name="pic_@r.Id" value="0" @(r.PhotoId == 0 ? "checked" : "") /><span class="cz-nopic">@Model.T("var_main_photo")</span></label>
+                            @foreach (var ph in Model.Photos)
+                            {
+                                <label><input type="radio" name="pic_@r.Id" value="@ph.Id" @(r.PhotoId == ph.Id ? "checked" : "") /><img src="@ph.Url" alt="" loading="lazy" /></label>
+                            }
+                        </div>
+                    }
+                </details>
+            </div>
+        }
+        <div class="ez-sticky">
+            <button type="submit" class="ez-btn pri block" data-busy="@Model.T("saving")">@Model.T("var_save_grid")</button>
+        </div>
+        <p class="ez-hint" style="text-align:center">@Model.T("var_stock_note")</p>
+    </form>
+}
+@await Html.PartialAsync("_ScanSheet", Model)
+<script src="/Modules/Chitrio.Easy/catalog.js?v=1" defer></script>
