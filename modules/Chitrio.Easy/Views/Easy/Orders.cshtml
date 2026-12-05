@@ -1,0 +1,26 @@
+@model OrdersModel
+@{
+    Layout = "_EasyLayout";
+    string Tab(string key, string label, int? n) =>
+        $"<a href=\"/easy/orders?f={key}\" class=\"{(Model.Filter == key ? "on" : "")}\">{System.Net.WebUtility.HtmlEncode(label)}{(n > 0 ? $"<i>{n}</i>" : "")}</a>";
+}
+<div class="ez-tabs">
+    @Html.Raw(Tab("new", Model.T("tab_new"), Model.Counts["new"]))
+    @Html.Raw(Tab("ship", Model.T("tab_ship"), Model.Counts["ship"]))
+    @Html.Raw(Tab("way", Model.T("tab_way"), Model.Counts["way"]))
+    @Html.Raw(Tab("all", Model.T("tab_all"), null))
+</div>
+<div style="height:12px"></div>
+@if (Model.Orders.Count == 0)
+{
+    <div class="ez-card ez-empty">@Model.T("no_orders")</div>
+}
+else
+{
+    <div class="ez-orders">
+        @foreach (var o in Model.Orders)
+        {
+            @await Html.PartialAsync("_OrderCard", new OrderCardView(Model, o, "/easy/orders?f=" + Model.Filter))
+        }
+    </div>
+}

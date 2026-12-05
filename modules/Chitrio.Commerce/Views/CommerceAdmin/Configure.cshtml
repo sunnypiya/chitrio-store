@@ -1,0 +1,252 @@
+@model ConfigurationModel
+@{
+    Layout = "_ConfigureProvider";
+    string Ok(bool b) => b ? "badge bg-success" : "badge bg-warning text-dark";
+}
+
+<widget target-zone="admin_button_toolbar_before">
+    <button id="SaveConfigButton" type="submit" form="ch-commerce-form" name="save" class="btn btn-primary" value="save">
+        <icon name="check" />
+        <span>@T("Admin.Common.Save")</span>
+    </button>
+</widget>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <h5 class="mb-3">What works today</h5>
+        <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+            <li>
+                <span class="@Ok(Model.CodActive)">@(Model.CodActive ? "ON" : "OFF")</span> Cash on Delivery with your rules (limit, fee, confirm)
+                @if (!Model.CodActive) { <form asp-action="SwitchOn" method="post" class="d-inline"><input type="hidden" name="what" value="cod" /><button class="btn btn-sm btn-primary ms-2">Switch on</button></form> }
+            </li>
+            <li>
+                <span class="@Ok(Model.UpiReady && Model.UpiActive)">@(Model.UpiReady ? (Model.UpiActive ? "ON" : "OFF") : "ADD UPI ID")</span> UPI QR (scan and pay to your UPI ID, you mark paid)
+                @if (Model.UpiReady && !Model.UpiActive) { <form asp-action="SwitchOn" method="post" class="d-inline"><input type="hidden" name="what" value="upi" /><button class="btn btn-sm btn-primary ms-2">Switch on</button></form> }
+            </li>
+            <li>
+                <span class="@Ok(Model.RazorpayReady)">@(Model.RazorpayReady ? "READY" : "ADD YOUR KEYS")</span> Razorpay (UPI app, cards, netbanking, auto-confirmed)
+                <a class="ms-2" href="@Url.Action("Configure", "RazorpayAdmin", new { area = "Admin" })">Razorpay settings</a>
+                @if (!Model.RazorpayReady) { <div class="small text-muted">Hidden from buyers until the shop's own Key ID and Key Secret are saved. UPI QR and COD work without it.</div> }
+            </li>
+            <li>
+                <span class="@Ok(Model.ShippingActive)">@(Model.ShippingActive ? "ON" : "OFF")</span> Delivery charge and time by pincode (own delivery list, courier, all India)
+                @if (!Model.ShippingActive) { <form asp-action="SwitchOn" method="post" class="d-inline"><input type="hidden" name="what" value="shipping" /><button class="btn btn-sm btn-primary ms-2">Switch on</button></form> }
+            </li>
+            <li>
+                <span class="@Ok(Model.ShiprocketReady)">@(Model.ShiprocketReady ? "READY" : "ADD YOUR KEYS")</span> Courier booking with your Shiprocket account
+                @if (Model.ShiprocketReady) { <button type="button" class="btn btn-sm btn-light ms-2" id="ch-test-courier">Test connection</button> <span id="ch-test-out" class="small ms-2"></span> }
+            </li>
+            <li><span class="badge bg-info text-dark">BILL</span> Invoices are issued as: <b>@Model.DocTypeText</b></li>
+        </ul>
+    </div>
+</div>
+
+<form asp-action="Configure" method="post" id="ch-commerce-form">
+    <div asp-validation-summary="All"></div>
+    <h5 class="mt-4 mb-2">UPI QR payment</h5>
+    <p class="text-muted">Buyers see a QR for the exact amount and an "open UPI app" button on phones. Money goes straight to your UPI ID. Check your UPI app, then press Mark as paid on the order.</p>
+    <div class="adminContent">
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="UpiId" /></div>
+            <div class="adminData"><setting-editor asp-for="UpiId"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="UpiPayeeName" /></div>
+            <div class="adminData"><setting-editor asp-for="UpiPayeeName"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="UpiFee" /></div>
+            <div class="adminData"><setting-editor asp-for="UpiFee"></setting-editor></div>
+        </div>
+    </div>
+    <h5 class="mt-4 mb-2">Cash on Delivery rules</h5>
+    <p class="text-muted">COD is hidden for orders above the limit and for pincodes where you do not offer COD. With confirmation on, every COD order waits until the buyer taps the confirm link (WhatsApp) or you confirm after a call.</p>
+    <div class="adminContent">
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="CodRulesEnabled" /></div>
+            <div class="adminData"><setting-editor asp-for="CodRulesEnabled"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="CodMaxOrderTotal" /></div>
+            <div class="adminData"><setting-editor asp-for="CodMaxOrderTotal"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="CodMinOrderTotal" /></div>
+            <div class="adminData"><setting-editor asp-for="CodMinOrderTotal"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="CodFee" /></div>
+            <div class="adminData"><setting-editor asp-for="CodFee"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="CodConfirmRequired" /></div>
+            <div class="adminData"><setting-editor asp-for="CodConfirmRequired"></setting-editor></div>
+        </div>
+    </div>
+    <h5 class="mt-4 mb-2">Delivery by pincode</h5>
+    <p class="text-muted">Pincodes you deliver yourself: one rule per line. Ranges, single pincodes and prefixes work: <code>302001-302039, 302040</code> or <code>3021*</code>. Extra settings per line: <code>302001-302099 | fee=40 | days=1 | cod=no | name=Jaipur city</code>. Other pincodes use your courier (if connected) or the all-India rate.</p>
+    @if (Model.PincodeErrors.Count > 0) { <div class="alert alert-warning">Skipped entries: @string.Join(", ", Model.PincodeErrors)</div> }
+    <div class="adminContent">
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="OriginPincode" /></div>
+            <div class="adminData"><setting-editor asp-for="OriginPincode"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="PincodeBoxOnProduct" /></div>
+            <div class="adminData"><setting-editor asp-for="PincodeBoxOnProduct"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="PincodeBoxOnCart" /></div>
+            <div class="adminData"><setting-editor asp-for="PincodeBoxOnCart"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="SelfDeliveryPincodes" /></div>
+            <div class="adminData wide"><textarea asp-for="SelfDeliveryPincodes" class="form-control" rows="4"></textarea></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="SelfDeliveryFee" /></div>
+            <div class="adminData"><setting-editor asp-for="SelfDeliveryFee"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="SelfDeliveryDays" /></div>
+            <div class="adminData"><setting-editor asp-for="SelfDeliveryDays"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="SelfDeliveryCod" /></div>
+            <div class="adminData"><setting-editor asp-for="SelfDeliveryCod"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="DeliverAllIndia" /></div>
+            <div class="adminData"><setting-editor asp-for="DeliverAllIndia"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="AllIndiaFee" /></div>
+            <div class="adminData"><setting-editor asp-for="AllIndiaFee"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="AllIndiaDaysMin" /></div>
+            <div class="adminData"><setting-editor asp-for="AllIndiaDaysMin"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="AllIndiaDaysMax" /></div>
+            <div class="adminData"><setting-editor asp-for="AllIndiaDaysMax"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="AllIndiaCod" /></div>
+            <div class="adminData"><setting-editor asp-for="AllIndiaCod"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="HandlingDays" /></div>
+            <div class="adminData"><setting-editor asp-for="HandlingDays"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="FreeDeliveryAbove" /></div>
+            <div class="adminData"><setting-editor asp-for="FreeDeliveryAbove"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="AllowPickup" /></div>
+            <div class="adminData"><setting-editor asp-for="AllowPickup"></setting-editor></div>
+        </div>
+    </div>
+    <h5 class="mt-4 mb-2">Courier: Shiprocket (your own account)</h5>
+    <div class="alert alert-info">In Shiprocket: Settings &gt; API &gt; Configure, create an <b>API user</b> (a separate email, not your login) and paste it here. Add your warehouse under Settings &gt; Pickup addresses and type its exact name below. For live tracking add a webhook in Shiprocket with URL <code>@Model.WebhookUrl</code> and the token shown below.</div>
+    <div class="adminContent">
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="ShiprocketEmail" /></div>
+            <div class="adminData"><setting-editor asp-for="ShiprocketEmail"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="ShiprocketPassword" /></div>
+            <div class="adminData"><input asp-for="ShiprocketPassword" type="password" class="form-control" autocomplete="new-password" placeholder="@(Model.ShiprocketReady ? "saved (leave empty to keep)" : "")" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="ShiprocketPickupLocation" /></div>
+            <div class="adminData"><setting-editor asp-for="ShiprocketPickupLocation"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="ShiprocketLiveRates" /></div>
+            <div class="adminData"><setting-editor asp-for="ShiprocketLiveRates"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="DefaultWeightKg" /></div>
+            <div class="adminData"><setting-editor asp-for="DefaultWeightKg"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="ShiprocketWebhookToken" /></div>
+            <div class="adminData"><input asp-for="ShiprocketWebhookToken" class="form-control" readonly /></div>
+        </div>
+    </div>
+    <h5 class="mt-4 mb-2">GST bill</h5>
+    <p class="text-muted">Registered shops get a Tax Invoice (CGST + SGST inside your state, IGST outside). Composition or unregistered shops get a Bill of Supply. HSN per product: Products &gt; Edit &gt; Inventory &gt; "Customs tariff number". Or per category below, one per line: <code>Mithai = 1704</code>.</p>
+    <div class="adminContent">
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="GstRegistered" /></div>
+            <div class="adminData"><setting-editor asp-for="GstRegistered"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="GstComposition" /></div>
+            <div class="adminData"><setting-editor asp-for="GstComposition"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="Gstin" /></div>
+            <div class="adminData"><setting-editor asp-for="Gstin"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="LegalName" /></div>
+            <div class="adminData"><setting-editor asp-for="LegalName"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="InvoiceAddress" /></div>
+            <div class="adminData wide"><textarea asp-for="InvoiceAddress" class="form-control" rows="4"></textarea></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="InvoiceStateAbbr" /></div>
+            <div class="adminData"><setting-editor asp-for="InvoiceStateAbbr"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="InvoicePrefix" /></div>
+            <div class="adminData"><setting-editor asp-for="InvoicePrefix"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="BillOfSupplyPrefix" /></div>
+            <div class="adminData"><setting-editor asp-for="BillOfSupplyPrefix"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="DefaultHsn" /></div>
+            <div class="adminData"><setting-editor asp-for="DefaultHsn"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="HsnByCategory" /></div>
+            <div class="adminData wide"><textarea asp-for="HsnByCategory" class="form-control" rows="4"></textarea></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="ShippingSac" /></div>
+            <div class="adminData"><setting-editor asp-for="ShippingSac"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="FssaiNumber" /></div>
+            <div class="adminData"><setting-editor asp-for="FssaiNumber"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="InvoiceFooter" /></div>
+            <div class="adminData wide"><textarea asp-for="InvoiceFooter" class="form-control" rows="4"></textarea></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="BuyerCanDownloadInvoice" /></div>
+            <div class="adminData"><setting-editor asp-for="BuyerCanDownloadInvoice"></setting-editor></div>
+        </div>
+    </div>
+</form>
+
+<script>
+    (function () {
+        var b = document.getElementById('ch-test-courier'); if (!b) return;
+        b.addEventListener('click', function () {
+            var out = document.getElementById('ch-test-out'); out.textContent = 'Testing...';
+            var fd = new FormData(); fd.append('pin', '110001');
+            var tok = document.querySelector('input[name="__RequestVerificationToken"]'); if (tok) fd.append('__RequestVerificationToken', tok.value);
+            fetch('@Url.Action("TestCourier", "CommerceAdmin", new { area = "Admin" })', { method: 'POST', body: fd })
+                .then(function (r) { return r.json(); }).then(function (d) { out.textContent = d.message; out.className = 'small ms-2 ' + (d.ok ? 'text-success' : 'text-danger'); });
+        });
+    })();
+</script>

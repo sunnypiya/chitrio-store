@@ -1,0 +1,110 @@
+@model ProductEditModel
+@{
+    Layout = "_EasyLayout";
+    ViewData["Back"] = "/easy/products";
+    string Chk(bool b) => b ? "checked" : "";
+}
+@if (Model.Errors.Count > 0)
+{
+    <ul class="ez-errors">@foreach (var e in Model.Errors) {<li>@e</li>}</ul>
+}
+<form class="ez-form" method="post" action="/easy/products/save" enctype="multipart/form-data" id="ez-product">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="Id" value="@Model.Id" />
+
+    <label class="ez-photo @(Model.PhotoUrl.HasValue() ? "has" : "")" id="ez-photo">
+        <img id="ez-photo-img" src="@Model.PhotoUrl" alt="" @(Model.PhotoUrl.HasValue() ? "" : "hidden") />
+        <span class="ez-photo-cta">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            <span data-has="@Model.T("change_photo")">@(Model.PhotoUrl.HasValue() ? Model.T("change_photo") : Model.T("take_photo"))</span>
+        </span>
+        <input type="file" name="photo" accept="image/*" capture="environment" id="ez-photo-input" />
+    </label>
+
+    @if (Model.AiReady)
+    {
+        <div class="ez-ai" id="ez-ai" data-info="@Model.AiInfoUrl" data-photo="@Model.AiPhotoUrl"
+             data-t-cost="@Model.T("ai_cost")" data-t-low="@Model.T("ai_low")" data-t-working="@Model.T("ai_working")"
+             data-t-done="@Model.T("ai_done")" data-t-failed="@Model.T("ai_failed")">
+            <button type="button" class="ez-btn soft block" id="ez-ai-btn">&#10024; @Model.T("ai_fill")</button>
+            <div class="ez-ai-msg ez-muted" id="ez-ai-msg"></div>
+        </div>
+    }
+
+    <div class="ez-field">
+        <label for="Name">@Model.T("name")</label>
+        <input type="text" id="Name" name="Name" value="@Model.Name" required maxlength="400" autocomplete="off" />
+    </div>
+    <div class="ez-row2">
+        <div class="ez-field">
+            <label for="Price">@Model.T("price")</label>
+            <input type="number" id="Price" name="Price" value="@(Model.Price?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" inputmode="decimal" step="0.01" min="0" required />
+        </div>
+        <div class="ez-field">
+            <label for="ComparePrice">MRP</label>
+            <input type="number" id="ComparePrice" name="ComparePrice" value="@(Model.ComparePrice?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" inputmode="decimal" step="0.01" min="0" />
+        </div>
+    </div>
+
+    <div class="ez-field">
+        <label for="CategoryId">@Model.T("category")</label>
+        <select id="CategoryId" name="CategoryId">
+            <option value="0">@Model.T("choose")</option>
+            @foreach (var c in Model.Categories)
+            {
+                <option value="@c.Id" selected="@(c.Id == Model.CategoryId)">@c.Name</option>
+            }
+        </select>
+        <input type="text" name="NewCategory" value="@Model.NewCategory" placeholder="@Model.T("add_new_cat")" maxlength="100" style="margin-top:8px" aria-label="@Model.T("new_category")" />
+    </div>
+
+    <div class="ez-field">
+        <span class="ez-label">@Model.T("stock")</span>
+        <div class="ez-seg" role="radiogroup">
+            <label><input type="radio" name="StockMode" value="always" @Chk(Model.StockMode == "always") /><span>@Model.T("stock_always")</span></label>
+            <label><input type="radio" name="StockMode" value="count" @Chk(Model.StockMode == "count") /><span>@Model.T("stock_count")</span></label>
+            <label><input type="radio" name="StockMode" value="out" @Chk(Model.StockMode == "out") /><span>@Model.T("stock_out")</span></label>
+        </div>
+        <div id="ez-qty" style="margin-top:8px" @(Model.StockMode == "count" ? "" : "hidden")>
+            <input type="number" name="StockQty" value="@Model.StockQty" inputmode="numeric" min="0" step="1" placeholder="@Model.T("stock_qty")" aria-label="@Model.T("stock_qty")" />
+        </div>
+    </div>
+
+    <div class="ez-card ez-switch">
+        <b>@Model.T("show_in_shop")</b>
+        <input type="checkbox" name="Published" value="true" @Chk(Model.Published) aria-label="@Model.T("show_in_shop")" />
+        <input type="hidden" name="Published" value="false" />
+    </div>
+
+    <details class="ez-more" @(Model.Desc.HasValue() || Model.NameHi.HasValue() ? "open" : "")>
+        <summary>@Model.T("more_details")</summary>
+        <div>
+            <div class="ez-field">
+                <label for="Desc">@Model.T("desc")</label>
+                <textarea id="Desc" name="Desc" maxlength="2000">@Model.Desc</textarea>
+            </div>
+            @if (Model.HasHindi)
+            {
+                <div class="ez-field">
+                    <label for="NameHi">@Model.T("name_hi")</label>
+                    <input type="text" id="NameHi" name="NameHi" value="@Model.NameHi" maxlength="400" lang="hi" />
+                </div>
+                <div class="ez-field">
+                    <label for="DescHi">@Model.T("desc_hi")</label>
+                    <textarea id="DescHi" name="DescHi" maxlength="2000" lang="hi">@Model.DescHi</textarea>
+                </div>
+            }
+        </div>
+    </details>
+
+    <div class="ez-sticky">
+        <button type="submit" class="ez-btn pri block" data-busy="@Model.T("saving")">@Model.T("save")</button>
+    </div>
+    @if (Model.Id > 0)
+    {
+        <p class="ez-muted" style="text-align:center;margin:4px 0 0">
+            @if (Model.PublicUrl.HasValue()) { <a href="@Model.PublicUrl" target="_blank" rel="noopener">@Model.T("view_in_shop")</a> }
+            @if (Model.CanFullAdmin) { <span> · </span><a href="/admin/product/edit/@Model.Id">@Model.T("full_admin")</a> }
+        </p>
+    }
+</form>

@@ -1,0 +1,43 @@
+/* Chitrio AI dialog: own minimal styles (no dependence on the admin's Bootstrap modal), full screen on a phone. */
+.chitrio-ai-btn { white-space: nowrap; font-weight: 600; }
+.cai-overlay *, .cai-overlay { box-sizing: border-box; }
+.cai-overlay { position: fixed; inset: 0; z-index: 2000; background: rgba(20, 12, 6, .55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.cai-box { background: #fff; color: #2b1a10; border-radius: 14px; width: 100%; max-width: 460px; max-height: calc(100vh - 32px); display: flex; flex-direction: column; box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+.cai-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #eee; font-size: 17px; }
+.cai-x { border: 0; background: transparent; font-size: 28px; line-height: 1; padding: 0 6px; color: #6d5d50; cursor: pointer; }
+.cai-body { padding: 16px; overflow-y: auto; font-size: 15px; line-height: 1.45; }
+.cai-body p { margin: 0 0 12px; }
+.cai-wide { display: block; box-sizing: border-box; width: 100%; margin-top: 10px; padding: 12px; font-size: 16px; font-weight: 600; border-radius: 10px; text-align: center; }
+.cai-file { display: block; border: 2px dashed #e3a36b; border-radius: 12px; padding: 18px; text-align: center; cursor: pointer; font-weight: 600; color: #b45309; background: #fff8f1; }
+.cai-file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.cai-preview { display: block; max-width: 100%; max-height: 220px; margin: 10px auto 0; border-radius: 10px; }
+.cai-label { display: block; margin: 12px 0 4px; font-weight: 600; font-size: 14px; }
+.cai-cost { margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: #fff7e6; border: 1px solid #f5d48f; font-size: 14px; }
+.cai-err { color: #b91c1c; font-weight: 600; }
+.cai-ok { color: #047857; font-weight: 700; font-size: 16px; }
+.cai-muted { color: #7a6a5d; font-size: 14px; }
+.cai-center { text-align: center; }
+.cai-seg { display: flex; gap: 8px; }
+.cai-seg label { flex: 1; border: 1px solid #ddd; border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; margin: 0; }
+.cai-seg input { margin-right: 6px; }
+.cai-draft { display: flex; flex-direction: column; gap: 10px; }
+.cai-field { border: 1px solid #eee; border-radius: 10px; padding: 8px 10px; }
+.cai-field > span { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: #8a7a6d; margin-bottom: 2px; }
+.cai-field em { display: block; font-style: normal; color: #5b4636; margin-top: 2px; }
+.cai-field small { display: block; color: #8a7a6d; margin-top: 2px; }
+.cai-tag { display: inline-block; font-style: normal; background: #f3ece6; border-radius: 999px; padding: 2px 9px; margin: 2px 2px 0 0; font-size: 13px; }
+.cai-bar { height: 12px; border-radius: 999px; background: #f1e7de; overflow: hidden; margin-top: 8px; }
+.cai-bar div { height: 100%; background: #e3660b; transition: width .6s; }
+.cai-spin { width: 38px; height: 38px; margin: 18px auto; border: 4px solid #f1e7de; border-top-color: #e3660b; border-radius: 50%; animation: cai-spin 0.9s linear infinite; }
+@keyframes cai-spin { to { transform: rotate(360deg); } }
+.cai-video { display: block; width: 100%; max-height: 50vh; background: #000; border-radius: 10px; }
+@media (max-width: 575.98px) {
+  .cai-overlay { padding: 0; align-items: stretch; }
+  .cai-box { max-width: none; max-height: none; height: 100%; border-radius: 0; }
+  .chitrio-ai-btn span { display: inline; }
+}
+
+.cai-html { font-size: 13px; max-height: 140px; overflow: auto; }
+.cai-html ul { padding-left: 18px; margin: 4px 0; }
+.cai-hi { margin-top: 6px; color: #374151; }
+.cai-check { display: flex; gap: 8px; align-items: center; margin: 8px 0 0; font-size: 14px; }

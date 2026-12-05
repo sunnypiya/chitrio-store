@@ -1,0 +1,75 @@
+@model QuickCheckoutModel
+@inject Smartstore.Core.Localization.ILocalizationService LocalizationService
+@{
+    var f = Model.Form;
+}
+
+@if (Model.ShippingRequired)
+{
+    <section class="ch-qc-card" aria-labelledby="qc-h-ship">
+        <h2 id="qc-h-ship"><span class="ch-qc-step">2</span>@Model.L("Delivery", "डिलीवरी")</h2>
+        @if (Model.Shipping.ShippingMethods.Count == 0)
+        {
+            <p class="text-danger small mb-1">@Model.L("Delivery is not available for this pincode yet. Please check the pincode or contact the shop.", "इस पिनकोड पर अभी डिलीवरी नहीं है। पिनकोड जांचें या दुकान से संपर्क करें।")</p>
+        }
+        <div role="radiogroup" aria-labelledby="qc-h-ship">
+            @foreach (var s in Model.Shipping.ShippingMethods)
+            {
+                var val = s.ShippingMethodId + "___" + s.ShippingRateComputationMethodSystemName;
+                var sel = val.EqualsNoCase(f.ShippingOption);
+                var free = s.Fee == decimal.Zero;
+                <label class="ch-qc-opt@(sel ? " active" : "")">
+                    <input type="radio" name="ShippingOption" value="@val" checked="@sel" />
+                    <span>
+                        <span class="nm">@s.Name</span>
+                        @if (s.Description.HasValue())
+                        {
+                            <span class="ds">@Html.Raw(s.Description)</span>
+                        }
+                    </span>
+                    <span class="fee@(free ? " free" : "")">@(free ? Model.L("Free", "फ्री") : s.Fee.ToString())</span>
+                </label>
+            }
+        </div>
+    </section>
+}
+
+<section class="ch-qc-card" aria-labelledby="qc-h-pay">
+    <h2 id="qc-h-pay"><span class="ch-qc-step">3</span>@Model.L("Payment", "भुगतान")</h2>
+    @if (Model.Err("PaymentMethod") != null)
+    {
+        <p class="text-danger small">@Model.Err("PaymentMethod")</p>
+    }
+    <div role="radiogroup" aria-labelledby="qc-h-pay">
+        @foreach (var p in Model.Payment.PaymentMethods)
+        {
+            var desc = p.FullDescription?.Value.NullEmpty()
+                ?? LocalizationService.GetResource("Plugins.PaymentInfo." + p.PaymentMethodSystemName, logIfNotFound: false, returnEmptyIfNotFound: true).NullEmpty()
+                ?? p.Description;
+            <label class="ch-qc-opt@(p.Selected ? " active" : "")">
+                <input type="radio" name="PaymentMethod" value="@p.PaymentMethodSystemName" checked="@p.Selected" />
+                @if (p.BrandUrl.HasValue())
+                {
+                    <img class="brand" src="@Url.Content(p.BrandUrl)" alt="" loading="lazy" />
+                }
+                <span>
+                    <span class="nm">@p.Name</span>
+                    @if (desc.HasValue())
+                    {
+                        <span class="ds">@Html.Raw(desc)</span>
+                    }
+                </span>
+                @if (p.Fee != decimal.Zero)
+                {
+                    <span class="fee">+ @p.Fee</span>
+                }
+            </label>
+            @if (p.Selected && p.InfoWidget != null && p.RequiresInteraction)
+            {
+                <div class="ch-qc-payinfo mb-2">@await p.InfoWidget.InvokeAsync(ViewContext)</div>
+            }
+        }
+    </div>
+</section>
+
+<template id="qc-totals-src">@await Component.InvokeAsync("OrderTotals")</template>

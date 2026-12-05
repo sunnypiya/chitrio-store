@@ -1,0 +1,13 @@
+<Language Name="Hindi" IsDefault="false" IsRightToLeft="false">
+	<LocaleResource Name="Plugins.FriendlyName.Payments.ChitrioUpiQr" AppendRootKey="false"><Value>UPI: QR स्कैन करें या UPI ऐप खोलें</Value></LocaleResource>
+	<LocaleResource Name="Plugins.FriendlyName.Shipping.ChitrioPincode" AppendRootKey="false"><Value>पिनकोड से डिलीवरी</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Chitrio.Commerce" AppendRootKey="false">
+		<Children>
+			<LocaleResource Name="Upi.PaymentInfo"><Value>Google Pay, PhonePe, Paytm, BHIM या किसी भी UPI ऐप से भुगतान करें। ऑर्डर के बाद QR कोड और UPI ऐप का बटन दिखेगा।</Value></LocaleResource>
+			<LocaleResource Name="Delivery.OptionDesc"><Value>{0} दिन में पहुँचेगा</Value></LocaleResource>
+			<LocaleResource Name="Delivery.EnterPin"><Value>सही चार्ज और दिन देखने के लिए पिनकोड डालें।</Value></LocaleResource>
+			<LocaleResource Name="Delivery.BadPin"><Value>पते में सही 6 अंकों का पिनकोड डालें।</Value></LocaleResource>
+			<LocaleResource Name="Delivery.NotServed"><Value>माफ़ कीजिए, पिनकोड {0} पर अभी डिलीवरी नहीं है। आप दुकान से ऑर्डर ले सकते हैं।</Value></LocaleResource>
+		</Children>
+	</LocaleResource>
+</Language>

@@ -1,0 +1,111 @@
+@model ConfigurationModel
+@{
+    Layout = "_ConfigureProvider";
+}
+
+<widget target-zone="admin_button_toolbar_before">
+    <button id="SaveConfigButton" type="submit" name="save" class="btn btn-primary" value="save">
+        <icon name="check" />
+        <span>@T("Admin.Common.Save")</span>
+    </button>
+</widget>
+
+<div class="alert alert-info">
+    @Html.Raw(T("Plugins.Chitrio.WhatsApp.AdminInstruction"))
+</div>
+
+<form asp-action="Configure">
+    <div asp-validation-summary="All"></div>
+    <div class="adminContent">
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="Enabled" /></div>
+            <div class="adminData"><input asp-for="Enabled" type="checkbox" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="OwnerAlerts" /></div>
+            <div class="adminData"><input asp-for="OwnerAlerts" type="checkbox" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="OwnerPhone" /></div>
+            <div class="adminData"><input asp-for="OwnerPhone" type="tel" class="form-control" placeholder="+91 98xxxxxxxx" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="OwnerLanguage" /></div>
+            <div class="adminData">
+                <select asp-for="OwnerLanguage" class="form-control">
+                    <option value="hi">हिन्दी</option>
+                    <option value="en">English</option>
+                </select>
+            </div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="BuyerUpdates" /></div>
+            <div class="adminData"><input asp-for="BuyerUpdates" type="checkbox" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="OptInPreChecked" /></div>
+            <div class="adminData"><input asp-for="OptInPreChecked" type="checkbox" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="CartReminder" /></div>
+            <div class="adminData"><input asp-for="CartReminder" type="checkbox" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="CartFirstHours" /></div>
+            <div class="adminData"><input asp-for="CartFirstHours" type="number" min="1" max="12" class="form-control" style="max-width:120px" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="CartSecondHours" /></div>
+            <div class="adminData"><input asp-for="CartSecondHours" type="number" min="2" max="72" class="form-control" style="max-width:120px" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="CartCoupon" /></div>
+            <div class="adminData"><input asp-for="CartCoupon" class="form-control" style="max-width:220px" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="ApiBaseUrl" /></div>
+            <div class="adminData wide"><input asp-for="ApiBaseUrl" class="form-control" placeholder="https://chitrio.com" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="ApiKey" /></div>
+            <div class="adminData wide">
+                <input asp-for="ApiKey" type="password" autocomplete="new-password" class="form-control" placeholder="@(Model.ApiKeyMasked ?? "yta_live_...")" />
+                @if (Model.UsesAiKey)
+                {
+                    <div class="form-text text-muted">@T("Plugins.Chitrio.WhatsApp.UsesAiKey")</div>
+                }
+            </div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"></div>
+            <div class="adminData">
+                <button type="button" id="cwa-test" class="btn btn-secondary">@T("Plugins.Chitrio.WhatsApp.TestConnection")</button>
+                <button type="button" id="cwa-send" class="btn btn-secondary">@T("Plugins.Chitrio.WhatsApp.SendTest")</button>
+                <button type="button" id="cwa-run" class="btn btn-secondary">@T("Plugins.Chitrio.WhatsApp.RunNow")</button>
+                <div id="cwa-out" class="mt-2"></div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<script sm-target-zone="scripts" data-origin="chitrio-wa-configure">
+    $(function () {
+        var out = $('#cwa-out');
+        function esc(s) { return $('<div>').text(s == null ? '' : s).html(); }
+        function show(r) {
+            if (r && r.messages) {
+                var h = '<div class="mb-1"><b>' + (r.dry_run ? 'Test mode (not sent)' : 'Live') + '</b></div>';
+                r.messages.forEach(function (m) {
+                    h += '<div style="max-width:420px;background:#dcf8c6;border-radius:10px;padding:10px 12px;margin:6px 0;white-space:pre-wrap;font-size:14px">'
+                        + '<div class="text-muted" style="font-size:12px">' + esc(m.who) + ' ' + esc(m.to) + ' &middot; ' + esc(m.template) + ' (' + esc(m.lang) + ') &middot; <b>' + esc(m.outcome) + '</b></div>'
+                        + esc(m.text) + '</div>';
+                });
+                out.html(h);
+            } else out.text((r && (r.message || JSON.stringify(r))) || 'Error');
+        }
+        function post(url) { out.text('...'); $.ajax({ url: url, type: 'POST' }).done(show).fail(function () { out.text('Error'); }); }
+        $('#cwa-test').on('click', function () { post('@Url.Action("TestConnection", "ChitrioWaAdmin", new { area = "Admin" })'); });
+        $('#cwa-send').on('click', function () { post('@Url.Action("SendTest", "ChitrioWaAdmin", new { area = "Admin" })'); });
+        $('#cwa-run').on('click', function () { post('@Url.Action("RunNow", "ChitrioWaAdmin", new { area = "Admin" })'); });
+    });
+</script>

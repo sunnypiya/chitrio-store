@@ -1,0 +1,12 @@
+{
+  "$schema": "../module.schema.json",
+  "Author": "Chitrio",
+  "Group": "Payment",
+  "SystemName": "Chitrio.Commerce",
+  "FriendlyName": "Chitrio India: UPI QR, COD rules, GST bill, delivery by pincode",
+  "Description": "Day-one India selling: UPI QR payment, Cash on Delivery limits and confirmation, GST tax invoice or bill of supply, pincode delivery check, own delivery by pincode list and Shiprocket courier booking with the shop's own account.",
+  "Version": "7.0.0",
+  "MinAppVersion": "7.0.0",
+  "Order": 2,
+  "ResourceRootKey": "Plugins.Chitrio.Commerce"
+}

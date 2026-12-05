@@ -1,0 +1,38 @@
+<Language Name="English" IsDefault="false" IsRightToLeft="false">
+	<LocaleResource Name="Plugins.FriendlyName.Chitrio.Razorpay" AppendRootKey="false"><Value>Razorpay (UPI, cards, netbanking)</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Description.Chitrio.Razorpay" AppendRootKey="false"><Value>Accept UPI, cards, netbanking and wallets through the shop owner's own Razorpay account.</Value></LocaleResource>
+	<LocaleResource Name="Plugins.FriendlyName.Payments.Razorpay" AppendRootKey="false"><Value>Pay online: UPI, cards, netbanking, wallets</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Chitrio.Razorpay" AppendRootKey="false">
+		<Children>
+			<LocaleResource Name="PaymentInfo"><Value>Pay securely with UPI (Google Pay, PhonePe, Paytm), cards, netbanking or wallets.</Value></LocaleResource>
+			<LocaleResource Name="PayTitle"><Value>Complete your payment</Value></LocaleResource>
+			<LocaleResource Name="OrderNo"><Value>Order #{0}</Value></LocaleResource>
+			<LocaleResource Name="PayNow"><Value>Pay {0} now</Value></LocaleResource>
+			<LocaleResource Name="ViewOrder"><Value>View order details</Value></LocaleResource>
+			<LocaleResource Name="NotConfigured"><Value>Online payment is not switched on for this shop yet. Your order is saved. Please contact the shop or choose Cash on Delivery next time.</Value></LocaleResource>
+			<LocaleResource Name="CreateFailed"><Value>We could not start the payment. Please try again in a minute.</Value></LocaleResource>
+			<LocaleResource Name="VerifyFailed"><Value>We could not confirm this payment. If money was deducted it will be refunded automatically. Please try again.</Value></LocaleResource>
+			<LocaleResource Name="InrOnly"><Value>Online payment works only when the store currency is INR.</Value></LocaleResource>
+			<LocaleResource Name="LiveKeyWarning"><Value>You saved a LIVE key. Real money will be charged.</Value></LocaleResource>
+			<LocaleResource Name="AdminInstruction"><Value><![CDATA[<p>Use the shop's <b>own</b> Razorpay account. In the Razorpay dashboard open <b>Account &amp; Settings / API Keys</b>, generate a key and paste the Key ID and Key Secret below. Start with <b>Test mode</b> keys (rzp_test_...).</p><p>Then add a webhook pointing to the URL below with events <b>payment.captured, payment.authorized, payment.failed, order.paid, refund.processed</b>, and paste its secret here.</p>]]></Value></LocaleResource>
+			<LocaleResource Name="KeyId"><Value>Key ID</Value></LocaleResource>
+			<LocaleResource Name="KeyId.Hint"><Value>Razorpay API Key ID, for example rzp_test_xxxxx.</Value></LocaleResource>
+			<LocaleResource Name="KeySecret"><Value>Key Secret</Value></LocaleResource>
+			<LocaleResource Name="KeySecret.Hint"><Value>Razorpay API Key Secret. Used on the server only.</Value></LocaleResource>
+			<LocaleResource Name="WebhookSecret"><Value>Webhook secret</Value></LocaleResource>
+			<LocaleResource Name="WebhookSecret.Hint"><Value>Secret you entered when creating the webhook in Razorpay.</Value></LocaleResource>
+			<LocaleResource Name="WebhookUrl"><Value>Webhook URL</Value></LocaleResource>
+			<LocaleResource Name="WebhookUrl.Hint"><Value>Add this URL as a webhook in the Razorpay dashboard.</Value></LocaleResource>
+			<LocaleResource Name="AutoCapture"><Value>Capture automatically</Value></LocaleResource>
+			<LocaleResource Name="AutoCapture.Hint"><Value>On: orders are marked paid right away. Off: payments are only authorized and you capture them from the order page.</Value></LocaleResource>
+			<LocaleResource Name="BusinessName"><Value>Name in payment window</Value></LocaleResource>
+			<LocaleResource Name="BusinessName.Hint"><Value>Empty uses the store name.</Value></LocaleResource>
+			<LocaleResource Name="ThemeColor"><Value>Payment window colour</Value></LocaleResource>
+			<LocaleResource Name="ThemeColor.Hint"><Value>Hex colour, for example #e3660b.</Value></LocaleResource>
+			<LocaleResource Name="AdditionalFee"><Value>Additional fee</Value></LocaleResource>
+			<LocaleResource Name="AdditionalFee.Hint"><Value>Extra fee charged for this payment method.</Value></LocaleResource>
+			<LocaleResource Name="AdditionalFeePercentage"><Value>Fee is a percentage</Value></LocaleResource>
+			<LocaleResource Name="AdditionalFeePercentage.Hint"><Value>Treat the fee as a percentage of the order total.</Value></LocaleResource>
+		</Children>
+	</LocaleResource>
+</Language>

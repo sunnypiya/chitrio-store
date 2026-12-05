@@ -1,0 +1,74 @@
+@inject Smartstore.Core.Configuration.ISettingService SettingService
+@{
+    Assets.BodyAttributes.AppendCssClass("home");
+    Assets.AppendTitleParts((string)ViewBag.MetaTitle);
+    Assets.AppendMetaDescriptionParts((string)ViewBag.MetaDescription);
+    Assets.AppendMetaKeywordsParts((string)ViewBag.MetaKeywords);
+
+    var hi = WorkContext.WorkingLanguage.UniqueSeoCode == "hi";
+    string L(string en, string h) => hi ? h : en;
+    var vertical = (await SettingService.GetSettingByKeyAsync<string>("ChitrioStoreSettings.Vertical", "")).EmptyNull().ToLowerInvariant();
+    var isFood = vertical == "food";
+    var isFashion = vertical == "fashion";
+}
+
+<div class="page home-page">
+    <div class="page-body">
+        <zone name="home_page_top" />
+
+        @await Component.InvokeAsync("TopicBlock", new { systemName = "HomePageText", isLead = true })
+        <zone name="home_page_after_intro" />
+
+        @await Component.InvokeAsync("HomeCategories")
+        <zone name="home_page_after_categories" />
+
+        <section class="ch-trust" aria-label="@L("Why shop with us", "हमसे क्यों खरीदें")">
+            <div class="ch-trust-item">
+                <span class="ch-ico"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 10v4M18 10v4"/></svg></span>
+                <span><b>@L("Cash on Delivery", "कैश ऑन डिलीवरी")</b><small>@L("Pay when it arrives", "सामान मिलने पर पैसे दें")</small></span>
+            </div>
+            <div class="ch-trust-item">
+                <span class="ch-ico"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg></span>
+                <span><b>@L("UPI and cards", "UPI और कार्ड")</b><small>@L("GPay, PhonePe, Paytm", "GPay, PhonePe, Paytm")</small></span>
+            </div>
+            <div class="ch-trust-item">
+                <span class="ch-ico"><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></span>
+                <span><b>@L("Fast delivery", "जल्दी डिलीवरी")</b><small>@L("Or pick up at the shop", "या दुकान से ले जाएं")</small></span>
+            </div>
+            <div class="ch-trust-item">
+                <span class="ch-ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>
+                <span><b>@L("Secure checkout", "सुरक्षित भुगतान")</b><small>@L("Your data stays safe", "आपकी जानकारी सुरक्षित")</small></span>
+            </div>
+        </section>
+
+        @await Component.InvokeAsync("HomeProducts")
+        <zone name="home_page_after_products" />
+
+        @await Component.InvokeAsync("HomeBestsellers")
+        <zone name="home_page_after_bestsellers" />
+
+        <section class="ch-story">
+            <div class="ch-story-inner">
+                <h2 class="ch-section-title">@L(isFood ? "Made fresh, packed with care" : isFashion ? "Styles you will love to wear" : "Quality you can trust",
+                                                 isFood ? "ताज़ा बना, प्यार से पैक" : isFashion ? "पहनने में मज़ा आए, ऐसे स्टाइल" : "भरोसेमंद क्वालिटी")</h2>
+                <div class="ch-why">
+                    <div><span class="ch-ico"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg></span>
+                        <b>@L(isFood ? "Pure ingredients" : "Handpicked range", isFood ? "शुद्ध सामग्री" : "चुनी हुई रेंज")</b></div>
+                    <div><span class="ch-ico"><svg viewBox="0 0 24 24"><path d="M4 8l8-5 8 5v8l-8 5-8-5z"/><path d="M4 8l8 5 8-5M12 13v8"/></svg></span>
+                        <b>@L("Safe packing", "सुरक्षित पैकिंग")</b></div>
+                    <div><span class="ch-ico"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></span>
+                        <b>@L(isFood ? "Fresh every day" : "Easy exchange", isFood ? "रोज़ ताज़ा" : "आसान एक्सचेंज")</b></div>
+                    <div><span class="ch-ico"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg></span>
+                        <b>@L("Talk to the shop", "दुकान से सीधे बात")</b></div>
+                </div>
+            </div>
+        </section>
+
+        @await Component.InvokeAsync("HomeBrands")
+        <zone name="home_page_after_manufacturers" />
+
+        @await Component.InvokeAsync("RecentlyViewedProducts")
+
+        <zone name="home_page_bottom" />
+    </div>
+</div>

@@ -1,0 +1,80 @@
+@model AdminOrderPanelModel
+@{
+    string A(string action) => Url.Action(action, "CommerceAdmin", new { area = "Admin", id = Model.OrderId });
+}
+<div class="ch-admin-order card mb-3" style="border-left:4px solid #e3660b">
+    <div class="card-body py-3">
+        <h6 class="mb-3">India: payment, bill and delivery</h6>
+
+        @if (Model.IsCod && Model.CodState.HasValue())
+        {
+            <div class="mb-3">
+                @if (Model.CodState == "awaiting")
+                {
+                    <div class="alert alert-warning mb-2">
+                        <b>COD order not confirmed yet.</b> Call or WhatsApp the buyer before you pack it.
+                        @if (Model.BuyerPhone.HasValue()) { <span> Phone: <a href="tel:@Model.BuyerPhone">@Model.BuyerPhone</a></span> }
+                    </div>
+                    <button type="submit" class="btn btn-success btn-sm" formaction="@A("CodState")?state=confirmed" formnovalidate>Buyer confirmed</button>
+                    <button type="submit" class="btn btn-outline-danger btn-sm" formaction="@A("CodState")?state=declined" formnovalidate>Fake / not reachable</button>
+                    @if (Model.CodConfirmUrl.HasValue())
+                    {
+                        <div class="small text-muted mt-2">Buyer confirm link (send on WhatsApp): <code>@Model.CodConfirmUrl</code></div>
+                    }
+                }
+                else if (Model.CodState == "confirmed")
+                {
+                    <span class="badge bg-success">COD confirmed</span>
+                }
+                else
+                {
+                    <span class="badge bg-danger">COD not confirmed: cancel this order</span>
+                }
+            </div>
+        }
+
+        @if (Model.IsUpi && !Model.IsPaid)
+        {
+            <div class="alert @(Model.UpiBuyerSaysPaid ? "alert-info" : "alert-secondary") mb-3">
+                @if (Model.UpiBuyerSaysPaid)
+                {
+                    <b>Buyer says paid by UPI@(Model.UpiUtr.HasValue() ? ", UPI ref " + Model.UpiUtr : "").</b>
+                    <span> Check the money in your UPI / bank app, then press <b>Mark as paid</b> on this page.</span>
+                }
+                else
+                {
+                    <b>UPI QR order, not paid yet.</b><span> When the money reaches your UPI app, press <b>Mark as paid</b>.</span>
+                }
+            </div>
+        }
+
+        <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+            <a class="btn btn-primary btn-sm" href="@A("Invoice")" target="_blank">@Model.InvoiceTitle PDF</a>
+            <a class="btn btn-light btn-sm" href="@Url.Action("Invoice", "CommerceAdmin", new { area = "Admin", id = Model.OrderId, html = true })" target="_blank">Preview</a>
+            @if (Model.InvoiceNo.HasValue()) { <span class="text-muted small">No. @Model.InvoiceNo</span> }
+            <span class="ms-md-3 small">Buyer GSTIN</span>
+            <input name="gstin" value="@Model.BuyerGstin" maxlength="15" class="form-control form-control-sm" style="width:180px;text-transform:uppercase" placeholder="optional (B2B)" />
+            <button type="submit" class="btn btn-light btn-sm" formaction="@A("BuyerGstin")" formnovalidate>Save</button>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            @if (Model.Awb.HasValue())
+            {
+                <span>Courier: <b>@Model.CourierName</b>, AWB <a href="@ShiprocketApi.TrackingUrl(Model.Awb)" target="_blank">@Model.Awb</a>@(Model.CourierStatus.HasValue() ? " - " + Model.CourierStatus : "")</span>
+                @if (Model.LabelUrl.HasValue()) { <a class="btn btn-light btn-sm" href="@Model.LabelUrl" target="_blank">Print label</a> }
+                <button type="submit" class="btn btn-light btn-sm" formaction="@A("TrackCourier")" formnovalidate>Refresh tracking</button>
+                @if (Model.Pickup.IsEmpty()) { <button type="submit" class="btn btn-light btn-sm" formaction="@A("BookCourier")" formnovalidate>Retry pickup</button> }
+            }
+            else if (Model.CourierReady)
+            {
+                <button type="submit" class="btn btn-warning btn-sm" formaction="@A("BookCourier")" formnovalidate
+                        onclick="return confirm('Book a courier pickup for this order with your Shiprocket account? Shiprocket charges your wallet.')">Book courier (Shiprocket)</button>
+                <span class="small text-muted">Pincode @Model.Pincode</span>
+            }
+            else
+            {
+                <span class="small text-muted">Courier booking: add your Shiprocket API user in <a href="@Url.Action("Configure", "CommerceAdmin", new { area = "Admin" })">Chitrio India settings</a>. Self delivery: use Shipments below.</span>
+            }
+        </div>
+    </div>
+</div>

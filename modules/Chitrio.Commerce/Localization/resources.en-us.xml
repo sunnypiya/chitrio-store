@@ -1,0 +1,93 @@
+<Language Name="English" IsDefault="false" IsRightToLeft="false">
+	<LocaleResource Name="Plugins.FriendlyName.Chitrio.Commerce" AppendRootKey="false"><Value>Chitrio India: UPI QR, COD rules, GST bill, delivery by pincode</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Description.Chitrio.Commerce" AppendRootKey="false"><Value>UPI QR payment, Cash on Delivery limits and confirmation, GST tax invoice or bill of supply, pincode delivery check, own delivery by pincode and courier booking with the shop's own Shiprocket account.</Value></LocaleResource>
+	<LocaleResource Name="Plugins.FriendlyName.Payments.ChitrioUpiQr" AppendRootKey="false"><Value>UPI: scan QR or open your UPI app</Value></LocaleResource>
+	<LocaleResource Name="Plugins.FriendlyName.Shipping.ChitrioPincode" AppendRootKey="false"><Value>Delivery by pincode</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Chitrio.Commerce" AppendRootKey="false">
+		<Children>
+			<LocaleResource Name="Upi.PaymentInfo"><Value>Pay with Google Pay, PhonePe, Paytm, BHIM or any UPI app. You will see a QR code and a button for your UPI app after placing the order.</Value></LocaleResource>
+			<LocaleResource Name="Delivery.OptionDesc"><Value>Arrives in {0} day(s)</Value></LocaleResource>
+			<LocaleResource Name="Delivery.EnterPin"><Value>Enter your pincode to see the exact charge and day.</Value></LocaleResource>
+			<LocaleResource Name="Delivery.BadPin"><Value>Please enter a correct 6 digit pincode in the address.</Value></LocaleResource>
+			<LocaleResource Name="Delivery.NotServed"><Value>Sorry, we do not deliver to pincode {0} yet. You can pick up the order from the shop.</Value></LocaleResource>
+			<LocaleResource Name="UpiId"><Value>Your UPI ID</Value></LocaleResource>
+			<LocaleResource Name="UpiId.Hint"><Value>Money goes here, for example shopname@okicici. Use a UPI ID of a bank account in the shop name.</Value></LocaleResource>
+			<LocaleResource Name="UpiPayeeName"><Value>Name shown to the buyer</Value></LocaleResource>
+			<LocaleResource Name="UpiPayeeName.Hint"><Value>Shop name as it appears in the buyer UPI app.</Value></LocaleResource>
+			<LocaleResource Name="UpiFee"><Value>UPI extra fee</Value></LocaleResource>
+			<LocaleResource Name="UpiFee.Hint"><Value>Usually 0.</Value></LocaleResource>
+			<LocaleResource Name="CodRulesEnabled"><Value>Use COD rules</Value></LocaleResource>
+			<LocaleResource Name="CodRulesEnabled.Hint"><Value>Hide COD above the limit, under the minimum and for pincodes without COD.</Value></LocaleResource>
+			<LocaleResource Name="CodMaxOrderTotal"><Value>COD maximum order value</Value></LocaleResource>
+			<LocaleResource Name="CodMaxOrderTotal.Hint"><Value>Orders above this amount must pay online. 0 = no limit.</Value></LocaleResource>
+			<LocaleResource Name="CodMinOrderTotal"><Value>COD minimum order value</Value></LocaleResource>
+			<LocaleResource Name="CodMinOrderTotal.Hint"><Value>0 = no minimum.</Value></LocaleResource>
+			<LocaleResource Name="CodFee"><Value>COD fee</Value></LocaleResource>
+			<LocaleResource Name="CodFee.Hint"><Value>Extra charge for Cash on Delivery orders, added at checkout. 0 = free.</Value></LocaleResource>
+			<LocaleResource Name="CodConfirmRequired"><Value>Confirm COD orders before dispatch</Value></LocaleResource>
+			<LocaleResource Name="CodConfirmRequired.Hint"><Value>Buyer taps a confirm link (WhatsApp) or you confirm after a call. Cuts fake orders and returns.</Value></LocaleResource>
+			<LocaleResource Name="OriginPincode"><Value>Pickup pincode (your shop)</Value></LocaleResource>
+			<LocaleResource Name="OriginPincode.Hint"><Value>Where parcels are picked up. Needed for courier rates.</Value></LocaleResource>
+			<LocaleResource Name="PincodeBoxOnProduct"><Value>Pincode check on product page</Value></LocaleResource>
+			<LocaleResource Name="PincodeBoxOnCart"><Value>Pincode check on cart page</Value></LocaleResource>
+			<LocaleResource Name="SelfDeliveryPincodes"><Value>Pincodes you deliver yourself</Value></LocaleResource>
+			<LocaleResource Name="SelfDeliveryPincodes.Hint"><Value>One rule per line. Example: 302001-302039, 3021* | fee=40 | days=1 | cod=yes</Value></LocaleResource>
+			<LocaleResource Name="SelfDeliveryFee"><Value>Own delivery charge</Value></LocaleResource>
+			<LocaleResource Name="SelfDeliveryFee.Hint"><Value>Default charge for your own delivery area.</Value></LocaleResource>
+			<LocaleResource Name="SelfDeliveryDays"><Value>Own delivery days</Value></LocaleResource>
+			<LocaleResource Name="SelfDeliveryDays.Hint"><Value>0 = same day, 1 = next day.</Value></LocaleResource>
+			<LocaleResource Name="SelfDeliveryCod"><Value>COD in own delivery area</Value></LocaleResource>
+			<LocaleResource Name="DeliverAllIndia"><Value>Deliver to all other pincodes</Value></LocaleResource>
+			<LocaleResource Name="DeliverAllIndia.Hint"><Value>Off = only your own pincodes (and courier pincodes, if connected).</Value></LocaleResource>
+			<LocaleResource Name="AllIndiaFee"><Value>Charge for other pincodes</Value></LocaleResource>
+			<LocaleResource Name="AllIndiaFee.Hint"><Value>Used when no courier is connected, or when live courier rates are off.</Value></LocaleResource>
+			<LocaleResource Name="AllIndiaDaysMin"><Value>Other pincodes: days from</Value></LocaleResource>
+			<LocaleResource Name="AllIndiaDaysMax"><Value>Other pincodes: days to</Value></LocaleResource>
+			<LocaleResource Name="AllIndiaCod"><Value>COD for other pincodes</Value></LocaleResource>
+			<LocaleResource Name="HandlingDays"><Value>Packing days</Value></LocaleResource>
+			<LocaleResource Name="HandlingDays.Hint"><Value>Days you need before the courier picks up.</Value></LocaleResource>
+			<LocaleResource Name="FreeDeliveryAbove"><Value>Free delivery above</Value></LocaleResource>
+			<LocaleResource Name="FreeDeliveryAbove.Hint"><Value>Cart value for free delivery. 0 = off.</Value></LocaleResource>
+			<LocaleResource Name="AllowPickup"><Value>Offer pick up at the shop</Value></LocaleResource>
+			<LocaleResource Name="AllowPickup.Hint"><Value>Shipping methods with "pick" in the name are free.</Value></LocaleResource>
+			<LocaleResource Name="ShiprocketEmail"><Value>Shiprocket API user email</Value></LocaleResource>
+			<LocaleResource Name="ShiprocketEmail.Hint"><Value>Create it in Shiprocket: Settings &gt; API &gt; Configure. Not your login email.</Value></LocaleResource>
+			<LocaleResource Name="ShiprocketPassword"><Value>Shiprocket API user password</Value></LocaleResource>
+			<LocaleResource Name="ShiprocketPassword.Hint"><Value>Stored on this shop only. Leave empty to keep the saved one.</Value></LocaleResource>
+			<LocaleResource Name="ShiprocketPickupLocation"><Value>Pickup address name in Shiprocket</Value></LocaleResource>
+			<LocaleResource Name="ShiprocketPickupLocation.Hint"><Value>Exact name from Shiprocket Settings &gt; Pickup addresses, for example Primary.</Value></LocaleResource>
+			<LocaleResource Name="ShiprocketLiveRates"><Value>Charge buyers the live courier rate</Value></LocaleResource>
+			<LocaleResource Name="ShiprocketLiveRates.Hint"><Value>Off = buyers pay your fixed "other pincodes" charge.</Value></LocaleResource>
+			<LocaleResource Name="DefaultWeightKg"><Value>Default parcel weight (kg)</Value></LocaleResource>
+			<LocaleResource Name="DefaultWeightKg.Hint"><Value>Used when products have no weight.</Value></LocaleResource>
+			<LocaleResource Name="ShiprocketWebhookToken"><Value>Tracking webhook token</Value></LocaleResource>
+			<LocaleResource Name="ShiprocketWebhookToken.Hint"><Value>Paste this as the token of the Shiprocket webhook.</Value></LocaleResource>
+			<LocaleResource Name="GstRegistered"><Value>Shop has GST registration</Value></LocaleResource>
+			<LocaleResource Name="GstComposition"><Value>Composition scheme</Value></LocaleResource>
+			<LocaleResource Name="GstComposition.Hint"><Value>On = bill of supply (no GST collected).</Value></LocaleResource>
+			<LocaleResource Name="Gstin"><Value>Shop GSTIN</Value></LocaleResource>
+			<LocaleResource Name="Gstin.Hint"><Value>15 characters. The first 2 digits are your state code.</Value></LocaleResource>
+			<LocaleResource Name="LegalName"><Value>Legal name on the bill</Value></LocaleResource>
+			<LocaleResource Name="LegalName.Hint"><Value>Empty = company name.</Value></LocaleResource>
+			<LocaleResource Name="InvoiceAddress"><Value>Address on the bill</Value></LocaleResource>
+			<LocaleResource Name="InvoiceAddress.Hint"><Value>Empty = company address.</Value></LocaleResource>
+			<LocaleResource Name="InvoiceStateAbbr"><Value>Shop state (if no GSTIN)</Value></LocaleResource>
+			<LocaleResource Name="InvoiceStateAbbr.Hint"><Value>Two letters, for example RJ.</Value></LocaleResource>
+			<LocaleResource Name="InvoicePrefix"><Value>Tax invoice series</Value></LocaleResource>
+			<LocaleResource Name="InvoicePrefix.Hint"><Value>Numbers restart every financial year: INV/2026-27/0001.</Value></LocaleResource>
+			<LocaleResource Name="BillOfSupplyPrefix"><Value>Bill of supply series</Value></LocaleResource>
+			<LocaleResource Name="DefaultHsn"><Value>Default HSN code</Value></LocaleResource>
+			<LocaleResource Name="DefaultHsn.Hint"><Value>Used when a product and its category have no HSN.</Value></LocaleResource>
+			<LocaleResource Name="HsnByCategory"><Value>HSN by category</Value></LocaleResource>
+			<LocaleResource Name="HsnByCategory.Hint"><Value>One per line: Category name = HSN, for example Mithai = 1704.</Value></LocaleResource>
+			<LocaleResource Name="ShippingSac"><Value>SAC for delivery charges</Value></LocaleResource>
+			<LocaleResource Name="ShippingSac.Hint"><Value>996812 = courier services.</Value></LocaleResource>
+			<LocaleResource Name="FssaiNumber"><Value>FSSAI licence number</Value></LocaleResource>
+			<LocaleResource Name="FssaiNumber.Hint"><Value>Food shops: printed on the bill.</Value></LocaleResource>
+			<LocaleResource Name="InvoiceFooter"><Value>Text at the bottom of the bill</Value></LocaleResource>
+			<LocaleResource Name="InvoiceFooter.Hint"><Value>For example return policy or bank details.</Value></LocaleResource>
+			<LocaleResource Name="BuyerCanDownloadInvoice"><Value>Buyer can download the bill</Value></LocaleResource>
+			<LocaleResource Name="BuyerCanDownloadInvoice.Hint"><Value>Shows a download button on the buyer order page.</Value></LocaleResource>
+		</Children>
+	</LocaleResource>
+</Language>

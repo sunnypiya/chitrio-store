@@ -1,0 +1,38 @@
+@model OrderExtrasModel
+@{
+    string L(string en, string h) => Model.Hindi ? h : en;
+}
+<div class="ch-ox card mb-3" style="border-radius:14px;border-color:#eadfd3">
+    <div class="card-body p-3 d-flex flex-column gap-2">
+        @if (Model.UpiPending)
+        {
+            <div>
+                <b>@L("Payment pending: pay by UPI to confirm your order", "भुगतान बाकी: ऑर्डर पक्का करने के लिए UPI से भुगतान करें")</b>
+                <div class="mt-2"><a class="btn btn-primary btn-lg w-100" href="@Url.Content("~/upi/pay/" + Model.OrderGuid)">@L("Show UPI QR and pay", "UPI QR दिखाएं और भुगतान करें")</a></div>
+            </div>
+        }
+        @if (Model.CodAwaiting)
+        {
+            <div>
+                <b>@L("Cash on Delivery: one quick confirmation", "कैश ऑन डिलीवरी: बस एक पुष्टि")</b>
+                <div class="text-muted small">@L("The shop confirms every COD order before sending it. Tap below now, or answer the shop's call or WhatsApp.", "दुकान हर COD ऑर्डर भेजने से पहले पुष्टि करती है। अभी नीचे टैप करें, या दुकान के कॉल/WhatsApp का जवाब दें।")</div>
+                @if (Model.CodConfirmUrl.HasValue())
+                {
+                    <a class="btn btn-primary w-100 mt-2" href="@Model.CodConfirmUrl">@L("Confirm my COD order", "मेरा COD ऑर्डर पक्का करें")</a>
+                }
+            </div>
+        }
+        @if (Model.TrackingUrl != null)
+        {
+            <div>
+                <b>@L("Track your parcel", "अपना पार्सल ट्रैक करें")</b>
+                @if (Model.CourierStatus.HasValue()) { <span class="text-muted"> - @Model.CourierStatus</span> }
+                <div class="mt-1"><a href="@Model.TrackingUrl" target="_blank" rel="noopener nofollow">@L("Open tracking", "ट्रैकिंग खोलें")</a></div>
+            </div>
+        }
+        @if (Model.ShowInvoice)
+        {
+            <a class="btn btn-secondary w-100" href="@Url.Content("~/gst-invoice/" + Model.OrderGuid)" rel="nofollow">@L("Download " + Model.InvoiceTitle.ToLower() + " (PDF)", "बिल डाउनलोड करें (PDF)")</a>
+        }
+    </div>
+</div>

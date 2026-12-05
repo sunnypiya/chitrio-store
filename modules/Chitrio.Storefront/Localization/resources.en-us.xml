@@ -1,0 +1,9 @@
+<Language Name="English" IsDefault="false" IsRightToLeft="false">
+	<LocaleResource Name="Plugins.FriendlyName.Chitrio.Storefront" AppendRootKey="false"><Value>Chitrio Storefront</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Description.Chitrio.Storefront" AppendRootKey="false"><Value>Installable app (PWA), brand helpers and demo shop data.</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Chitrio.Storefront" AppendRootKey="false">
+		<Children>
+			<LocaleResource Name="InstallApp"><Value>App install karein</Value></LocaleResource>
+		</Children>
+	</LocaleResource>
+</Language>

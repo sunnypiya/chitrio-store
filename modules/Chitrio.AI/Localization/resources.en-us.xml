@@ -1,0 +1,26 @@
+<Language Name="English" IsDefault="false" IsRightToLeft="false">
+	<LocaleResource Name="Plugins.FriendlyName.Chitrio.AI" AppendRootKey="false"><Value>Chitrio AI (Photo se product, Video banao)</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Description.Chitrio.AI" AppendRootKey="false"><Value>Make a product listing from one photo, and a short product video for Reels and Shorts. The AI runs in your Chitrio account.</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Chitrio.AI" AppendRootKey="false">
+		<Children>
+			<LocaleResource Name="AdminInstruction"><Value><![CDATA[<p>Open your <b>Chitrio</b> account, go to <b>Settings &gt; API keys</b>, create a key and paste it below. Every photo and video uses credits from that Chitrio account, and the price is always shown before anything is made.</p>]]></Value></LocaleResource>
+			<LocaleResource Name="ApiBaseUrl"><Value>Chitrio API URL</Value></LocaleResource>
+			<LocaleResource Name="ApiBaseUrl.Hint"><Value>Normally https://chitrio.com</Value></LocaleResource>
+			<LocaleResource Name="ApiKey"><Value>API key</Value></LocaleResource>
+			<LocaleResource Name="ApiKey.Hint"><Value>Starts with yta_live_. Leave empty to keep the saved key.</Value></LocaleResource>
+			<LocaleResource Name="DefaultLanguage"><Value>Video language</Value></LocaleResource>
+			<LocaleResource Name="DefaultLanguage.Hint"><Value>The voice and captions of product videos.</Value></LocaleResource>
+			<LocaleResource Name="DefaultAspect"><Value>Video shape</Value></LocaleResource>
+			<LocaleResource Name="DefaultAspect.Hint"><Value>9:16 (Reels, Shorts, WhatsApp status).</Value></LocaleResource>
+			<LocaleResource Name="DefaultLengthSec"><Value>Video length (seconds)</Value></LocaleResource>
+			<LocaleResource Name="DefaultLengthSec.Hint"><Value>15 to 30 seconds.</Value></LocaleResource>
+			<LocaleResource Name="TestConnection"><Value>Test connection</Value></LocaleResource>
+			<LocaleResource Name="MonthlyPackEnabled"><Value>Monthly video pack</Value></LocaleResource>
+			<LocaleResource Name="MonthlyPackEnabled.Hint"><Value>On the 1st of every month, short videos for your best selling products are made and added to their pages. Off until you switch it on.</Value></LocaleResource>
+			<LocaleResource Name="MonthlyPackCount"><Value>Videos per month</Value></LocaleResource>
+			<LocaleResource Name="MonthlyPackMaxCredits"><Value>Most credits per video</Value></LocaleResource>
+			<LocaleResource Name="MonthlyPackMaxCredits.Hint"><Value>A video is made only if its price is at most this. 0 = only videos your Chitrio pass covers.</Value></LocaleResource>
+			<LocaleResource Name="PackPreview"><Value>Which products this month?</Value></LocaleResource>
+		</Children>
+	</LocaleResource>
+</Language>

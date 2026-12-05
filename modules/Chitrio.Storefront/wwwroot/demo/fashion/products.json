@@ -1,0 +1,101 @@
+[
+ {
+  "slug": "cotton-kurta-indigo",
+  "name": "Indigo Cotton Kurta",
+  "cat": "Women",
+  "price": 899,
+  "old": 1299,
+  "weight": "",
+  "desc": "Comfortable everyday wear in breathable fabric with a relaxed fit. Machine wash cold."
+ },
+ {
+  "slug": "anarkali-maroon",
+  "name": "Maroon Anarkali Kurta",
+  "cat": "Women",
+  "price": 1499,
+  "old": 1999,
+  "weight": "",
+  "desc": "Comfortable everyday wear in breathable fabric with a relaxed fit. Machine wash cold."
+ },
+ {
+  "slug": "banarasi-dupatta",
+  "name": "Banarasi Silk Dupatta",
+  "cat": "Women",
+  "price": 1199,
+  "old": null,
+  "weight": "",
+  "desc": "Comfortable everyday wear in breathable fabric with a relaxed fit. Machine wash cold."
+ },
+ {
+  "slug": "chikankari-kurti",
+  "name": "Chikankari Kurti",
+  "cat": "Women",
+  "price": 1099,
+  "old": 1399,
+  "weight": "",
+  "desc": "Comfortable everyday wear in breathable fabric with a relaxed fit. Machine wash cold."
+ },
+ {
+  "slug": "flared-skirt",
+  "name": "Mustard Flared Skirt",
+  "cat": "Women",
+  "price": 749,
+  "old": null,
+  "weight": "",
+  "desc": "Comfortable everyday wear in breathable fabric with a relaxed fit. Machine wash cold."
+ },
+ {
+  "slug": "linen-shirt",
+  "name": "Olive Linen Shirt",
+  "cat": "Men",
+  "price": 1299,
+  "old": 1599,
+  "weight": "",
+  "desc": "Smart casual pick with a modern fit. Machine wash cold, do not bleach."
+ },
+ {
+  "slug": "nehru-jacket",
+  "name": "Nehru Jacket",
+  "cat": "Men",
+  "price": 1799,
+  "old": 2299,
+  "weight": "",
+  "desc": "Smart casual pick with a modern fit. Machine wash cold, do not bleach."
+ },
+ {
+  "slug": "slim-jeans",
+  "name": "Slim Fit Jeans",
+  "cat": "Men",
+  "price": 1199,
+  "old": null,
+  "weight": "",
+  "desc": "Smart casual pick with a modern fit. Machine wash cold, do not bleach."
+ },
+ {
+  "slug": "graphic-tee",
+  "name": "Desi Graphic T-shirt",
+  "cat": "Men",
+  "price": 499,
+  "old": 699,
+  "weight": "",
+  "desc": "Smart casual pick with a modern fit. Machine wash cold, do not bleach."
+ },
+ {
+  "slug": "kids-frock",
+  "name": "Kids Party Frock",
+  "cat": "Kids",
+  "price": 899,
+  "old": null,
+  "weight": "",
+  "desc": "Soft, skin friendly fabric for little ones. Machine wash gentle."
+ },
+ {
+  "slug": "kids-kurta-set",
+  "name": "Kids Kurta Pyjama Set",
+  "cat": "Kids",
+  "price": 799,
+  "old": 999,
+  "weight": "",
+  "desc": "Soft, skin friendly fabric for little ones. Machine wash gentle."
+ }
+]

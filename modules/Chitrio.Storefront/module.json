@@ -1,0 +1,12 @@
+{
+  "$schema": "../module.schema.json",
+  "Author": "Chitrio",
+  "Group": "Misc",
+  "SystemName": "Chitrio.Storefront",
+  "FriendlyName": "Chitrio Storefront (app install, brand, demo)",
+  "Description": "Installable app (PWA), brand helpers and demo shop data for Chitrio Store.",
+  "Version": "7.0.0",
+  "MinAppVersion": "7.0.0",
+  "Order": 1,
+  "ResourceRootKey": "Plugins.Chitrio.Storefront"
+}

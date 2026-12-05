@@ -1,0 +1,49 @@
+@model UpiPayModel
+@{
+    Layout = "_Layout";
+    string L(string en, string h) => Model.Hindi ? h : en;
+    Assets.AppendTitleParts(L("Pay by UPI", "UPI से भुगतान"));
+}
+<div class="page ch-upi-page">
+    <div class="page-body">
+        <div class="card mx-auto my-3" style="max-width:460px;border-radius:18px">
+            <div class="card-body text-center p-4">
+                <h1 class="h4 mb-1">@L("Pay by UPI", "UPI से भुगतान करें")</h1>
+                <p class="text-muted mb-2">@L("Order", "ऑर्डर") #@Model.OrderNumber</p>
+                <div class="fw-bold mb-3" style="font-size:2rem">@Model.AmountText</div>
+
+                @if (Model.Paid)
+                {
+                    <div class="alert alert-success">@L("Payment received. Thank you!", "भुगतान मिल गया। धन्यवाद!")</div>
+                }
+                else if (Model.NotConfigured)
+                {
+                    <div class="alert alert-warning">@L("UPI payment is not set up for this shop yet. Your order is saved; the shop will contact you.", "इस दुकान पर UPI भुगतान अभी चालू नहीं है। आपका ऑर्डर सेव है, दुकान आपसे संपर्क करेगी।")</div>
+                }
+                else
+                {
+                    <a href="@Model.Link" class="btn btn-primary btn-lg w-100 mb-3 ch-upi-app" style="min-height:52px">@L("Pay with UPI app", "UPI ऐप से भुगतान करें")</a>
+                    <div class="small text-muted mb-2">@L("Or scan this QR with any UPI app (Google Pay, PhonePe, Paytm, BHIM)", "या किसी भी UPI ऐप से यह QR स्कैन करें (Google Pay, PhonePe, Paytm, BHIM)")</div>
+                    <div class="mx-auto mb-2 p-2 bg-white border rounded" style="width:240px;height:240px">@Html.Raw(Model.QrSvg.Replace("<svg ", "<svg width=\"100%\" height=\"100%\" "))</div>
+                    <div class="mb-3 small">
+                        @L("UPI ID", "UPI आईडी"): <b class="ch-upi-id">@Model.UpiId</b>
+                        <button type="button" class="btn btn-link btn-sm p-0 ms-1" onclick="navigator.clipboard && navigator.clipboard.writeText('@Model.UpiId'); this.textContent='@L("Copied", "कॉपी हो गया")'">@L("Copy", "कॉपी")</button>
+                        <div class="text-muted">@Model.PayeeName</div>
+                    </div>
+                    <form method="post" action="@Url.Content("~/upi/paid")" class="text-start border-top pt-3">
+                        <input type="hidden" name="orderGuid" value="@Model.OrderGuid" />
+                        @Html.AntiForgeryToken()
+                        <label class="form-label small mb-1" for="utr">@L("After paying: UPI reference number (12 digits, optional)", "भुगतान के बाद: UPI रेफ़रेंस नंबर (12 अंक, ज़रूरी नहीं)")</label>
+                        <input id="utr" name="utr" class="form-control form-control-lg mb-2" inputmode="numeric" maxlength="12" value="@Model.Utr" placeholder="123456789012" />
+                        <button type="submit" class="btn btn-success btn-lg w-100">@L("I have paid", "मैंने भुगतान कर दिया")</button>
+                        <div class="small text-muted mt-2">@L("The shop checks the payment and confirms your order.", "दुकान भुगतान जांच कर आपका ऑर्डर पक्का करेगी।")</div>
+                    </form>
+                    <script>
+                        (function () { if (!/Android|iPhone|iPad/i.test(navigator.userAgent)) { var b = document.querySelector('.ch-upi-app'); if (b) b.classList.add('d-none'); } })();
+                    </script>
+                }
+                <p class="small mt-3 mb-0"><a href="@Url.Action("Details", "Order", new { id = Model.OrderId })">@L("View order details", "ऑर्डर की जानकारी देखें")</a></p>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,106 @@
+@model ConfigurationModel
+@{
+    Layout = "_ConfigureProvider";
+}
+
+<widget target-zone="admin_button_toolbar_before">
+    <button id="SaveConfigButton" type="submit" name="save" class="btn btn-primary" value="save">
+        <icon name="check" />
+        <span>@T("Admin.Common.Save")</span>
+    </button>
+</widget>
+
+<div class="alert alert-info">
+    @Html.Raw(T("Plugins.Chitrio.AI.AdminInstruction"))
+</div>
+
+<form asp-action="Configure">
+    <div asp-validation-summary="All"></div>
+    <div class="adminContent">
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="ApiBaseUrl" /></div>
+            <div class="adminData wide"><input asp-for="ApiBaseUrl" class="form-control" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="ApiKey" /></div>
+            <div class="adminData wide">
+                <input asp-for="ApiKey" type="password" autocomplete="new-password" class="form-control" placeholder="@(Model.ApiKeyMasked ?? "yta_live_...")" />
+                @if (Model.ApiKeyMasked != null)
+                {
+                    <div class="form-text text-muted">Saved: @Model.ApiKeyMasked</div>
+                }
+            </div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="DefaultLanguage" /></div>
+            <div class="adminData">
+                <select asp-for="DefaultLanguage" class="form-control">
+                    <option value="hi">Hindi</option>
+                    <option value="hinglish">Hinglish</option>
+                    <option value="en">English</option>
+                </select>
+            </div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="DefaultAspect" /></div>
+            <div class="adminData">
+                <select asp-for="DefaultAspect" class="form-control">
+                    <option value="9:16">9:16 (Reels / Shorts)</option>
+                </select>
+            </div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="DefaultLengthSec" /></div>
+            <div class="adminData">
+                <select asp-for="DefaultLengthSec" class="form-control">
+                    <option value="15">15</option>
+                    <option value="30">30</option>
+                </select>
+            </div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="MonthlyPackEnabled" /></div>
+            <div class="adminData"><input asp-for="MonthlyPackEnabled" type="checkbox" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="MonthlyPackCount" /></div>
+            <div class="adminData"><input asp-for="MonthlyPackCount" type="number" min="1" max="8" class="form-control" style="max-width:120px" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="MonthlyPackMaxCredits" /></div>
+            <div class="adminData">
+                <input asp-for="MonthlyPackMaxCredits" type="number" min="0" class="form-control" style="max-width:120px" />
+                <button type="button" id="chitrio-ai-pack" class="btn btn-secondary btn-sm mt-2">@T("Plugins.Chitrio.AI.PackPreview")</button>
+                <div id="chitrio-ai-pack-out" class="form-text"></div>
+                @if (Model.MonthlyPackLastMonth != null)
+                {
+                    <div class="form-text text-muted">@Model.MonthlyPackLastMonth: @Model.MonthlyPackLastResult</div>
+                }
+            </div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"></div>
+            <div class="adminData">
+                <button type="button" id="chitrio-ai-test" class="btn btn-secondary">@T("Plugins.Chitrio.AI.TestConnection")</button>
+                <span id="chitrio-ai-test-result" class="ml-2"></span>
+            </div>
+        </div>
+    </div>
+</form>
+
+<script sm-target-zone="scripts" data-origin="chitrio-ai-configure">
+    $(function () {
+        $('#chitrio-ai-pack').on('click', function () {
+            var out = $('#chitrio-ai-pack-out').text('...');
+            $.ajax({ url: '@Url.Action("PackPreview", "ChitrioAi", new { area = "Admin" })', cache: false })
+                .done(function (r) { out.text(r.picks.length ? 'Is mahine: ' + r.picks.map(function (p) { return p.Name; }).join(', ') : 'Abhi koi product nahi (photo wale products chahiye).'); })
+                .fail(function () { out.text('Error'); });
+        });
+        $('#chitrio-ai-test').on('click', function () {
+            var out = $('#chitrio-ai-test-result').text('...');
+            $.ajax({ url: '@Url.Action("TestConnection", "ChitrioAi", new { area = "Admin" })', type: 'POST' })
+                .done(function (r) { out.text(r.message).css('color', r.ok ? '#047857' : '#b91c1c'); })
+                .fail(function () { out.text('Error').css('color', '#b91c1c'); });
+        });
+    });
+</script>

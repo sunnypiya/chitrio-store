@@ -1,0 +1,259 @@
+@model FooterModel
+
+@using Smartstore.Web.Models.Common;
+@using Smartstore.Core.Security;
+@inject Smartstore.Core.Configuration.ISettingService SettingService
+@inject Smartstore.Core.Common.Configuration.CompanyInformationSettings CompanyInfo
+
+@{
+    var inverseFooter = Display.GetThemeVariable<bool>("inverse-footer");
+    var showLinks = Model.ShowSocialLinks && Model.SocialLinks.Count > 0;
+    var sourceUrl = await SettingService.GetSettingByKeyAsync<string>("ChitrioStoreSettings.SourceCodeUrl", "https://github.com/sunnypiya/chitrio-store");
+    var gstin = CompanyInfo.VatId;
+    var hi = WorkContext.WorkingLanguage.UniqueSeoCode == "hi";
+    string L(string en, string h) => hi ? h : en;
+    var wa = new string((await SettingService.GetSettingByKeyAsync<string>("ChitrioStoreSettings.WhatsAppNumber", "")).EmptyNull().Where(char.IsDigit).ToArray());
+    if (wa.Length == 10) { wa = "91" + wa; }
+    var waText = Uri.EscapeDataString(L("Hello " + Model.StoreName + ", I want to place an order.", "नमस्ते " + Model.StoreName + ", मुझे ऑर्डर करना है।"));
+    var path = Context.Request.Path.Value.EmptyNull().ToLowerInvariant();
+    var noTabbar = path.StartsWith("/checkout") || path.StartsWith("/cart") || path.StartsWith("/razorpay") || path.StartsWith("/login") || path.StartsWith("/register");
+    
+    if (showLinks && Assets.JsonLd.TryGetFragment("Organization", out var org))
+    {
+        org.Arr("sameAs", Model.SocialLinks.Select(x => x.Href).Where(x => x != "#"));
+    }
+}
+
+<footer id="footer" class="@(inverseFooter ? "footer-inverse" : "footer-light")">
+
+    <div class="ch-footer-pay">
+        <div class="container">
+            <span class="ch-footer-pay-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>@L("100% secure payments", "100% सुरक्षित भुगतान")</span>
+            <span class="ch-pay-pill">UPI</span><span class="ch-pay-pill">RuPay</span><span class="ch-pay-pill">Visa</span><span class="ch-pay-pill">Mastercard</span><span class="ch-pay-pill">@L("Cash on Delivery", "कैश ऑन डिलीवरी")</span>
+        </div>
+    </div>
+
+    <zone name="footer_top"></zone>
+
+    <nav sm-if="showLinks" class="footer-social-wrapper" aria-label="@T("Aria.Label.SocialMediaLinks")">
+        <div class="container footer-social">
+            <div class="row">
+                <div class="col text-center">
+                    <div class="d-flex flex-wrap justify-content-center">
+                        @foreach (var link in Model.SocialLinks)
+                        {
+                            <a href="@link.Href" 
+                               target="_blank" rel="noopener"
+                               class="btn btn-icon rounded-circle btn-flat btn-social btn-brand-@link.CssClass" 
+                               title="@link.DisplayName"
+                               aria-label="@link.DisplayName">
+                                <icon name="@(link.CssClass == "x-twitter" ? "twitter-x" : link.CssClass)" aria-hidden="true" />
+                            </a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="footer-main-wrapper">
+        <div class="container footer-main">
+            <div class="row sm-gutters">
+
+                <div class="col-md-4 col-lg-3">
+                    <nav class="footer-links nav-collapsible" aria-labelledby="footer-info-heading">
+                        <h3 id="footer-info-heading" 
+                            class="footer-title nav-toggler collapsed h4" 
+                            data-toggle="collapse" 
+                            data-target="#footer-info" 
+                            aria-controls="footer-info" 
+                            aria-expanded="false" >
+                            @Html.Raw(T("Footer.Info"))
+                        </h3>
+                        <div class="collapse nav-collapse" id="footer-info" role="region" aria-labelledby="footer-info-heading">
+                            <menu name="FooterInformation" template="LinkList" />
+                        </div>
+                    </nav>
+                </div>
+
+                <div class="col-md-4 col-lg-3">
+                    <nav class="footer-links nav-collapsible" aria-labelledby="footer-service-heading">
+                        <h3 id="footer-service-heading" 
+                            class="footer-title nav-toggler collapsed h4" 
+                            data-toggle="collapse" 
+                            data-target="#footer-service" 
+                            aria-controls="footer-service" 
+                            aria-expanded="false">
+                            <span class="d-none d-md-block">@Html.Raw(T("Footer.Service"))</span>
+                            <span class="d-md-none">@Html.Raw(T("Footer.Service.Mobile"))</span>
+                        </h3>
+                        <div class="collapse nav-collapse" id="footer-service" role="region" aria-labelledby="footer-service-heading">
+                            <menu name="FooterService" template="LinkList" />
+                        </div>
+                    </nav>
+                </div>
+
+                <div class="col-md-4 col-lg-3">
+                    <nav class="footer-links nav-collapsible" aria-labelledby="footer-company-heading">
+                        <h3 id="footer-company-heading" 
+                            class="footer-title nav-toggler collapsed h4" 
+                            data-toggle="collapse" 
+                            data-target="#footer-company" 
+                            aria-controls="footer-company" 
+                            aria-expanded="false">
+                            <span class="d-none d-md-block">@Html.Raw(T("Footer.Company"))</span>
+                            <span class="d-md-none">@Html.Raw(T("Footer.Company.Mobile"))</span>
+                        </h3>
+                        <div class="collapse nav-collapse" id="footer-company" role="region" aria-labelledby="footer-company-heading">
+                            <menu name="FooterCompany" template="LinkList" />
+                        </div>
+                    </nav>
+                </div>
+
+                <div class="col-12 col-lg-3">
+                    <zone name="footer_col_4_before"></zone>
+
+                    <div class="row gx-md-4 gy-md-3">
+                        <div sm-if="!Model.HideNewsletterBlock" class="col-12 col-md col-lg-12">
+                            <form id="newsletter-form" sm-ajax method="post" asp-action="Subscribe" asp-controller="Newsletter"
+                                  data-subscription-failure="@T("Newsletter.SubscriptionFailed")"
+                                  aria-labelledby="newsletter-subscribe-heading"
+                                  data-token-fieldname="@HoneypotProtector.TokenFieldName">
+                                <honeypot />
+                                <div class="footer-newsletter nav-collapsible">
+                                    <h3 id="newsletter-subscribe-heading" 
+                                        class="footer-title nav-toggler collapsed h4"
+                                        data-toggle="collapse" 
+                                        data-target="#newsletter-body"
+                                        aria-controls="newsletter-body" 
+                                        aria-expanded="false">
+                                        @Html.Raw(T("Newsletter.Title"))
+                                    </h3>
+                                    <div id="newsletter-body" class="collapse nav-collapse pb-2" role="region" aria-labelledby="newsletter-subscribe-heading">
+                                        <div id="newsletter-subscribe-block" class="vstack gap-2">
+                                            <div class="input-group has-icon shadow-xs rounded-pill">
+                                                <input asp-for="NewsletterEmail" 
+                                                       id="newsletter-email" 
+                                                       type="email"
+                                                       class="rounded-start-pill" 
+                                                       placeholder="@T("Newsletter.Email")" 
+                                                       aria-label="@T("Newsletter.Email")"
+                                                       autocomplete="email" />
+                                                <span class="input-group-icon text-muted" style="--inline-icon-offset: 4px">
+                                                    <icon name="mail"  aria-hidden="true" />
+                                                </span>
+                                                <span class="input-group-append">
+                                                    <span class="input-group-inline-addon rounded-end-pill">
+                                                        <button id="newsletter-subscribe-button" type="submit" class="btn btn-primary btn-prevent-multiclick">
+                                                            <span>@T("Newsletter.Button")</span>
+                                                        </button>
+                                                    </span>
+                                                </span>
+                                            </div>
+
+                                            <fieldset>
+                                                <legend class="sr-only">@T("Common.SelectAction")</legend>
+                                                <div class="hstack">
+                                                    <div class="form-check form-check-inline">
+                                                        <input class="form-check-input" type="radio" id="newsletter-subscribe" name="optionsRadios" value="newsletter-subscribe" checked="checked">
+                                                        <label class="form-check-label" for="newsletter-subscribe">
+                                                            <span>@T("Newsletter.Subscribe")</span>
+                                                        </label>
+                                                    </div>
+                                                    <div class="form-check form-check-inline">
+                                                        <input class="form-check-input" type="radio" id="newsletter-unsubscribe" name="optionsRadios" value="newsletter-unsubscribe">
+                                                        <label class="form-check-label" for="newsletter-unsubscribe">
+                                                            <span>@T("Newsletter.Unsubscribe")</span>
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            </fieldset>
+
+                                            <zone name="gdpr_consent_small"></zone>
+                                            <span asp-validation-for="NewsletterEmail"></span>
+                                        </div>
+                                        <div id="newsletter-result-block" class="alert alert-success d-none mt-2" role="status" aria-live="polite"></div>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div sm-if="Model.ShowThemeSelector" class="col-12 col-md col-lg-12">
+                            <div class="theme-selector nav-collapsible">
+                                <h3 id="theme-selector-heading" 
+                                    class="footer-title nav-toggler collapsed h4"
+                                    data-toggle="collapse" 
+                                    data-target="#footer-themes" 
+                                    aria-controls="footer-themes" 
+                                    aria-expanded="false">
+                                    @Html.Raw(T("Footer.Themes"))
+                                </h3>
+                                <div id="footer-themes" class="content collapse nav-collapse" role="region" aria-labelledby="theme-selector-heading">
+                                    <div class="mb-3 mb-md-0">
+                                        @await Component.InvokeAsync("StoreThemeSelector")
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <zone name="footer_col_4_after"></zone>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <zone name="footer_bottom"></zone>
+
+    <div class="footer-bottom-wrapper">
+        <div class="container footer-bottom">
+            <div class="hstack column-gap-3 row-gap-1 justify-content-between flex-wrap flex-md-nowrap">
+                <div sm-if="Model.ShowLegalInfo" id="footer-legal-info">
+                    @Html.Raw(Model.LegalInfo)
+                </div>
+
+                <div class="chitrio-legal">
+                    @if (gstin.HasValue())
+                    {
+                        <span>GSTIN: @gstin</span><span class="mx-1">|</span>
+                    }
+                    <span>Store software &copy; SmartStore AG and contributors, licensed under the <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">GNU AGPL v3</a>.</span>
+                    <a href="@sourceUrl" target="_blank" rel="noopener">Source code</a>
+                </div>
+
+                <div>
+                    @Html.Raw(T("Content.CopyrightNotice", DateTime.Now.Year.ToString(), Model.StoreName))
+                    <span class="ch-powered">&middot; Powered by <a href="https://chitrio.com/" target="_blank" rel="noopener">Chitrio</a></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</footer>
+
+@* WhatsApp chat button (hidden when the shop has no number) *@
+<a sm-if="wa.Length >= 11" class="ch-wa" href="https://wa.me/@wa?text=@waText" target="_blank" rel="noopener" aria-label="@L("Chat on WhatsApp", "WhatsApp पर बात करें")">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#fff" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6c-2 0-3.9-.5-5.6-1.5l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.7 3.7 0 0 0-1.1 2.7 6.5 6.5 0 0 0 1.3 3.4 14.8 14.8 0 0 0 5.7 5c2.1.9 2.9 1 4 .8a3.4 3.4 0 0 0 2.2-1.6 2.8 2.8 0 0 0 .2-1.6c-.1-.2-.3-.3-.6-.5z"/></svg>
+</a>
+
+@* Mobile bottom tab bar *@
+<nav sm-if="!noTabbar" class="ch-tabbar d-lg-none" aria-label="@L("Quick links", "मुख्य लिंक")">
+    <a href="@Url.RouteUrl("Homepage")" class="@(path == "/" ? "active" : null)"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span>@L("Home", "होम")</span></a>
+    <a href="#" id="ch-tab-cats"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>@L("Categories", "कैटेगरी")</span></a>
+    <a href="#" id="ch-tab-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>@L("Search", "खोजें")</span></a>
+    <a href="@Url.RouteUrl("ShoppingCart")"><span class="ch-tab-ico"><svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h11l2-8H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg><b id="ch-tab-count" class="ch-count" style="display:none">0</b></span><span>@L("Cart", "कार्ट")</span></a>
+    <a href="@Url.Action("Info", "Customer")" rel="nofollow"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>@L("Account", "अकाउंट")</span></a>
+</nav>
+<script sm-target-zone="scripts" data-origin="ch-tabbar">
+    $(function () {
+        var c = document.getElementById('ch-tab-cats'), s = document.getElementById('ch-tab-search');
+        if (c) c.addEventListener('click', function (e) { e.preventDefault(); var o = document.getElementById('offcanvas-menu-opener'); if (o) o.click(); });
+        if (s) s.addEventListener('click', function (e) {
+            e.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' });
+            var i = document.querySelector('#header .instasearch-term, #header input[type=search], #header input[name=q]'); if (i) setTimeout(function () { i.focus(); }, 250);
+        });
+        // Mirror the header cart count into the tab bar badge.
+        var src = document.querySelector('#shopbar-cart .label-cart-amount'), dst = document.getElementById('ch-tab-count');
+        function sync() { if (!src || !dst) return; var n = parseInt(src.textContent, 10) || 0; dst.textContent = n; dst.style.display = n > 0 ? '' : 'none'; }
+        sync(); if (src && window.MutationObserver) new MutationObserver(sync).observe(src, { childList: true, characterData: true, subtree: true, attributes: true });
+    });
+</script>

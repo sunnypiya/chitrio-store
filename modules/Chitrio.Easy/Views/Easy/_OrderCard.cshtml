@@ -1,0 +1,32 @@
+@model OrderCardView
+@{
+    var P = Model.Page; var o = Model.Card;
+}
+<div class="ez-card ez-order">
+    <a class="ez-order-top" href="/easy/orders/@o.Id">
+        @if (o.Thumb.HasValue()) { <img class="ez-thumb" src="@o.Thumb" alt="" loading="lazy" width="56" height="56" /> } else { <span class="ez-thumb"></span> }
+        <span class="ez-order-body">
+            <span class="ez-order-row">
+                <span class="ez-order-name">@(o.Buyer.HasValue() ? o.Buyer : P.T("order_no", o.Number))</span>
+                <span class="ez-order-total">@EasyOrderFlow.Money(o.Total)</span>
+            </span>
+            <span class="ez-order-items" style="display:block">@o.ItemsLine</span>
+            <span class="ez-order-meta">
+                <span class="ez-pill @o.Tone">@P.T(o.StatusKey)</span>
+                @if (o.Cod) { <span class="ez-pill cod">@P.T("cod_short")</span> } else if (o.IsPaid) { <span class="ez-pill ok">@P.T("paid")</span> }
+                <span>#@o.Number</span>
+                @if (o.City.HasValue()) { <span>· @o.City</span> }
+                <span>· @o.Ago</span>
+            </span>
+        </span>
+    </a>
+    @if (o.Next != EasyStep.None)
+    {
+        <form method="post" action="/easy/orders/@o.Id/next">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="expect" value="@o.Next" />
+            <input type="hidden" name="back" value="@Model.Back" />
+            <button type="submit" class="ez-btn @(o.Next == EasyStep.Accept ? "acc" : "pri") block" data-busy>@P.T(EasyOrderFlow.StepKey(o.Next))</button>
+        </form>
+    }
+</div>

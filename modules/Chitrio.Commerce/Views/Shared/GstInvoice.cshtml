@@ -1,0 +1,139 @@
+@model GstInvoiceModel
+@{
+    Layout = null;
+    var r = Model.Result;
+    var inter = r.IsInterState;
+    var bos = Model.IsBillOfSupply;
+    string M(decimal v) => v.ToString("#,##0.00", new CultureInfo("en-IN"));
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>@Model.Title @Model.Number</title>
+<style>
+    *{box-sizing:border-box}
+    body{font-family:"Noto Sans","Segoe UI",Arial,sans-serif;font-size:11px;color:#111;margin:0;padding:16px}
+    .inv{max-width:800px;margin:0 auto;border:1px solid #333}
+    .hd{display:flex;justify-content:space-between;padding:12px;border-bottom:1px solid #333}
+    .hd h1{font-size:16px;margin:0 0 4px}
+    .doc{text-align:right}
+    .doc .t{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+    .parties{display:flex;border-bottom:1px solid #333}
+    .parties>div{flex:1;padding:8px 12px}
+    .parties>div+div{border-left:1px solid #333}
+    .lbl{font-size:9px;text-transform:uppercase;color:#555;letter-spacing:.06em;margin-bottom:2px}
+    table{width:100%;border-collapse:collapse}
+    th,td{border:1px solid #999;padding:4px 5px;vertical-align:top}
+    th{background:#f2f2f2;font-size:9.5px;text-align:center}
+    td.n{text-align:right;white-space:nowrap}
+    .items{border-left:0;border-right:0}
+    tr.tot td{font-weight:700;background:#fafafa}
+    .foot{display:flex;border-top:1px solid #333}
+    .foot>div{flex:1;padding:8px 12px}
+    .foot>div+div{border-left:1px solid #333;text-align:right}
+    .words{padding:6px 12px;border-top:1px solid #333}
+    .muted{color:#555}
+    .sign{margin-top:36px}
+    @@media print{body{padding:0}}
+</style>
+</head>
+<body>
+<div class="inv">
+    <div class="hd">
+        <div>
+            <h1>@Model.ShopName</h1>
+            <div>@Model.ShopAddress</div>
+            @if (Model.ShopGstin.HasValue()) { <div><b>GSTIN:</b> @Model.ShopGstin</div> }
+            @if (Model.ShopStateName.HasValue()) { <div><b>State:</b> @Model.ShopStateName (@Model.ShopStateCode)</div> }
+            @if (Model.Fssai.HasValue()) { <div><b>FSSAI Lic. No.:</b> @Model.Fssai</div> }
+        </div>
+        <div class="doc">
+            <div class="t">@Model.Title</div>
+            @if (bos) { <div class="muted">@(Model.ShopGstin.HasValue() ? "Composition taxable person, not eligible to collect tax on supplies" : "Supplier not registered under GST")</div> }
+            <div><b>No.:</b> @Model.Number</div>
+            <div><b>Date:</b> @Model.DateIst.ToString("dd-MM-yyyy")</div>
+            <div><b>Order:</b> #@Model.Order.GetOrderNumber() (@Model.Order.CreatedOnUtc.AddHours(5.5).ToString("dd-MM-yyyy"))</div>
+            @if (Model.PlaceOfSupply.HasValue()) { <div><b>Place of supply:</b> @Model.PlaceOfSupply</div> }
+            <div class="muted">Original for recipient</div>
+        </div>
+    </div>
+    <div class="parties">
+        <div>
+            <div class="lbl">Bill to / Ship to</div>
+            <b>@Model.BuyerName</b>
+            <div>@Model.BuyerAddress</div>
+            @if (Model.BuyerPhone.HasValue()) { <div>Phone: @Model.BuyerPhone</div> }
+            @if (Model.BuyerGstin.HasValue()) { <div><b>GSTIN:</b> @Model.BuyerGstin</div> }
+        </div>
+        <div>
+            <div class="lbl">Payment</div>
+            <div>@Model.PaymentMethod</div>
+            <div>@Model.Order.PaymentStatus</div>
+            @if (!bos) { <div class="muted mt">Tax payable on reverse charge: No</div> }
+        </div>
+    </div>
+    <table class="items">
+        <thead>
+            <tr>
+                <th>#</th><th style="text-align:left">Description</th><th>HSN/SAC</th><th>Qty</th>
+                @if (!bos) { <th>Taxable value</th><th>Rate</th> }
+                @if (!bos && !inter) { <th>CGST</th><th>SGST</th> }
+                @if (!bos && inter) { <th>IGST</th> }
+                <th>Amount (Rs)</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var l in r.Lines)
+        {
+            <tr>
+                <td class="n">@l.No</td>
+                <td>@l.Description</td>
+                <td>@l.Hsn</td>
+                <td class="n">@l.Quantity.ToString("0.##")</td>
+                @if (!bos) { <td class="n">@M(l.Taxable)</td><td class="n">@l.Rate.ToString("0.##")%</td> }
+                @if (!bos && !inter) { <td class="n">@M(l.Cgst)</td><td class="n">@M(l.Sgst)</td> }
+                @if (!bos && inter) { <td class="n">@M(l.Igst)</td> }
+                <td class="n">@M(l.Total)</td>
+            </tr>
+        }
+        @if (r.RoundOff != 0)
+        {
+            <tr><td></td><td>Round off</td><td></td><td></td>
+                @if (!bos) { <td></td><td></td> }
+                @if (!bos && !inter) { <td></td><td></td> }
+                @if (!bos && inter) { <td></td> }
+                <td class="n">@M(r.RoundOff)</td></tr>
+        }
+        <tr class="tot">
+            <td></td><td>Total</td><td></td><td></td>
+            @if (!bos) { <td class="n">@M(r.TotalTaxable)</td><td></td> }
+            @if (!bos && !inter) { <td class="n">@M(r.TotalCgst)</td><td class="n">@M(r.TotalSgst)</td> }
+            @if (!bos && inter) { <td class="n">@M(r.TotalIgst)</td> }
+            <td class="n">@M(r.GrandTotal)</td>
+        </tr>
+        </tbody>
+    </table>
+    <div class="words"><b>Amount in words:</b> @r.AmountInWords</div>
+    @if (!bos)
+    {
+        <table>
+            <thead><tr><th>HSN/SAC</th><th>Rate</th><th>Taxable value</th>@if (inter) { <th>IGST</th> } else { <th>CGST</th><th>SGST</th> }<th>Total tax</th></tr></thead>
+            <tbody>
+            @foreach (var h in r.HsnSummary)
+            {
+                <tr><td>@h.Hsn</td><td class="n">@h.Rate.ToString("0.##")%</td><td class="n">@M(h.Taxable)</td>
+                    @if (inter) { <td class="n">@M(h.Igst)</td> } else { <td class="n">@M(h.Cgst)</td><td class="n">@M(h.Sgst)</td> }
+                    <td class="n">@M(h.Cgst + h.Sgst + h.Igst)</td></tr>
+            }
+            </tbody>
+        </table>
+    }
+    <div class="foot">
+        <div class="muted">@Model.Footer<br />This is a computer generated document.</div>
+        <div>For @Model.ShopName<div class="sign">Authorised signatory</div></div>
+    </div>
+</div>
+</body>
+</html>

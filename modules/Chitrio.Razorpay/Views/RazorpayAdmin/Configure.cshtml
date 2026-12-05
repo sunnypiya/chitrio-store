@@ -1,0 +1,89 @@
+@model ConfigurationModel
+@{
+    Layout = "_ConfigureProvider";
+}
+
+@await Component.InvokeAsync("StoreScope")
+
+<widget target-zone="admin_button_toolbar_before">
+    <button id="SaveConfigButton" type="submit" name="save" class="btn btn-primary" value="save">
+        <icon name="check" />
+        <span>@T("Admin.Common.Save")</span>
+    </button>
+</widget>
+
+@if (!Model.IsConfigured)
+{
+    <div class="alert alert-warning">
+        <h5 class="alert-heading mb-1">Add your Razorpay keys to switch on online payment</h5>
+        Buyers do not see Razorpay until the shop's own Key ID and Key Secret are saved. Until then the shop takes orders with
+        <b>UPI QR</b> (scan and pay to your UPI ID) and <b>Cash on Delivery</b>: see Plugins &gt; Chitrio India.
+    </div>
+}
+else
+{
+    <div class="alert @(Model.IsLive ? "alert-danger" : "alert-success") d-flex flex-wrap align-items-center gap-2">
+        <span>@(Model.IsLive ? "LIVE keys saved: real money is charged." : "Test keys saved: no real money moves.")
+        @if (!Model.HasWebhookSecret) { <b> Webhook secret missing: add it so late payments and refunds update the order.</b> }</span>
+        <button type="button" class="btn btn-sm btn-light" id="rzp-test">Test keys</button>
+        <span id="rzp-test-out" class="small"></span>
+    </div>
+}
+<div class="alert alert-info">
+    @Html.Raw(T("Plugins.Chitrio.Razorpay.AdminInstruction"))
+</div>
+
+<form asp-action="Configure">
+    <div asp-validation-summary="All"></div>
+    <div class="adminContent">
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="KeyId" /></div>
+            <div class="adminData wide"><setting-editor asp-for="KeyId"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="KeySecret" /></div>
+            <div class="adminData wide"><input asp-for="KeySecret" type="password" class="form-control" autocomplete="new-password" placeholder="@(Model.IsConfigured ? "saved (leave empty to keep)" : "")" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="WebhookSecret" /></div>
+            <div class="adminData wide"><input asp-for="WebhookSecret" type="password" class="form-control" autocomplete="new-password" placeholder="@(Model.HasWebhookSecret ? "saved (leave empty to keep)" : "")" /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="WebhookUrl" /></div>
+            <div class="adminData wide"><input asp-for="WebhookUrl" readonly /></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="AutoCapture" /></div>
+            <div class="adminData"><setting-editor asp-for="AutoCapture"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="BusinessName" /></div>
+            <div class="adminData wide"><setting-editor asp-for="BusinessName"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="ThemeColor" /></div>
+            <div class="adminData"><setting-editor asp-for="ThemeColor"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="AdditionalFee" /></div>
+            <div class="adminData"><setting-editor asp-for="AdditionalFee"></setting-editor></div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="AdditionalFeePercentage" /></div>
+            <div class="adminData"><setting-editor asp-for="AdditionalFeePercentage"></setting-editor></div>
+        </div>
+    </div>
+</form>
+
+<script>
+    (function () {
+        var b = document.getElementById('rzp-test'); if (!b) return;
+        b.addEventListener('click', function () {
+            var out = document.getElementById('rzp-test-out'); out.textContent = 'Testing...';
+            var fd = new FormData();
+            var tok = document.querySelector('input[name="__RequestVerificationToken"]'); if (tok) fd.append('__RequestVerificationToken', tok.value);
+            fetch('@Url.Action("TestKeys", "RazorpayAdmin", new { area = "Admin" })', { method: 'POST', body: fd })
+                .then(function (r) { return r.json(); }).then(function (d) { out.textContent = d.message; });
+        });
+    })();
+</script>

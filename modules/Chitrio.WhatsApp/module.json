@@ -1,0 +1,12 @@
+{
+  "$schema": "../module.schema.json",
+  "Author": "Chitrio",
+  "Group": "Admin",
+  "SystemName": "Chitrio.WhatsApp",
+  "FriendlyName": "Chitrio WhatsApp (order alerts, buyer updates, cart reminder)",
+  "Description": "New order alerts on the owner's WhatsApp with Accept and Open order buttons, order updates for buyers who opt in, and a reminder for carts left behind. Messages are sent by your Chitrio account.",
+  "Version": "7.0.0",
+  "MinAppVersion": "7.0.0",
+  "Order": 2,
+  "ResourceRootKey": "Plugins.Chitrio.WhatsApp"
+}

@@ -1,0 +1,8 @@
+@model EasyPage
+@{ Layout = "_EasyLayout"; }
+<div class="ez-denied">
+    <h1>@Model.T("denied_title")</h1>
+    <p class="ez-muted">@Model.T("denied_text")</p>
+    <p><a class="ez-btn pri" href="/">@Model.T("go_shop")</a></p>
+    <p><a href="/logout">@Model.T("logout")</a></p>
+</div>

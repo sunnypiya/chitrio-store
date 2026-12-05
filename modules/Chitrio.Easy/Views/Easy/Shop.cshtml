@@ -1,0 +1,67 @@
+@model ShopModel
+@{
+    Layout = "_EasyLayout";
+    string Chk(bool b) => b ? "checked" : "";
+    var share = Model.T("share_text", Model.ShopName, Model.ShopUrl);
+}
+@if (Model.Errors.Count > 0)
+{
+    <ul class="ez-errors">@foreach (var e in Model.Errors) {<li>@e</li>}</ul>
+}
+<div class="ez-h"><h2>@Model.T("shop_link")</h2></div>
+<div class="ez-card ez-pad">
+    <div class="ez-link">
+        <code id="ez-shop-url">@Model.ShopUrl</code>
+        <button type="button" class="ez-btn soft sm" data-copy="#ez-shop-url" data-done="@Model.T("copied")">@Model.T("copy")</button>
+    </div>
+    <div class="ez-contact">
+        <a class="ez-btn wa" href="https://wa.me/?text=@Uri.EscapeDataString(share)" target="_blank" rel="noopener">@Model.T("whatsapp")</a>
+        <a class="ez-btn ghost" href="@Model.ShopUrl" target="_blank" rel="noopener">@Model.T("open_shop")</a>
+    </div>
+    <div class="ez-stats" style="margin-top:12px">
+        <div class="ez-stat" style="padding:4px 0"><b>@Model.Products</b><span>@Model.T("stats_products")</span></div>
+        <div class="ez-stat" style="padding:4px 0"><b>@Model.TotalOrders</b><span>@Model.T("stats_orders")</span></div>
+    </div>
+</div>
+
+<form class="ez-form" method="post" action="/easy/shop">
+    @Html.AntiForgeryToken()
+    <div class="ez-card ez-switch">
+        <span><b>@Model.T("shop_open")</b><small>@Model.T("shop_closed_hint")</small></span>
+        <input type="checkbox" name="Open" value="true" @Chk(Model.Open) aria-label="@Model.T("shop_open")" />
+        <input type="hidden" name="Open" value="false" />
+    </div>
+    <div class="ez-field">
+        <label for="Name">@Model.T("shop_name")</label>
+        <input type="text" id="Name" name="Name" value="@Model.Name" required maxlength="120" />
+    </div>
+    <div class="ez-field">
+        <label for="Phone">@Model.T("shop_phone")</label>
+        <input type="tel" id="Phone" name="Phone" value="@Model.Phone" inputmode="tel" maxlength="20" />
+    </div>
+    <div class="ez-field">
+        <label for="WhatsApp">@Model.T("shop_wa")</label>
+        <input type="tel" id="WhatsApp" name="WhatsApp" value="@Model.WhatsApp" inputmode="tel" maxlength="16" placeholder="98xxxxxxxx" />
+    </div>
+    <div class="ez-field">
+        <label for="Announcement">@Model.T("announcement")</label>
+        <textarea id="Announcement" name="Announcement" maxlength="400">@Model.Announcement</textarea>
+    </div>
+    <div class="ez-field">
+        <label for="OwnerWhatsApp">@Model.T("owner_wa")</label>
+        <input type="tel" id="OwnerWhatsApp" name="OwnerWhatsApp" value="@Model.OwnerWhatsApp" inputmode="tel" maxlength="16" placeholder="98xxxxxxxx" />
+    </div>
+    <div class="ez-card ez-switch">
+        <b>@Model.T("daily_summary")</b>
+        <input type="checkbox" name="DailySummary" value="true" @Chk(Model.DailySummary) aria-label="@Model.T("daily_summary")" />
+        <input type="hidden" name="DailySummary" value="false" />
+    </div>
+    <button type="submit" class="ez-btn pri block" data-busy="@Model.T("saving")">@Model.T("save")</button>
+</form>
+
+<div class="ez-card ez-list" style="margin-top:18px">
+    <a href="/easy/lang/@(Model.Lang == "en" ? "hi" : "en")?r=/easy/shop">@Model.T("language")</a>
+    <a href="#" id="ez-install" hidden>@Model.T("install_app")</a>
+    @if (Model.CanFullAdmin) { <a href="/admin">@Model.T("full_admin")</a> }
+    <a href="/logout">@Model.T("logout")</a>
+</div>

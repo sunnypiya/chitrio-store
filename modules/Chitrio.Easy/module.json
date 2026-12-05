@@ -1,0 +1,12 @@
+{
+  "$schema": "../module.schema.json",
+  "Author": "Chitrio",
+  "Group": "Admin",
+  "SystemName": "Chitrio.Easy",
+  "FriendlyName": "Chitrio Easy (simple shop app for owners)",
+  "Description": "A simple phone app for the shop owner at /easy: today's sales, orders with one next-step button, quick add product with the camera, and My shop. Hindi and English. Adds the Shop Owner role.",
+  "Version": "7.0.0",
+  "MinAppVersion": "7.0.0",
+  "Order": 1,
+  "ResourceRootKey": "Plugins.Chitrio.Easy"
+}

@@ -1,0 +1,40 @@
+@model CodConfirmModel
+@{
+    Layout = "_Layout";
+    string L(string en, string h) => Model.Hindi ? h : en;
+    Assets.AppendTitleParts(L("Confirm your order", "ऑर्डर पक्का करें"));
+}
+<div class="page">
+    <div class="page-body">
+        <div class="card mx-auto my-3" style="max-width:460px;border-radius:18px">
+            <div class="card-body text-center p-4">
+                <h1 class="h4 mb-1">@L("Cash on Delivery order", "कैश ऑन डिलीवरी ऑर्डर")</h1>
+                <p class="text-muted mb-2">@L("Order", "ऑर्डर") #@Model.OrderNumber</p>
+                <div class="fw-bold mb-3" style="font-size:1.8rem">@Model.AmountText</div>
+                @if (Model.Cancelled)
+                {
+                    <div class="alert alert-secondary">@L("This order is cancelled.", "यह ऑर्डर रद्द है।")</div>
+                }
+                else if (Model.State == "confirmed")
+                {
+                    <div class="alert alert-success">@L("Thank you! Your order is confirmed. Please keep the cash ready at delivery.", "धन्यवाद! आपका ऑर्डर पक्का है। डिलीवरी पर नकद तैयार रखें।")</div>
+                }
+                else if (Model.State == "declined")
+                {
+                    <div class="alert alert-secondary">@L("Noted. This order will not be sent.", "ठीक है, यह ऑर्डर नहीं भेजा जाएगा।")</div>
+                }
+                else
+                {
+                    <p>@L("Did you place this order? Please confirm so the shop can send it.", "क्या यह ऑर्डर आपने किया है? पक्का करें ताकि दुकान इसे भेज सके।")</p>
+                    <form method="post" action="@Url.Content("~/cod/confirm")">
+                        <input type="hidden" name="orderGuid" value="@Model.OrderGuid" />
+                        <input type="hidden" name="t" value="@Model.Token" />
+                        @Html.AntiForgeryToken()
+                        <button type="submit" name="answer" value="yes" class="btn btn-success btn-lg w-100 mb-2" style="min-height:52px">@L("Yes, confirm my order", "हाँ, मेरा ऑर्डर पक्का करें")</button>
+                        <button type="submit" name="answer" value="no" class="btn btn-link text-danger w-100">@L("No, I did not order this", "नहीं, यह ऑर्डर मैंने नहीं किया")</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+</div>

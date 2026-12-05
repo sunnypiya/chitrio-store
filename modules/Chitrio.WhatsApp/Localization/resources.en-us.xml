@@ -1,0 +1,34 @@
+<Language Name="English" IsDefault="false" IsRightToLeft="false">
+	<LocaleResource Name="Plugins.FriendlyName.Chitrio.WhatsApp" AppendRootKey="false"><Value>Chitrio WhatsApp (order alerts, buyer updates, cart reminder)</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Description.Chitrio.WhatsApp" AppendRootKey="false"><Value>New order alerts on your WhatsApp with Accept and Open order buttons, order updates for buyers who opt in, and a reminder for carts left behind.</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Chitrio.WhatsApp" AppendRootKey="false">
+		<Children>
+			<LocaleResource Name="AdminInstruction"><Value><![CDATA[<p><b>New order?</b> You get it on WhatsApp with an <b>Accept</b> button. One tap opens the order on your phone with the next step: Packed, Shipped, Delivered.</p><p>Buyers who tick <b>"Send me order updates on WhatsApp"</b> at checkout get: order received, on the way, delivered. Nobody is messaged without that tick, and anyone can reply STOP.</p><p>Messages are sent by your <b>Chitrio</b> account. The API key of the Chitrio AI module is used, unless you paste another one below.</p>]]></Value></LocaleResource>
+			<LocaleResource Name="Enabled"><Value>Switch on</Value></LocaleResource>
+			<LocaleResource Name="Enabled.Hint"><Value>Only orders placed after you switch it on are reported.</Value></LocaleResource>
+			<LocaleResource Name="OwnerAlerts"><Value>New order alert to me</Value></LocaleResource>
+			<LocaleResource Name="OwnerAlerts.Hint"><Value>With Accept and Open order buttons.</Value></LocaleResource>
+			<LocaleResource Name="OwnerPhone"><Value>My WhatsApp number</Value></LocaleResource>
+			<LocaleResource Name="OwnerPhone.Hint"><Value>Leave empty to use the number saved in your Chitrio account.</Value></LocaleResource>
+			<LocaleResource Name="OwnerLanguage"><Value>Language of my alerts</Value></LocaleResource>
+			<LocaleResource Name="BuyerUpdates"><Value>Order updates to buyers</Value></LocaleResource>
+			<LocaleResource Name="BuyerUpdates.Hint"><Value>Only buyers who tick the WhatsApp box at checkout.</Value></LocaleResource>
+			<LocaleResource Name="OptInPreChecked"><Value>WhatsApp box ticked by default</Value></LocaleResource>
+			<LocaleResource Name="OptInPreChecked.Hint"><Value>Keep this off unless you are sure your buyers want it.</Value></LocaleResource>
+			<LocaleResource Name="CartReminder"><Value>Cart reminder</Value></LocaleResource>
+			<LocaleResource Name="CartReminder.Hint"><Value>Buyers who ticked the WhatsApp box and left without ordering get at most two reminders.</Value></LocaleResource>
+			<LocaleResource Name="CartFirstHours"><Value>First reminder after (hours)</Value></LocaleResource>
+			<LocaleResource Name="CartSecondHours"><Value>Last reminder after (hours)</Value></LocaleResource>
+			<LocaleResource Name="CartCoupon"><Value>Discount code in the last reminder</Value></LocaleResource>
+			<LocaleResource Name="CartCoupon.Hint"><Value>Optional. Create the code under Promotions first.</Value></LocaleResource>
+			<LocaleResource Name="ApiBaseUrl"><Value>Chitrio API URL</Value></LocaleResource>
+			<LocaleResource Name="ApiBaseUrl.Hint"><Value>Leave empty to use the Chitrio AI module's.</Value></LocaleResource>
+			<LocaleResource Name="ApiKey"><Value>API key</Value></LocaleResource>
+			<LocaleResource Name="ApiKey.Hint"><Value>Leave empty to use the Chitrio AI module's key.</Value></LocaleResource>
+			<LocaleResource Name="UsesAiKey"><Value>Using the Chitrio AI module's key.</Value></LocaleResource>
+			<LocaleResource Name="TestConnection"><Value>Test connection</Value></LocaleResource>
+			<LocaleResource Name="SendTest"><Value>Send me a test alert</Value></LocaleResource>
+			<LocaleResource Name="RunNow"><Value>Check orders now</Value></LocaleResource>
+		</Children>
+	</LocaleResource>
+</Language>

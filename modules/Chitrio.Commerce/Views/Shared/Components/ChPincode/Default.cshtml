@@ -1,0 +1,54 @@
+@model PincodeWidgetModel
+@{
+    var hi = WorkContext.WorkingLanguage?.UniqueSeoCode == "hi";
+    string L(string en, string h) => hi ? h : en;
+}
+<div class="ch-pin ch-pin-@Model.Place" data-saved="@Model.SavedPin">
+    <style>
+        .ch-pin{border:1px solid #eadfd3;border-radius:14px;padding:12px 14px;margin:14px 0;background:#fffaf5}
+        .ch-pin-cart{margin:0 0 14px}
+        .ch-pin b{display:block;font-size:.95rem;margin-bottom:8px}
+        .ch-pin .ch-pin-row{display:flex;gap:8px}
+        .ch-pin input{flex:1;min-width:0;height:46px;border:1px solid #d9cbbd;border-radius:10px;padding:0 12px;font-size:1.05rem;letter-spacing:.08em;background:#fff}
+        .ch-pin button{height:46px;min-width:96px;border:0;border-radius:10px;background:var(--ch-accent,#e3660b);color:#fff;font-weight:600}
+        .ch-pin .ch-pin-out{margin-top:10px;font-size:.92rem;line-height:1.45}
+        .ch-pin .ch-pin-out.ok{color:#14532d}.ch-pin .ch-pin-out.no{color:#9f1239}
+        .ch-pin .ch-pin-out .tag{display:inline-block;margin:6px 6px 0 0;padding:3px 10px;border-radius:999px;background:#e8f5ec;color:#14532d;font-size:.8rem;font-weight:600}
+        .ch-pin .ch-pin-out .tag.off{background:#fdecef;color:#9f1239}
+        .ch-pin ~ .ch-pd-delivery{display:none}
+    </style>
+    <b>@L("Check delivery to your pincode", "अपने पिनकोड पर डिलीवरी देखें")</b>
+    <div class="ch-pin-row">
+        <input type="tel" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="postal-code" placeholder="@L("6 digit pincode", "6 अंकों का पिनकोड")" aria-label="Pincode" />
+        <button type="button">@L("Check", "देखें")</button>
+    </div>
+    <div class="ch-pin-out" aria-live="polite"></div>
+</div>
+<script>
+(function () {
+    var box = document.currentScript.previousElementSibling, hi = @(hi ? "true" : "false");
+    var input = box.querySelector('input'), out = box.querySelector('.ch-pin-out'), btn = box.querySelector('button');
+    function check(pin) {
+        pin = (pin || '').replace(/\D/g, '');
+        if (pin.length !== 6) { out.className = 'ch-pin-out no'; out.textContent = hi ? '6 अंकों का पिनकोड डालें।' : 'Please enter a 6 digit pincode.'; return; }
+        out.className = 'ch-pin-out'; out.textContent = hi ? 'देख रहे हैं...' : 'Checking...';
+        fetch('/chitrio/pincode/' + pin, { headers: { 'Accept': 'application/json' } }).then(function (r) { return r.json(); }).then(function (d) {
+            out.className = 'ch-pin-out ' + (d.serviceable ? 'ok' : 'no');
+            out.textContent = d.message;
+            if (d.serviceable) {
+                var t = document.createElement('div');
+                t.innerHTML = '<span class="tag">' + (d.fee == 0 ? (hi ? 'फ्री डिलीवरी' : 'Free delivery') : (hi ? 'डिलीवरी ' : 'Delivery ') + d.feeText) + '</span>' +
+                    '<span class="tag' + (d.cod ? '' : ' off') + '">' + (d.cod ? (hi ? 'कैश ऑन डिलीवरी' : 'COD available') : (hi ? 'COD नहीं' : 'No COD')) + '</span>';
+                out.appendChild(t);
+            }
+            try { localStorage.setItem('chPin', pin); } catch (e) { }
+            document.dispatchEvent(new CustomEvent('chitrio:pincode', { detail: d }));
+        }).catch(function () { out.className = 'ch-pin-out no'; out.textContent = hi ? 'अभी जांच नहीं हो पाई, दोबारा कोशिश करें।' : 'Could not check right now. Please try again.'; });
+    }
+    btn.addEventListener('click', function () { check(input.value); });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); check(input.value); } });
+    input.addEventListener('input', function () { input.value = input.value.replace(/\D/g, '').slice(0, 6); if (input.value.length === 6) check(input.value); });
+    var saved = box.getAttribute('data-saved'); try { saved = saved || localStorage.getItem('chPin'); } catch (e) { }
+    if (saved && /^\d{6}$/.test(saved)) { input.value = saved; check(saved); }
+})();
+</script>

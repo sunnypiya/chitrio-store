@@ -1,0 +1,4 @@
+<Language Name="English" IsDefault="false" IsRightToLeft="false">
+	<LocaleResource Name="Plugins.FriendlyName.Chitrio.Checkout" AppendRootKey="false"><Value>Chitrio Checkout</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Description.Chitrio.Checkout" AppendRootKey="false"><Value>One-page India checkout, Order on WhatsApp, share and trust helpers.</Value></LocaleResource>
+</Language>

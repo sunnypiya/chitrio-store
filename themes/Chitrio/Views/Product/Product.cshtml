@@ -1,0 +1,236 @@
+@using Smartstore.Web.Models.Catalog
+@using Smartstore.Core.Catalog.Products
+@using Microsoft.AspNetCore.Http.Extensions
+@inject Smartstore.Core.Configuration.ISettingService SettingService
+
+@model ProductDetailsModel
+
+@{
+    Assets.AppendTitleParts(Model.MetaTitle.HasValue() ? Model.MetaTitle : Model.Name);
+    Assets.AppendMetaDescriptionParts(Model.MetaDescription);
+    Assets.AppendMetaKeywordsParts(Model.MetaKeywords);
+
+    if (Model.CanonicalUrl.HasValue())
+    {
+        Assets.AppendCanonicalUrlParts(Model.CanonicalUrl);
+    }
+
+    var url = Model.CanonicalUrl ?? Request.GetDisplayUrl();
+    // INFO: Not "showing" this data in the UI does not mean it's not useful for bots. We can add it to the JSON-LD anyway.
+    Assets.JsonLd.Product.Merge(new
+    {
+        name = Model.Name.Value,
+        sku = Model.Sku,
+        gtin = Model.Gtin,
+        mpn = Model.ManufacturerPartNumber,
+        url = url
+    });
+
+    Assets.JsonLd.Product.Quantity("weight", Model.Weight);
+    Assets.JsonLd.Product.Quantity("width", Model.Width);
+    Assets.JsonLd.Product.Quantity("depth", Model.Length);
+    Assets.JsonLd.Product.Quantity("height", Model.Height);
+
+    Assets.BodyAttributes.AppendCssClass("ch-pdp");
+    var hi = WorkContext.WorkingLanguage.UniqueSeoCode == "hi";
+    string L(string en, string h) => hi ? h : en;
+    var vertical = (await SettingService.GetSettingByKeyAsync<string>("ChitrioStoreSettings.Vertical", "")).EmptyNull().ToLowerInvariant();
+    var isFood = vertical == "food";
+    var canBuy = Model.ProductType != ProductType.GroupedProduct && !Model.Price.CallForPrice && !Model.Price.HidePrices
+                 && Model.AddToCart != null && !Model.AddToCart.DisableBuyButton;
+}
+
+<partial name="MetaProperties" model="Model.MetaProperties" />
+
+<div class="page product-details-page">
+    <zone name="productdetails_top" />
+    
+    <article class="pd page-body">
+
+        <div id="main-update-container" class="update-container" data-url="@Model.UpdateUrl" data-id="@Model.Id">
+            <form asp-route="Product" asp-route-SeName="@Model.SeName" method="post" id="pd-form">
+                <!-- Top Content: Picture, Description, Attrs, Variants, Bundle Items, Price etc. -->
+                <section class="row pd-section pd-section-top admin-actions-container">
+                    <!-- Gallery -->
+                    <div class="col-12 col-md-6 col-lg-7 pd-data-col">
+                        <div class="pd-data-col-inner">
+                            <zone name="productdetails_pictures_top" />
+
+                            <div id="pd-gallery-container">
+                                <partial name="Product.Media" model="Model.MediaGalleryModel" />
+                            </div>
+
+                            <zone name="productdetails_pictures_bottom" />
+                        </div>
+                    </div>
+
+                    <!-- Sidebar: Info, Price, Buttons etc. -->
+                    <aside class="col-12 col-md-6 col-lg-5 pd-info-col">
+                        @* INFO: Don't add any line breaks here, because otherwise the empty selector in the zoom-window-container div won't work. *@
+                        <div class="zoom-window-container"></div>
+
+                        <zone name="productdetails_info_top" />
+
+                        <div class="pd-info-container">
+                            <partial name="Product.Info" model="Model" />
+                        </div>
+
+                        <div sm-if="Model.ProductType == ProductType.BundledProduct" class="pd-bundle-container pd-group card shadow-sm">
+                            <partial name="Product.Bundle" model="Model" />
+                        </div>
+
+                        @if (Model.ProductType != ProductType.GroupedProduct)
+                        {
+                            <zone name="productdetails_attrs_top" />
+
+                            <!-- Product attributes (SKU, EAN, Weight etc.) -->
+                            <div class="pd-attrs-container" data-partial="Attrs">
+                                <partial name="Product.Attrs" model="Model" />
+                            </div>
+
+                            <!-- Offer box -->
+                            <partial name="Product.Offer" model="Model" />
+                        }
+                        else
+                        {
+                            <partial name="Product.Offer.Actions.Misc" model="Model" />
+                        }
+
+                        <!-- Chitrio: delivery + trust (the pincode check box from Chitrio.Commerce renders in this zone and hides the static line below) -->
+                        <zone name="productdetails_delivery_check" />
+                        <div class="ch-pd-delivery">
+                            <span class="ch-ico"><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></span>
+                            <div>
+                                <b>@L("Home delivery or pick up at the shop", "होम डिलीवरी या दुकान से पिकअप")</b>
+                                <small>@L("Enter your pincode at checkout to see delivery charges and time.", "चेकआउट पर पिनकोड डालें, डिलीवरी चार्ज और समय दिख जाएगा।")</small>
+                            </div>
+                        </div>
+                        <ul class="ch-pd-trust">
+                            <li><span class="ch-ico"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg></span>@L("COD available", "कैश ऑन डिलीवरी")</li>
+                            <li><span class="ch-ico"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg></span>@L("UPI and cards", "UPI और कार्ड")</li>
+                            <li><span class="ch-ico"><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></span>@L(isFood ? "Made fresh" : "Easy returns", isFood ? "ताज़ा बना" : "आसान रिटर्न")</li>
+                            <li><span class="ch-ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></span>@L(isFood ? "Quality checked" : "Secure payment", isFood ? "क्वालिटी जांची हुई" : "सुरक्षित भुगतान")</li>
+                        </ul>
+
+                        <!-- Available payment methods -->
+                        <partial name="Product.AvailablePaymentMethods" />
+
+                        <!-- social share -->
+                        <div sm-if="Model.ProductShareCode.HasValue()" class="pd-share d-flex justify-content-@(Model.ProductType == ProductType.GroupedProduct ? "start mt-4" : "center mt-3")">
+                            @Html.Raw(Model.ProductShareCode)
+                        </div>
+
+                        <div sm-if="Model.DisplayAdminLink" class="admin-actions">
+                            <a asp-action="Edit" asp-controller="Product" asp-area="admin" asp-route-id="@Model.Id"
+                                class="btn btn-secondary rounded-pill btn-sm"
+                                target="admin-product"
+                                rel="nofollow">
+                                <icon name="gear"  aria-hidden="true" />
+                                <span>@T("Common.Catalog.EditProduct")</span>
+                            </a>
+                        </div>
+                    </aside>
+                </section>
+
+                <section sm-if="Model.ProductType == ProductType.GroupedProduct" class="pd-section pd-section-variants" aria-labelledby="pd-assoc-list-title">
+                    @if (Model.GroupedProduct?.Products?.Count > 0)
+                    {
+                        <div class="row mb-2 row-gap-2 align-items-center">
+                            @if (Model.GroupedProduct.AssociatedProductsTitle.HasValue())
+                            {
+                                <div class="col-12 col-lg-6">
+                                    <h3 id="pd-assoc-list-title" class="pd-assoc-list-title mb-0">@Model.GroupedProduct.AssociatedProductsTitle</h3>
+                                </div>
+                                <div class="col-12 col-lg-6">
+                                    <partial name="Product.AssociatedProducts.Search" model="Model.GroupedProduct" />
+                                </div>
+                            }
+                            else
+                            {
+                                <span id="pd-assoc-list-title" class="sr-only">@T("Admin.Catalog.Products")</span>
+                                <div class="col-12 col-lg-6 col-xxl-4">
+                                    <partial name="Product.AssociatedProducts.Search" model="Model.GroupedProduct" />
+                                </div>
+                            }
+                        </div>
+                        <partial name="Product.AssociatedProducts" model="Model.GroupedProduct" />
+                    }
+                    else
+                    {
+                        <div class="pd-no-associated-products alert alert-warning" role="alert">
+                            @T("Products.NoAssociatedProducts")
+                        </div>
+                    }
+                </section>
+            </form>
+        </div>
+
+        <!-- Bottom Content: Full Description, Specification, Review etc. -->
+        <section class="pd-section pd-section-bottom">
+            <!-- Tabs -->
+            <partial name="Product.Tabs" model="Model" />
+            <zone name="productdetail_tabs_after" />
+
+            <!-- Tags -->
+            @if (Model.ShowProductTags)
+            {
+                <partial name="Product.Tags" model="Model.ProductTags" />
+                <zone name="productdetail_tags_after" />
+            }
+            
+            <!-- Related products -->
+            <partial name="Product.RelatedProducts" model="Model.RelatedProducts" />
+            <zone name="productdetail_related_products_after" />
+
+            <!-- Products also purchased -->
+            <partial name="Product.AlsoPurchased" model="Model.AlsoPurchased" />
+            <zone name="productdetail_also_purchased_after" />
+        </section>
+    </article>
+
+    @* TODO: (mc) find more intelligent way of rendering RecentlyViewedProducts globally *@
+    @await Component.InvokeAsync("RecentlyViewedProducts")
+    <zone name="productdetails_bottom" />
+</div>
+
+<script sm-target-zone="scripts" data-origin="product-detail">
+    $(function () {
+        var settings = {
+            galleryStartIndex: @(Model.MediaGalleryModel.GalleryStartIndex),
+            enableZoom: toBool('@(Model.MediaGalleryModel.ImageZoomEnabled)')
+        };
+
+    	$('#pd-form').productDetail(settings);
+    });
+</script>
+
+@if (canBuy)
+{
+    <div id="ch-buybar" class="ch-buybar d-md-none" role="region" aria-label="@L("Buy", "खरीदें")">
+        <div class="ch-buybar-price"><span id="ch-buybar-amount">@Html.Raw(Model.Price.FinalPrice)</span><small>@L("Incl. GST", "GST सहित")</small></div>
+        <button type="button" class="btn ch-buybar-add" id="ch-buybar-add">@L("Add to cart", "कार्ट में डालें")</button>
+        <button type="button" class="btn ch-buybar-buy" id="ch-buybar-buy">@L("Buy now", "अभी खरीदें")</button>
+    </div>
+    <script sm-target-zone="scripts" data-origin="ch-buybar">
+        $(function () {
+            function realBtn() { return document.querySelector('#pd-form .btn-add-to-cart'); }
+            var bar = document.getElementById('ch-buybar');
+            function syncPrice() {
+                var a = document.querySelector('#pd-form .pd-finalprice-amount');
+                if (a) document.getElementById('ch-buybar-amount').innerHTML = a.innerHTML;
+            }
+            $(document).on('ajaxComplete', syncPrice);
+            document.getElementById('ch-buybar-add').addEventListener('click', function () {
+                var b = realBtn(); if (b) b.click();
+            });
+            document.getElementById('ch-buybar-buy').addEventListener('click', function () {
+                var b = realBtn(); var form = document.getElementById('pd-form');
+                if (!b || !form) return;
+                this.disabled = true;
+                fetch(b.getAttribute('data-href'), { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(function () { location.href = '@Url.RouteUrl("ShoppingCart")'; })
+                    .catch(function () { location.href = '@Url.RouteUrl("ShoppingCart")'; });
+            });
+        });
+    </script>
+}

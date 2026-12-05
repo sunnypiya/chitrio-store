@@ -1,0 +1,14 @@
+@using Smartstore.Web.Models.Catalog
+@model ProductSummaryModel
+@{
+    var hi = WorkContext.WorkingLanguage.UniqueSeoCode == "hi";
+}
+<section sm-if="Model.PagedList.TotalCount > 0" aria-labelledby="homepage-products-title" class="ch-rail-section product-grid product-grid-home-page">
+    <div class="ch-section-head">
+        <h2 id="homepage-products-title" class="ch-section-title">@(hi ? "सबसे ज़्यादा पसंद किए गए" : "Bestsellers")</h2>
+        <a class="ch-viewall" href="#top-categories-title" onclick="var m=document.querySelector('.ch-cat');if(m){location.href=m.href;return false;}">@(hi ? "सब देखें" : "View all") &rsaquo;</a>
+    </div>
+    <div class="ch-rail artlist-no-separators">
+        <partial name="Product.List" model="Model" />
+    </div>
+</section>

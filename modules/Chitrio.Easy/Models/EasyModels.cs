@@ -1,0 +1,143 @@
+using Chitrio.Easy.Services;
+
+namespace Chitrio.Easy.Models;
+
+public class EasyPage
+{
+    public string Lang { get; set; } = EasyText.Hindi;
+    public string ShopName { get; set; }
+    public string ShopUrl { get; set; }
+    public string Tab { get; set; }
+    public string Title { get; set; }
+    public string Flash { get; set; }
+    public string FlashTone { get; set; } = "ok";
+    public bool StoreClosed { get; set; }
+    public bool CanFullAdmin { get; set; }
+    public int Waiting { get; set; }
+    public string T(string key) => EasyText.T(Lang, key);
+    public string T(string key, params object[] args) => EasyText.T(Lang, key, args);
+}
+
+public class OrderCard
+{
+    public int Id { get; set; }
+    public string Number { get; set; }
+    public string Buyer { get; set; }
+    public string City { get; set; }
+    public string Phone { get; set; }
+    public int ItemCount { get; set; }
+    public string ItemsLine { get; set; }
+    public string Thumb { get; set; }
+    public decimal Total { get; set; }
+    public bool Cod { get; set; }
+    public bool IsPaid { get; set; }
+    public string StatusKey { get; set; }
+    public string Tone { get; set; }
+    public EasyStep Next { get; set; }
+    public string Ago { get; set; }
+}
+
+public class HomeModel : EasyPage
+{
+    public EasyDay Day { get; set; }
+    public List<OrderCard> Todo { get; set; } = new();
+    public int ProductCount { get; set; }
+    public bool AiReady { get; set; }
+}
+
+public class OrdersModel : EasyPage
+{
+    public string Filter { get; set; } = "new";
+    public Dictionary<string, int> Counts { get; set; } = new();
+    public List<OrderCard> Orders { get; set; } = new();
+}
+
+public class OrderLine
+{
+    public string Name { get; set; }
+    public int Qty { get; set; }
+    public decimal Price { get; set; }
+    public string Thumb { get; set; }
+    public string Attributes { get; set; }
+}
+
+public class OrderDetailModel : EasyPage
+{
+    public OrderCard Card { get; set; }
+    public List<OrderLine> Lines { get; set; } = new();
+    public string AddressLines { get; set; }
+    public string PaymentLine { get; set; }
+    public string BuyerNote { get; set; }
+    public bool CanCancel { get; set; }
+    public string WaText { get; set; }
+    public string Created { get; set; }
+}
+
+public class ProductRow
+{
+    public int Id { get; set; }
+    public string Name { get; set; }
+    public decimal Price { get; set; }
+    public decimal ComparePrice { get; set; }
+    public string Thumb { get; set; }
+    public bool Published { get; set; }
+    public bool Out { get; set; }
+    public int? Qty { get; set; }
+    public bool Low { get; set; }
+}
+
+public class ProductsModel : EasyPage
+{
+    public string Q { get; set; }
+    public string Filter { get; set; } = "all";
+    public List<ProductRow> Products { get; set; } = new();
+    public Dictionary<string, int> Counts { get; set; } = new();
+    public bool More { get; set; }
+    public int Page { get; set; } = 1;
+}
+
+public class ProductEditModel : EasyPage
+{
+    public int Id { get; set; }
+    public string Name { get; set; }
+    public string NameHi { get; set; }
+    public decimal? Price { get; set; }
+    public decimal? ComparePrice { get; set; }
+    public int CategoryId { get; set; }
+    public string NewCategory { get; set; }
+    public string StockMode { get; set; } = "always";
+    public int? StockQty { get; set; }
+    public string Desc { get; set; }
+    public string DescHi { get; set; }
+    public bool Published { get; set; } = true;
+    public string PhotoUrl { get; set; }
+    public string PublicUrl { get; set; }
+    public bool HasHindi { get; set; }
+    public bool AiReady { get; set; }
+    public string AiInfoUrl { get; set; }
+    public string AiPhotoUrl { get; set; }
+    public List<(int Id, string Name)> Categories { get; set; } = new();
+    public List<string> Errors { get; set; } = new();
+}
+
+public class ShopModel : EasyPage
+{
+    public string Name { get; set; }
+    public string Phone { get; set; }
+    public string WhatsApp { get; set; }
+    public string OwnerWhatsApp { get; set; }
+    public bool DailySummary { get; set; }
+    public string Announcement { get; set; }
+    public bool Open { get; set; } = true;
+    public int Products { get; set; }
+    public int TotalOrders { get; set; }
+    public List<string> Errors { get; set; } = new();
+}
+
+public class OrderCardView
+{
+    public OrderCardView(EasyPage page, OrderCard card, string back) { Page = page; Card = card; Back = back; }
+    public EasyPage Page { get; }
+    public OrderCard Card { get; }
+    public string Back { get; }
+}

@@ -1,0 +1,12 @@
+{
+  "$schema": "../module.schema.json",
+  "Author": "Chitrio",
+  "Group": "Admin",
+  "SystemName": "Chitrio.AI",
+  "FriendlyName": "Chitrio AI (Photo se product, Video banao)",
+  "Description": "Make a product listing from one photo, and a short product video for Reels and Shorts. The AI runs in your Chitrio account.",
+  "Version": "7.0.0",
+  "MinAppVersion": "7.0.0",
+  "Order": 1,
+  "ResourceRootKey": "Plugins.Chitrio.AI"
+}

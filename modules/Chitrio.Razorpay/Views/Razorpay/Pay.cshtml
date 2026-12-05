@@ -1,0 +1,77 @@
+@model PayModel
+@{
+    Layout = "_Layout";
+    Assets.AppendTitleParts(T("Plugins.Chitrio.Razorpay.PayTitle").Value);
+}
+<div class="page razorpay-pay-page">
+    <div class="page-body">
+        <div class="card mx-auto my-4" style="max-width: 520px">
+            <div class="card-body text-center p-4">
+                <h1 class="h3 mb-2">@T("Plugins.Chitrio.Razorpay.PayTitle")</h1>
+                <p class="text-muted mb-3">@T("Plugins.Chitrio.Razorpay.OrderNo", Model.OrderNumber)</p>
+                <div class="display-6 fw-bold mb-3">@Model.AmountFormatted</div>
+
+                @if (Model.NotConfigured)
+                {
+                    <div class="alert alert-warning">@T("Plugins.Chitrio.Razorpay.NotConfigured")</div>
+                }
+                else if (Model.Error.HasValue())
+                {
+                    <div class="alert alert-danger">@Model.Error</div>
+                }
+                else
+                {
+                    <p class="mb-3">@T("Plugins.Chitrio.Razorpay.PaymentInfo")</p>
+                    <button id="rzp-pay" type="button" class="btn btn-primary btn-lg w-100">@T("Plugins.Chitrio.Razorpay.PayNow", Model.AmountFormatted)</button>
+                    <form id="rzp-verify" method="post" action="@Url.Content("~/razorpay/verify")" class="d-none">
+                        <input type="hidden" name="orderGuid" value="@Model.OrderGuid.ToString("N")" />
+                        <input type="hidden" name="razorpay_payment_id" />
+                        <input type="hidden" name="razorpay_order_id" />
+                        <input type="hidden" name="razorpay_signature" />
+                        @Html.AntiForgeryToken()
+                    </form>
+                    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+                    <script>
+                        (function () {
+                            var f = document.getElementById('rzp-verify');
+                            var opts = {
+                                key: '@Model.KeyId',
+                                order_id: '@Model.RazorpayOrderId',
+                                amount: @Model.AmountPaise,
+                                currency: 'INR',
+                                name: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.BusinessName ?? "")),
+                                description: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(T("Plugins.Chitrio.Razorpay.OrderNo", Model.OrderNumber).Value)),
+                                prefill: {
+                                    name: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.PrefillName ?? "")),
+                                    email: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.PrefillEmail ?? "")),
+                                    contact: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.PrefillPhone ?? ""))
+                                },
+                                theme: { color: '@Model.ThemeColor' },
+                                // UPI first: on phones Razorpay shows the installed UPI apps (intent), on desktop the UPI QR.
+                                config: {
+                                    display: {
+                                        blocks: { upi: { name: 'UPI', instruments: [{ method: 'upi' }] } },
+                                        sequence: ['block.upi'],
+                                        preferences: { show_default_blocks: true }
+                                    }
+                                },
+                                handler: function (r) {
+                                    f.razorpay_payment_id.value = r.razorpay_payment_id;
+                                    f.razorpay_order_id.value = r.razorpay_order_id;
+                                    f.razorpay_signature.value = r.razorpay_signature;
+                                    f.submit();
+                                }
+                            };
+                            function open() { var rzp = new Razorpay(opts); rzp.open(); }
+                            document.getElementById('rzp-pay').addEventListener('click', open);
+                            if (window.Razorpay) open();
+                        })();
+                    </script>
+                }
+                <p class="small text-muted mt-3 mb-0">
+                    <a href="@Url.Action("Details", "Order", new { id = Model.OrderId })">@T("Plugins.Chitrio.Razorpay.ViewOrder")</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>

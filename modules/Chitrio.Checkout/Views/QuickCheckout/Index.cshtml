@@ -1,0 +1,337 @@
+@model QuickCheckoutModel
+@{
+    Layout = "_Layout";
+    Assets.AppendTitleParts(Model.L("Checkout", "ऑर्डर करें"));
+    Assets.BodyAttributes.AppendCssClass("ch-qc-page no-offcanvas-cart checkout-page");
+    Assets.AddMetaRobots();
+    var f = Model.Form;
+    string Inv(string field) => Model.Err(field) != null ? " is-invalid" : "";
+}
+
+<div class="page ch-qc">
+    <div class="ch-qc-head">
+        <a href="@Model.CartUrl" class="ch-qc-back" aria-label="@Model.L("Back to cart", "कार्ट पर वापस")">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        </a>
+        <h1>@Model.L("Checkout", "ऑर्डर करें")</h1>
+        <span class="ch-qc-secure"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>@Model.L("Secure", "सुरक्षित")</span>
+    </div>
+
+    @if (Model.Errors.Count > 0 || Model.FieldErrors.Count > 0)
+    {
+        <div class="alert alert-danger ch-qc-alert" role="alert" id="qc-errors">
+            @if (Model.Errors.Count > 0)
+            {
+                foreach (var e in Model.Errors) { <div>@Html.Raw(e)</div> }
+            }
+            else
+            {
+                <div>@Model.L("Please check the highlighted fields.", "लाल निशान वाली जानकारी जांच लें।")</div>
+            }
+        </div>
+    }
+
+    <form method="post" action="@Url.RouteUrl(Chitrio.Checkout.Controllers.QuickCheckoutController.RouteName)" id="qc-form" novalidate autocomplete="on">
+        @Html.AntiForgeryToken()
+        <div class="ch-qc-grid">
+            <div class="ch-qc-main">
+
+                <section class="ch-qc-card" aria-labelledby="qc-h-address">
+                    <h2 id="qc-h-address"><span class="ch-qc-step">1</span>@Model.L("Delivery details", "डिलीवरी की जानकारी")</h2>
+                    @if (Model.IsGuest)
+                    {
+                        <p class="ch-qc-note">@Model.L("No account needed.", "अकाउंट बनाने की ज़रूरत नहीं।") <a href="@Model.LoginUrl" rel="nofollow">@Model.L("Have an account? Log in", "पहले से अकाउंट है? लॉग इन करें")</a></p>
+                    }
+
+                    <div class="form-group">
+                        <label for="Phone">@Model.L("Mobile number", "मोबाइल नंबर") <span class="req">*</span></label>
+                        <div class="input-group ch-qc-phone">
+                            <span class="input-group-text">+91</span>
+                            <input type="tel" class="form-control@(Inv("Phone"))" id="Phone" name="Phone" value="@f.Phone" inputmode="numeric" autocomplete="tel-national" maxlength="14" placeholder="98765 43210" required aria-describedby="Phone-hint" />
+                        </div>
+                        <small id="Phone-hint" class="form-text">@(Model.Err("Phone") ?? Model.L("We send order updates on this number.", "ऑर्डर की जानकारी इसी नंबर पर भेजेंगे।"))</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="FullName">@Model.L("Full name", "पूरा नाम") <span class="req">*</span></label>
+                        <input type="text" class="form-control@(Inv("FullName"))" id="FullName" name="FullName" value="@f.FullName" autocomplete="name" maxlength="100" required />
+                        <small sm-if="Model.Err(nameof(f.FullName)) != null" class="form-text text-danger">@Model.Err("FullName")</small>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group col-6">
+                            <label for="Pincode">@Model.L("Pincode", "पिनकोड") <span class="req">*</span></label>
+                            <input type="text" class="form-control@(Inv("Pincode"))" id="Pincode" name="Pincode" value="@f.Pincode" inputmode="numeric" autocomplete="postal-code" maxlength="6" pattern="[1-9][0-9]{5}" required />
+                        </div>
+                        <div class="form-group col-6 ch-qc-pinhint" id="qc-pinhint" aria-live="polite">
+                            @if (Model.Err("Pincode") != null)
+                            {
+                                <small class="text-danger">@Model.Err("Pincode")</small>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="Address1">@Model.L("House no., building, street", "मकान नंबर, बिल्डिंग, गली") <span class="req">*</span></label>
+                        <input type="text" class="form-control@(Inv("Address1"))" id="Address1" name="Address1" value="@f.Address1" autocomplete="address-line1" maxlength="200" required />
+                        <small sm-if="Model.Err(nameof(f.Address1)) != null" class="form-text text-danger">@Model.Err("Address1")</small>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="Address2">@Model.L("Area, landmark", "इलाका, लैंडमार्क") <span class="text-muted small">(@Model.L("optional", "वैकल्पिक"))</span></label>
+                        <input type="text" class="form-control" id="Address2" name="Address2" value="@f.Address2" autocomplete="address-line2" maxlength="200" list="qc-areas" />
+                        <datalist id="qc-areas"></datalist>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group col-6">
+                            <label for="City">@Model.L("City", "शहर") <span class="req">*</span></label>
+                            <input type="text" class="form-control@(Inv("City"))" id="City" name="City" value="@f.City" autocomplete="address-level2" maxlength="100" required />
+                        </div>
+                        <div class="form-group col-6">
+                            <label for="StateProvinceId">@Model.L("State", "राज्य") <span class="req">*</span></label>
+                            <select class="form-control custom-select@(Inv("StateProvinceId"))" id="StateProvinceId" name="StateProvinceId" autocomplete="address-level1" required>
+                                <option value="">@Model.L("Choose", "चुनें")</option>
+                                @foreach (var s in Model.States)
+                                {
+                                    <option value="@s.Id" data-code="@s.Code" selected="@(f.StateProvinceId == s.Id)">@s.Name</option>
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    @if (Model.Err("City") != null || Model.Err("StateProvinceId") != null)
+                    {
+                        <small class="form-text text-danger mt-n2 mb-2 d-block">@(Model.Err("City") ?? Model.Err("StateProvinceId"))</small>
+                    }
+
+                    <div class="form-group mb-0">
+                        <label for="Email">@Model.L("Email", "ईमेल") <span class="text-muted small">(@Model.L("optional, for the bill by email", "वैकल्पिक, ईमेल पर बिल के लिए"))</span></label>
+                        <input type="email" class="form-control@(Inv("Email"))" id="Email" name="Email" value="@f.Email" autocomplete="email" maxlength="200" inputmode="email" />
+                        <small sm-if="Model.Err(nameof(f.Email)) != null" class="form-text text-danger">@Model.Err("Email")</small>
+                    </div>
+                </section>
+
+                <div id="qc-dynamic">
+                    <partial name="_Dynamic" model="Model" />
+                </div>
+
+                @if (Model.ShowCommentBox)
+                {
+                    <section class="ch-qc-card">
+                        <label for="qc-comment" class="ch-qc-label-plain">@Model.L("Note for the shop", "दुकान के लिए नोट") <span class="text-muted small">(@Model.L("optional", "वैकल्पिक"))</span></label>
+                        <textarea id="qc-comment" name="customercommenthidden" class="form-control" rows="2" maxlength="500" placeholder="@Model.L("e.g. call before delivery", "जैसे: डिलीवरी से पहले फ़ोन करें")">@Model.Comment</textarea>
+                    </section>
+                }
+            </div>
+
+            <aside class="ch-qc-side">
+                <section class="ch-qc-card ch-qc-summary" aria-labelledby="qc-h-summary">
+                    <h2 id="qc-h-summary"><span class="ch-qc-step">4</span>@Model.L("Your order", "आपका ऑर्डर") <small class="text-muted">(@Model.ItemCount)</small></h2>
+                    <ul class="ch-qc-items">
+                        @foreach (var item in Model.Cart.Items.Where(x => x.Active))
+                        {
+                            <li>
+                                <span class="ch-qc-thumb">
+                                    @if (item.Image.HasImage())
+                                    {
+                                        <img sm-model="item.Image" alt="" loading="lazy" />
+                                    }
+                                </span>
+                                <span class="ch-qc-iname">
+                                    @item.ProductName
+                                    @if (item.AttributeInfo.HasValue())
+                                    {
+                                        <small class="d-block text-muted">@Html.Raw(item.AttributeInfo)</small>
+                                    }
+                                    <small class="d-block text-muted">@Model.L("Qty", "मात्रा"): @item.EnteredQuantity</small>
+                                </span>
+                                <span class="ch-qc-iprice">@item.Price.SubTotal</span>
+                            </li>
+                        }
+                    </ul>
+                    <div id="qc-totals" class="ch-qc-totals">
+                        @await Component.InvokeAsync("OrderTotals")
+                    </div>
+                    <p class="ch-qc-incl">@Model.L("Prices are inclusive of all taxes.", "सभी कीमतों में टैक्स शामिल है।")</p>
+                </section>
+
+                <ul class="ch-qc-trust">
+                    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>@Model.L("Safe and secure payment", "सुरक्षित भुगतान")</li>
+                    <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M10 18h4"/></svg>@Model.L("UPI: GPay, PhonePe, Paytm", "UPI: GPay, PhonePe, Paytm")</li>
+                    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>@Model.L("Order updates on WhatsApp and SMS", "ऑर्डर अपडेट WhatsApp और SMS पर")</li>
+                </ul>
+
+                <p class="ch-qc-terms">
+                    @Model.L("By placing the order you agree to the shop's", "ऑर्डर करके आप दुकान की")
+                    @if (Model.TermsUrl != null) { <a href="@Model.TermsUrl" target="_blank">@Model.L("terms", "शर्तों")</a> }
+                    @if (Model.TermsUrl != null && Model.RefundUrl != null) { <span>@Model.L("and", "और")</span> }
+                    @if (Model.RefundUrl != null) { <a href="@Model.RefundUrl" target="_blank">@Model.L("delivery and return policy", "डिलीवरी और रिटर्न नीति")</a> }
+                    @Model.L(".", "से सहमत हैं।")
+                </p>
+
+                @if (Model.WhatsAppUrl != null)
+                {
+                    <a class="ch-qc-wa" href="@Model.WhatsAppUrl" target="_blank" rel="noopener">
+                        <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm5.8 15.7c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.7 3.7 0 0 0-1.1 2.7 6.5 6.5 0 0 0 1.3 3.4 14.8 14.8 0 0 0 5.7 5c2.1.9 2.9 1 4 .8a3.4 3.4 0 0 0 2.2-1.6 2.8 2.8 0 0 0 .2-1.6c-.1-.2-.3-.3-.6-.5z"/></svg>
+                        @Model.L("Prefer WhatsApp? Send this order on WhatsApp", "WhatsApp पसंद है? यह ऑर्डर WhatsApp पर भेजें")
+                    </a>
+                }
+            </aside>
+        </div>
+
+        <div class="ch-qc-bar">
+            <div class="ch-qc-bar-total">
+                <small>@Model.L("To pay", "कुल राशि")</small>
+                <b id="qc-total">@Model.TotalFormatted</b>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg ch-qc-place" id="qc-place">
+                <span class="lbl">@Model.L("Place order", "ऑर्डर करें")</span>
+                <span class="busy">@Model.L("Placing order...", "ऑर्डर हो रहा है...")</span>
+            </button>
+        </div>
+    </form>
+</div>
+
+<style>
+    .ch-qc-page .ch-wa, .ch-qc-page #chitrio-install, .ch-qc-page .ch-tabbar { display: none !important; }
+    .ch-qc { max-width: 1080px; margin: 0 auto; padding: 8px 0 110px; }
+    .ch-qc-head { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; }
+    .ch-qc-head h1 { font-size: 1.35rem; margin: 0; flex: 1; font-weight: 700; }
+    .ch-qc-back { display: inline-flex; width: 36px; height: 36px; border-radius: 50%; align-items: center; justify-content: center; background: var(--tint-bg, #f6f1ec); }
+    .ch-qc-back svg, .ch-qc-secure svg, .ch-qc-trust svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .ch-qc-secure { display: inline-flex; align-items: center; gap: 4px; font-size: .8rem; color: #1e7b3a; font-weight: 600; }
+    .ch-qc-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @@media (min-width: 992px) { .ch-qc-grid { grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; } .ch-qc-side { position: sticky; top: 90px; align-self: start; } }
+    .ch-qc-card { background: #fff; border: 1px solid rgba(0,0,0,.08); border-radius: 14px; padding: 14px 14px 12px; margin-bottom: 12px; }
+    .ch-qc-card h2 { font-size: 1.02rem; font-weight: 700; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+    .ch-qc-step { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: var(--primary, #e3660b); color: #fff; font-size: .75rem; align-items: center; justify-content: center; flex: none; }
+    .ch-qc .form-group { margin-bottom: 10px; }
+    .ch-qc label { font-size: .85rem; font-weight: 600; margin-bottom: 3px; }
+    .ch-qc .req { color: #c0392b; }
+    .ch-qc .form-control { font-size: 16px; min-height: 44px; border-radius: 10px; }
+    .ch-qc-phone .input-group-text { font-weight: 600; border-radius: 10px 0 0 10px; background: var(--tint-bg, #f6f1ec); }
+    .ch-qc-phone .form-control { border-radius: 0 10px 10px 0; }
+    .ch-qc .form-text { font-size: .78rem; color: #6c757d; }
+    .ch-qc .is-invalid ~ .form-text, .ch-qc .input-group:has(.is-invalid) + .form-text { color: #c0392b; }
+    .ch-qc-note { font-size: .85rem; margin: -4px 0 10px; color: #6c757d; }
+    .ch-qc-pinhint { display: flex; align-items: flex-end; padding-bottom: 4px; font-size: .82rem; line-height: 1.25; }
+    .ch-qc-pinhint .ok { color: #1e7b3a; font-weight: 600; }
+    .ch-qc-opt { display: flex; gap: 10px; align-items: flex-start; border: 1.5px solid rgba(0,0,0,.12); border-radius: 12px; padding: 11px 12px; margin-bottom: 8px; cursor: pointer; font-weight: 400; transition: border-color .15s, background .15s; }
+    .ch-qc-opt.active { border-color: var(--primary, #e3660b); background: var(--tint-bg, #fff7ef); }
+    .ch-qc-opt input { margin-top: 3px; accent-color: var(--primary, #e3660b); width: 18px; height: 18px; flex: none; }
+    .ch-qc-opt .nm { font-weight: 700; font-size: .95rem; display: block; }
+    .ch-qc-opt .ds { font-size: .8rem; color: #6c757d; display: block; margin-top: 2px; }
+    .ch-qc-opt .ds p { margin: 0; }
+    .ch-qc-opt .fee { margin-left: auto; font-weight: 700; white-space: nowrap; font-size: .9rem; }
+    .ch-qc-opt .fee.free { color: #1e7b3a; }
+    .ch-qc-opt img.brand { width: 34px; height: 34px; object-fit: contain; border-radius: 8px; flex: none; }
+    .ch-qc-items { list-style: none; padding: 0; margin: 0 0 8px; }
+    .ch-qc-items li { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px dashed rgba(0,0,0,.08); font-size: .9rem; }
+    .ch-qc-thumb { width: 48px; height: 48px; border-radius: 8px; overflow: hidden; flex: none; background: #f4f4f4; }
+    .ch-qc-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .ch-qc-iname { flex: 1; min-width: 0; font-weight: 600; }
+    .ch-qc-iprice { font-weight: 700; white-space: nowrap; }
+    .ch-qc-totals .cart-summary { margin: 0; }
+    .ch-qc-totals table, .ch-qc-totals .cart-summary-table { width: 100%; font-size: .9rem; }
+    .ch-qc-incl { font-size: .75rem; color: #6c757d; margin: 6px 0 0; }
+    .ch-qc-trust { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; font-size: .82rem; color: #3d4a3f; }
+    .ch-qc-trust li { display: flex; align-items: center; gap: 8px; }
+    .ch-qc-trust svg { color: #1e7b3a; }
+    .ch-qc-terms { font-size: .75rem; color: #6c757d; }
+    .ch-qc-wa { display: flex; align-items: center; gap: 8px; justify-content: center; border: 1.5px solid #25d366; color: #128c7e; border-radius: 12px; padding: 10px; font-weight: 600; font-size: .88rem; text-decoration: none !important; margin-bottom: 12px; }
+    .ch-qc-wa svg { width: 22px; height: 22px; color: #25d366; flex: none; }
+    .ch-qc-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030; background: #fff; box-shadow: 0 -4px 16px rgba(0,0,0,.1); display: flex; align-items: center; gap: 12px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+    .ch-qc-bar-total { display: flex; flex-direction: column; line-height: 1.15; }
+    .ch-qc-bar-total small { font-size: .72rem; color: #6c757d; }
+    .ch-qc-bar-total b { font-size: 1.2rem; }
+    .ch-qc-place { flex: 1; max-width: 420px; margin-left: auto; border-radius: 12px; font-weight: 700; min-height: 50px; }
+    .ch-qc-place .busy { display: none; }
+    .ch-qc-place.busy .busy { display: inline; } .ch-qc-place.busy .lbl { display: none; }
+    .ch-qc-alert { border-radius: 12px; font-size: .9rem; }
+    .ch-qc-label-plain { display: block; }
+    .ch-qc-loading #qc-dynamic, .ch-qc-loading #qc-totals { opacity: .55; transition: opacity .15s; }
+</style>
+
+<script sm-target-zone="scripts" data-origin="chitrio-quick-checkout">
+    (function () {
+        var form = document.getElementById('qc-form');
+        if (!form) return;
+        var hi = @(Model.Hi ? "true" : "false");
+        var pin = document.getElementById('Pincode'), city = document.getElementById('City'), state = document.getElementById('StateProvinceId');
+        var hint = document.getElementById('qc-pinhint'), areas = document.getElementById('qc-areas'), phone = document.getElementById('Phone');
+        var lastPin = null, cityAuto = !city.value, timer = null, seq = 0;
+
+        function update() {
+            clearTimeout(timer);
+            timer = setTimeout(function () {
+                var my = ++seq, fd = new FormData(form);
+                document.body.classList.add('ch-qc-loading');
+                fetch('@Url.Content("~/checkout/fast/update")', { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        if (my !== seq) return;
+                        if (d.redirect) { location.href = d.redirect; return; }
+                        document.getElementById('qc-dynamic').innerHTML = d.html;
+                        if (d.total) document.getElementById('qc-total').textContent = d.total;
+                        refreshTotals(my);
+                    })
+                    .catch(function () { })
+                    .finally(function () { if (my === seq) document.body.classList.remove('ch-qc-loading'); });
+            }, 150);
+        }
+
+        function refreshTotals(my) {
+            var tpl = document.getElementById('qc-totals-src');
+            if (tpl && my === seq) { document.getElementById('qc-totals').innerHTML = tpl.innerHTML; tpl.remove(); }
+        }
+
+        function lookup() {
+            var v = (pin.value || '').replace(/\D/g, '');
+            if (v !== pin.value) pin.value = v;
+            if (v.length !== 6 || v === lastPin) return;
+            lastPin = v;
+            hint.innerHTML = '<small class="text-muted">' + (hi ? 'खोज रहे हैं...' : 'Checking...') + '</small>';
+            fetch('@Url.Content("~/checkout/pincode/")' + v, { credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (!d.found) { hint.innerHTML = '<small class="text-danger">' + (hi ? 'पिनकोड नहीं मिला, जांच लें' : 'Pincode not found, please check') + '</small>'; update(); return; }
+                    if (d.city && (cityAuto || !city.value)) { city.value = d.city; cityAuto = true; }
+                    if (d.stateId) state.value = String(d.stateId);
+                    var label = [d.city, d.state || (state.selectedOptions[0] && state.value ? state.selectedOptions[0].text : '')].filter(Boolean).join(', ');
+                    hint.innerHTML = '<span class="ok">&#10003; ' + label.replace(/</g, '&lt;') + '</span>';
+                    areas.innerHTML = (d.areas || []).map(function (a) { return '<option value="' + a.replace(/"/g, '&quot;') + '">'; }).join('');
+                    update();
+                })
+                .catch(function () { hint.innerHTML = ''; update(); });
+        }
+
+        pin.addEventListener('input', lookup);
+        city.addEventListener('input', function () { cityAuto = false; });
+        state.addEventListener('change', update);
+        phone.addEventListener('input', function () { var d = phone.value.replace(/[^\d]/g, ''); if (d.length > 10 && d.indexOf('91') === 0) d = d.slice(2); if (d.length > 10 && d.charAt(0) === '0') d = d.slice(1); phone.value = d.slice(0, 10); });
+        form.addEventListener('change', function (e) {
+            var t = e.target;
+            if (t.name === 'ShippingOption' || t.name === 'PaymentMethod') {
+                form.querySelectorAll('input[name="' + t.name + '"]').forEach(function (r) { r.closest('.ch-qc-opt').classList.toggle('active', r.checked); });
+                update();
+            }
+        });
+
+        form.addEventListener('submit', function (e) {
+            var bad = null;
+            [['Phone', /^[6-9]\d{9}$/], ['FullName', /\S{2,}/], ['Pincode', /^[1-9]\d{5}$/], ['Address1', /\S.{2,}/], ['City', /\S/], ['StateProvinceId', /\d/]].forEach(function (x) {
+                var el = document.getElementById(x[0]), ok = x[1].test((el.value || '').trim());
+                el.classList.toggle('is-invalid', !ok);
+                if (!ok && !bad) bad = el;
+            });
+            if (bad) { e.preventDefault(); bad.focus(); bad.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+            var b = document.getElementById('qc-place');
+            if (b.classList.contains('busy')) { e.preventDefault(); return; }
+            b.classList.add('busy');
+            setTimeout(function () { b.classList.remove('busy'); }, 15000);
+        });
+
+        if (pin.value && pin.value.length === 6 && !city.value) lookup();
+        var err = document.getElementById('qc-errors'); if (err) err.scrollIntoView({ block: 'start' });
+    })();
+</script>

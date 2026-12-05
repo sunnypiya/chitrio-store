@@ -1,0 +1,12 @@
+{
+  "$schema": "../module.schema.json",
+  "Author": "Chitrio",
+  "Group": "Misc",
+  "SystemName": "Chitrio.Checkout",
+  "FriendlyName": "Chitrio Checkout (one-page India checkout, Order on WhatsApp)",
+  "Description": "Phone-first one-page checkout with pincode autofill, Order on WhatsApp and share buttons, speed and trust helpers.",
+  "Version": "7.0.0",
+  "MinAppVersion": "7.0.0",
+  "Order": 2,
+  "ResourceRootKey": "Plugins.Chitrio.Checkout"
+}

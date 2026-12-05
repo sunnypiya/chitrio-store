@@ -1,0 +1,31 @@
+@model ShopLogoModel
+@inject Smartstore.Core.Stores.IStoreContext StoreContext
+@{
+    // Each shop shows its OWN name as the wordmark (store name setting). Chitrio appears only as "Powered by" in the footer.
+    var name = StoreContext.CurrentStore?.Name.NullEmpty() ?? Model.LogoTitle ?? "";
+    name = System.Text.RegularExpressions.Regex.Replace(name, @"\s*\((Demo|demo)\)\s*$", "").Trim();
+    var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    var initial = parts.Length > 0 ? parts[0].Substring(0, 1).ToUpperInvariant() : "S";
+}
+<a asp-route="Homepage" class="brand ch-brand" title="@name" aria-label="@name">
+    @if (Model.LogoUploaded && Model.LogoUrl.HasValue() && !Model.LogoUrl.Contains("company-logo", StringComparison.OrdinalIgnoreCase))
+    {
+        <img src="@Model.LogoUrl" alt="@name" class="ch-brand-img"
+             attr-width="(Model.LogoWidth > 0, Model.LogoWidth.ToStringInvariant())"
+             attr-height="(Model.LogoHeight > 0, Model.LogoHeight.ToStringInvariant())" />
+    }
+    else
+    {
+        <span class="ch-brand-mark" aria-hidden="true">@initial</span>
+        <span class="ch-brand-name">
+            @if (parts.Length > 1)
+            {
+                <span class="ch-brand-first">@parts[0]</span> <span class="ch-brand-rest">@string.Join(" ", parts.Skip(1))</span>
+            }
+            else
+            {
+                <span class="ch-brand-first">@name</span>
+            }
+        </span>
+    }
+</a>

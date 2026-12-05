@@ -1,0 +1,5 @@
+<Language Name="English" IsDefault="false" IsRightToLeft="false">
+	<LocaleResource Name="Plugins.FriendlyName.Chitrio.Easy" AppendRootKey="false"><Value>Chitrio Easy (simple shop app for owners)</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Description.Chitrio.Easy" AppendRootKey="false"><Value>A simple phone app for the shop owner at /easy: today's sales, orders with one next-step button, quick add product with the camera, and My shop.</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Permissions.DisplayName.ChitrioEasy" AppendRootKey="false"><Value>Easy mode (shop owner app)</Value></LocaleResource>
+</Language>

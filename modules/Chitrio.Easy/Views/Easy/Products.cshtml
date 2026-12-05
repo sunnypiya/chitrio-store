@@ -1,0 +1,56 @@
+@model ProductsModel
+@{
+    Layout = "_EasyLayout";
+    var here = "/easy/products?f=" + Model.Filter + (Model.Q.HasValue() ? "&q=" + Uri.EscapeDataString(Model.Q) : "") + (Model.Page > 1 ? "&page=" + Model.Page : "");
+    string Tab(string key, string label, int? n) =>
+        $"<a href=\"/easy/products?f={key}{(Model.Q.HasValue() ? "&q=" + Uri.EscapeDataString(Model.Q) : "")}\" class=\"{(Model.Filter == key ? "on" : "")}\">{System.Net.WebUtility.HtmlEncode(label)}{(n > 0 ? $"<i>{n}</i>" : "")}</a>";
+}
+<form class="ez-search" method="get" action="/easy/products">
+    <input type="search" name="q" value="@Model.Q" placeholder="@Model.T("search")" enterkeyhint="search" />
+    <input type="hidden" name="f" value="@Model.Filter" />
+    <a class="ez-btn acc" href="/easy/products/new" aria-label="@Model.T("add_product")">+</a>
+</form>
+<div class="ez-tabs">
+    @Html.Raw(Tab("all", Model.T("f_all"), null))
+    @Html.Raw(Tab("out", Model.T("f_out"), Model.Counts["out"]))
+    @Html.Raw(Tab("low", Model.T("f_low"), Model.Counts["low"]))
+    @Html.Raw(Tab("hidden", Model.T("f_hidden"), Model.Counts["hidden"]))
+</div>
+<div style="height:12px"></div>
+@if (Model.Products.Count == 0)
+{
+    <div class="ez-card ez-empty">@Model.T("no_products")</div>
+}
+else
+{
+    <div class="ez-prods">
+        @foreach (var p in Model.Products)
+        {
+            <div class="ez-card ez-prod @(p.Published ? "" : "off")">
+                <a class="ez-prod-main" href="/easy/products/@p.Id">
+                    @if (p.Thumb.HasValue()) { <img class="ez-thumb" src="@p.Thumb" alt="" loading="lazy" width="56" height="56" /> } else { <span class="ez-thumb"></span> }
+                    <span class="ez-prod-n">
+                        <b>@p.Name</b>
+                        <span>@EasyOrderFlow.Money(p.Price)</span>@if (p.ComparePrice > p.Price) {<s>@EasyOrderFlow.Money(p.ComparePrice)</s>}
+                        <span class="ez-order-meta">
+                            @if (!p.Published) { <span class="ez-pill mute">@Model.T("hidden")</span> }
+                            @if (p.Out) { <span class="ez-pill warn">@Model.T("out_of_stock")</span> }
+                            else if (p.Low) { <span class="ez-pill warn">@Model.T("pieces_left", p.Qty)</span> }
+                            else if (p.Qty.HasValue) { <span class="ez-pill ok">@Model.T("pieces_left", p.Qty)</span> }
+                        </span>
+                    </span>
+                </a>
+                <form method="post" action="/easy/products/@p.Id/stock">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="inStock" value="@(p.Out ? "true" : "false")" />
+                    <input type="hidden" name="back" value="@here" />
+                    <button type="submit" class="ez-btn sm @(p.Out ? "pri" : "ghost")" data-busy>@Model.T(p.Out ? "mark_in" : "mark_out")</button>
+                </form>
+            </div>
+        }
+    </div>
+    @if (Model.More)
+    {
+        <a class="ez-btn soft block" style="margin-top:12px" href="/easy/products?f=@Model.Filter&page=@(Model.Page + 1)@(Model.Q.HasValue() ? "&q=" + Uri.EscapeDataString(Model.Q) : "")">@Model.T("see_all") &#8594;</a>
+    }
+}

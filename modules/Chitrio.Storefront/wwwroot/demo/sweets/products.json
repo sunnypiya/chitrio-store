@@ -1,0 +1,137 @@
+[
+ {
+  "slug": "kaju-katli",
+  "name": "Kaju Katli",
+  "cat": "Mithai",
+  "price": 550,
+  "old": 620,
+  "weight": "500 g",
+  "desc": "Thin diamond slices of slow-cooked cashew paste finished with edible silver vark. Made fresh in small batches with pure ghee and no artificial colour."
+ },
+ {
+  "slug": "motichoor-laddoo",
+  "name": "Motichoor Laddoo",
+  "cat": "Mithai",
+  "price": 320,
+  "old": null,
+  "weight": "500 g",
+  "desc": "Tiny saffron boondi fried in desi ghee, bound with sugar syrup, cardamom and melon seeds. A festival favourite."
+ },
+ {
+  "slug": "besan-laddoo",
+  "name": "Besan Laddoo",
+  "cat": "Mithai",
+  "price": 300,
+  "old": null,
+  "weight": "500 g",
+  "desc": "Gram flour roasted slowly in ghee until nutty and golden, then rolled with powdered sugar and cardamom."
+ },
+ {
+  "slug": "gulab-jamun",
+  "name": "Gulab Jamun",
+  "cat": "Mithai",
+  "price": 380,
+  "old": 420,
+  "weight": "1 kg",
+  "desc": "Soft khoya dumplings soaked in rose and cardamom syrup. Serve warm for the best taste."
+ },
+ {
+  "slug": "rasgulla",
+  "name": "Rasgulla",
+  "cat": "Mithai",
+  "price": 340,
+  "old": null,
+  "weight": "1 kg",
+  "desc": "Light and spongy chhena balls in a clear sugar syrup. Chill before serving."
+ },
+ {
+  "slug": "soan-papdi",
+  "name": "Soan Papdi",
+  "cat": "Mithai",
+  "price": 180,
+  "old": null,
+  "weight": "500 g",
+  "desc": "Flaky layers of gram flour and sugar with a hint of cardamom and pistachio."
+ },
+ {
+  "slug": "milk-cake",
+  "name": "Milk Cake",
+  "cat": "Mithai",
+  "price": 420,
+  "old": null,
+  "weight": "500 g",
+  "desc": "Grainy, caramelised milk cake made by reducing full cream milk for hours."
+ },
+ {
+  "slug": "pista-barfi",
+  "name": "Pista Barfi",
+  "cat": "Mithai",
+  "price": 650,
+  "old": 720,
+  "weight": "500 g",
+  "desc": "Rich barfi of khoya and real pistachio, topped with chopped nuts."
+ },
+ {
+  "slug": "jalebi",
+  "name": "Jalebi",
+  "cat": "Mithai",
+  "price": 220,
+  "old": null,
+  "weight": "500 g",
+  "desc": "Crisp saffron spirals dipped in warm sugar syrup. Best enjoyed the same day."
+ },
+ {
+  "slug": "kesar-peda",
+  "name": "Kesar Peda",
+  "cat": "Mithai",
+  "price": 450,
+  "old": null,
+  "weight": "500 g",
+  "desc": "Soft milk peda flavoured with real saffron and cardamom."
+ },
+ {
+  "slug": "aloo-bhujia",
+  "name": "Aloo Bhujia",
+  "cat": "Namkeen",
+  "price": 120,
+  "old": null,
+  "weight": "400 g",
+  "desc": "Crunchy potato and gram flour sev with a tangy masala. Perfect with evening chai."
+ },
+ {
+  "slug": "khatta-meetha",
+  "name": "Khatta Meetha Mix",
+  "cat": "Namkeen",
+  "price": 130,
+  "old": null,
+  "weight": "400 g",
+  "desc": "A sweet and tangy mix of sev, boondi, peanuts and raisins."
+ },
+ {
+  "slug": "masala-mathri",
+  "name": "Masala Mathri",
+  "cat": "Namkeen",
+  "price": 140,
+  "old": null,
+  "weight": "400 g",
+  "desc": "Flaky wheat crackers with ajwain and black pepper. Stays fresh for weeks."
+ },
+ {
+  "slug": "namak-pare",
+  "name": "Namak Pare",
+  "cat": "Namkeen",
+  "price": 110,
+  "old": null,
+  "weight": "400 g",
+  "desc": "Crunchy diamond-cut bites seasoned with salt and carom seeds."
+ },
+ {
+  "slug": "festive-gift-box",
+  "name": "Festive Gift Box",
+  "cat": "Gift Boxes",
+  "price": 999,
+  "old": 1199,
+  "weight": "1 kg",
+  "desc": "A premium box of assorted mithai: kaju katli, pista barfi, kesar peda and motichoor laddoo. Gift wrapped."
+ }
+]
