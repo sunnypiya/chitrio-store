@@ -1,6 +1,10 @@
 @model ConfigurationModel
+@inject Smartstore.Engine.Modularity.IProviderManager ProviderManager
 @{
-    Layout = "_ConfigureProvider";
+    // Razorpay is a real payment provider: the provider layout needs its metadata in ViewBag.Provider (else HTTP 500).
+    // Fall back to the module layout if the provider cannot be resolved.
+    if (ViewBag.Provider == null) { ViewBag.Provider = ProviderManager.GetProvider("Payments.Razorpay")?.Metadata; }
+    Layout = ViewBag.Provider != null ? "_ConfigureProvider" : "_ConfigureModule";
 }
 
 @if (!Model.ForThisCountry)

@@ -1,6 +1,6 @@
 @model ConfigurationModel
 @{
-    Layout = "_ConfigureProvider";
+    Layout = "_ConfigureModule"; // module-wide settings page: _ConfigureProvider needs ViewBag.Provider and threw HTTP 500
     string Ok(bool b) => b ? "badge bg-success" : "badge bg-warning text-dark";
 }
 

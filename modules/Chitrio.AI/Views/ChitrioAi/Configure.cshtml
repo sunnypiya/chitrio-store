@@ -1,6 +1,6 @@
 @model ConfigurationModel
 @{
-    Layout = "_ConfigureProvider";
+    Layout = "_ConfigureModule"; // plain module (IConfigurable): _ConfigureProvider needs ViewBag.Provider and throws HTTP 500
 }
 
 <widget target-zone="admin_button_toolbar_before">
