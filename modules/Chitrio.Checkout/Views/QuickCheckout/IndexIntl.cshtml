@@ -1,0 +1,580 @@
+@model QuickCheckoutModel
+@using System.Text.Json
+@using Chitrio.Checkout.Services
+@*
+    One-page checkout for shops outside India. The form follows the shop's country pack (fields, order, labels, required,
+    postal pattern, phone dial code). English only. Card (Stripe) and PayPal are the shop's own accounts.
+    The India checkout is Index.cshtml and is not touched by this view.
+*@
+@{
+    Layout = "_Layout";
+    Assets.AppendTitleParts("Checkout");
+    Assets.BodyAttributes.AppendCssClass("ch-qc-page ch-qc-intl no-offcanvas-cart checkout-page");
+    Assets.AddMetaRobots();
+    var f = Model.Form;
+    var pack = Model.Pack;
+    var x = Model.Intl;
+    string Inv(string field) => Model.Err(field) != null ? " is-invalid" : "";
+    string Req(string field) => pack.IsRequired(field) ? "*" : null;
+    var showState = pack.Has("state") && Model.States.Count > 0;
+    var fields = pack.Fields.Where(k => k != "state" || showState).ToList();
+    var gatewaySelected = IntlPayments.IsGateway(f.PaymentMethod);
+
+    var cfg = JsonSerializer.Serialize(new
+    {
+        updateUrl = x.UpdateUrl,
+        prepareUrl = x.PrepareUrl,
+        inline = x.Inline,
+        stripe = x.StripeOffered ? new { key = x.StripePublicKey, apiVersion = x.StripeApiVersion, capture = x.StripeCaptureMethod, storeUrl = x.StripeStoreMethodUrl, confirmUrl = x.StripeConfirmUrl, completeUrl = x.StripeCompleteUrl } : null,
+        paypal = x.PayPalOffered ? new { createUrl = x.PayPalCreateOrderUrl, initUrl = x.PayPalInitUrl, shape = x.PayPalButtonShape, color = x.PayPalButtonColor } : null,
+        currency = (x.CurrencyCode ?? "").ToLowerInvariant(),
+        amount = x.AmountMinor,
+        autoSubmit = x.AutoSubmit,
+        country = pack.Country,
+        postal = pack.HasPostal ? new { regex = pack.PostalRegex, required = pack.IsRequired("postal"), upper = pack.Country == "CA" } : null,
+        phone = pack.Has("phone") ? new { regex = pack.NationalRegex, required = pack.PhoneRequired, dial = pack.Dial } : null,
+        stateRequired = showState && pack.IsRequired("state"),
+        stripeName = IntlPayments.Stripe,
+        paypalName = IntlPayments.PayPal
+    });
+}
+
+<div class="page ch-qc">
+    <div class="ch-qc-head">
+        <a href="@Model.CartUrl" class="ch-qc-back" aria-label="Back to cart">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+        </a>
+        <h1>Checkout</h1>
+        <span class="ch-qc-secure"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Secure</span>
+    </div>
+
+    <div class="alert alert-danger ch-qc-alert" role="alert" id="qc-errors" hidden="@(Model.Errors.Count == 0 && Model.FieldErrors.Count == 0)">
+        @if (Model.Errors.Count > 0)
+        {
+            foreach (var e in Model.Errors) { <div>@Html.Raw(e)</div> }
+        }
+        else if (Model.FieldErrors.Count > 0)
+        {
+            <div>Please check the highlighted fields.</div>
+        }
+    </div>
+
+    <form method="post" action="@Url.RouteUrl(Chitrio.Checkout.Controllers.QuickCheckoutController.RouteName)" id="qc-form" novalidate autocomplete="on">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="GatewayDone" id="qc-gateway-done" value="false" />
+        <div class="ch-qc-grid">
+            <div class="ch-qc-main">
+
+                <section class="ch-qc-card" aria-labelledby="qc-h-address">
+                    <h2 id="qc-h-address"><span class="ch-qc-step">1</span>Delivery details</h2>
+                    @if (Model.IsGuest)
+                    {
+                        <p class="ch-qc-note">No account needed. <a href="@Model.LoginUrl" rel="nofollow">Have an account? Log in</a></p>
+                    }
+
+                    @for (var i = 0; i < fields.Count; i++)
+                    {
+                        var key = fields[i];
+                        var pair = i + 1 < fields.Count && ((key == "state" && fields[i + 1] == "postal") || (key == "postal" && fields[i + 1] == "state"));
+                        var keys = pair ? new[] { key, fields[i + 1] } : new[] { key };
+                        if (pair) { i++; }
+
+                        @:<div class="@(pair ? "form-row" : "")">
+                        foreach (var k in keys)
+                        {
+                            var wrap = pair ? "form-group col-6" : "form-group";
+                            switch (k)
+                            {
+                                case "name":
+                                    <div class="@wrap">
+                                        <label for="FullName">@pack.Label("name") <span class="req">*</span></label>
+                                        <input type="text" class="form-control@(Inv("FullName"))" id="FullName" name="FullName" value="@f.FullName" autocomplete="name" maxlength="100" required />
+                                        <small class="form-text text-danger" data-err="FullName">@Model.Err("FullName")</small>
+                                    </div>
+                                    break;
+                                case "email":
+                                    <div class="@wrap">
+                                        <label for="Email">@pack.Label("email") <span class="req">*</span></label>
+                                        <input type="email" class="form-control@(Inv("Email"))" id="Email" name="Email" value="@f.Email" autocomplete="email" maxlength="200" inputmode="email" required aria-describedby="Email-hint" />
+                                        <small class="form-text text-danger" data-err="Email">@Model.Err("Email")</small>
+                                        <small id="Email-hint" class="form-text">We send your order confirmation to this address.</small>
+                                    </div>
+                                    break;
+                                case "phone":
+                                    <div class="@wrap">
+                                        <label for="Phone">
+                                            @pack.Label("phone")
+                                            @if (pack.PhoneRequired) { <span class="req">*</span> } else { <span class="text-muted small">(optional)</span> }
+                                        </label>
+                                        <div class="input-group ch-qc-phone">
+                                            @if (pack.Dial.HasValue())
+                                            {
+                                                <span class="input-group-text">@pack.Dial</span>
+                                            }
+                                            <input type="tel" class="form-control@(Inv("Phone"))" id="Phone" name="Phone" value="@f.Phone" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="@pack.PhonePlaceholder" required="@pack.PhoneRequired" />
+                                        </div>
+                                        <small class="form-text text-danger" data-err="Phone">@Model.Err("Phone")</small>
+                                        <small class="form-text">@(pack.Feature("whatsapp_optin") ? "We send order updates on this number." : "Only used if there is a question about your delivery.")</small>
+                                    </div>
+                                    break;
+                                case "line1":
+                                    <div class="@wrap">
+                                        <label for="Address1">@pack.Label("line1") <span class="req">*</span></label>
+                                        <input type="text" class="form-control@(Inv("Address1"))" id="Address1" name="Address1" value="@f.Address1" autocomplete="address-line1" maxlength="200" required />
+                                        <small class="form-text text-danger" data-err="Address1">@Model.Err("Address1")</small>
+                                    </div>
+                                    break;
+                                case "line2":
+                                    <div class="@wrap">
+                                        <label for="Address2">@pack.Label("line2")</label>
+                                        <input type="text" class="form-control" id="Address2" name="Address2" value="@f.Address2" autocomplete="address-line2" maxlength="200" />
+                                    </div>
+                                    break;
+                                case "city":
+                                    <div class="@wrap">
+                                        <label for="City">@pack.Label("city") <span class="req">*</span></label>
+                                        <input type="text" class="form-control@(Inv("City"))" id="City" name="City" value="@f.City" autocomplete="address-level2" maxlength="100" required />
+                                        <small class="form-text text-danger" data-err="City">@Model.Err("City")</small>
+                                    </div>
+                                    break;
+                                case "state":
+                                    <div class="@wrap">
+                                        <label for="StateProvinceId">@pack.Label("state") <span class="req">@Req("state")</span></label>
+                                        <select class="form-control custom-select@(Inv("StateProvinceId"))" id="StateProvinceId" name="StateProvinceId" autocomplete="address-level1" required="@pack.IsRequired("state")">
+                                            <option value="">Choose</option>
+                                            @foreach (var s in Model.States)
+                                            {
+                                                <option value="@s.Id" data-code="@s.Code" selected="@(f.StateProvinceId == s.Id)">@s.Name</option>
+                                            }
+                                        </select>
+                                        <small class="form-text text-danger" data-err="StateProvinceId">@Model.Err("StateProvinceId")</small>
+                                    </div>
+                                    break;
+                                case "postal":
+                                    <div class="@wrap">
+                                        <label for="Pincode">@pack.Label("postal") <span class="req">@Req("postal")</span></label>
+                                        <input type="text" class="form-control@(Inv("Pincode"))" id="Pincode" name="Pincode" value="@f.Pincode" inputmode="@(pack.PostalKeyboard == "numeric" ? "numeric" : "text")" autocomplete="postal-code" maxlength="12" placeholder="@pack.PostalPlaceholder" autocapitalize="characters" required="@pack.IsRequired("postal")" />
+                                        <small class="form-text text-danger" data-err="Pincode">@Model.Err("Pincode")</small>
+                                    </div>
+                                    break;
+                            }
+                        }
+                        @:</div>
+                    }
+                </section>
+
+                <div id="qc-dynamic">
+                    <partial name="_DynamicIntl" model="Model" />
+                </div>
+
+                @if (x.StripeOffered && x.Inline)
+                {
+                    <section class="ch-qc-card" id="qc-card" aria-labelledby="qc-h-card" hidden>
+                        <h2 id="qc-h-card">Card details</h2>
+                        <div id="qc-card-box"><!-- The card form of the payment provider is mounted here. Card numbers never touch this shop's server. --></div>
+                        <div id="qc-card-err" role="alert"></div>
+                        <p class="ch-qc-pay-note" id="qc-card-fallback" hidden>You enter your card details on the next step.</p>
+                    </section>
+                }
+
+                @if (Model.ShowCommentBox)
+                {
+                    <section class="ch-qc-card">
+                        <label for="qc-comment" class="ch-qc-label-plain">Note for the shop <span class="text-muted small">(optional)</span></label>
+                        <textarea id="qc-comment" name="customercommenthidden" class="form-control" rows="2" maxlength="500" placeholder="e.g. leave at the front door">@Model.Comment</textarea>
+                    </section>
+                }
+            </div>
+
+            <aside class="ch-qc-side">
+                <section class="ch-qc-card ch-qc-summary" aria-labelledby="qc-h-summary">
+                    <h2 id="qc-h-summary"><span class="ch-qc-step">4</span>Your order <small class="text-muted">(@Model.ItemCount)</small></h2>
+                    <ul class="ch-qc-items">
+                        @foreach (var item in Model.Cart.Items.Where(c => c.Active))
+                        {
+                            <li>
+                                <span class="ch-qc-thumb">
+                                    @if (item.Image.HasImage())
+                                    {
+                                        <img sm-model="item.Image" alt="" loading="lazy" />
+                                    }
+                                </span>
+                                <span class="ch-qc-iname">
+                                    @item.ProductName
+                                    @if (item.AttributeInfo.HasValue())
+                                    {
+                                        <small class="d-block text-muted">@Html.Raw(item.AttributeInfo)</small>
+                                    }
+                                    <small class="d-block text-muted">Qty: @item.EnteredQuantity</small>
+                                </span>
+                                <span class="ch-qc-iprice">@item.Price.SubTotal</span>
+                            </li>
+                        }
+                    </ul>
+                    <div id="qc-totals" class="ch-qc-totals">
+                        @await Component.InvokeAsync("OrderTotals")
+                    </div>
+                    @if (x.TaxNote.HasValue())
+                    {
+                        <p class="ch-qc-incl">@x.TaxNote</p>
+                    }
+                </section>
+
+                <ul class="ch-qc-trust">
+                    <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>Safe and secure payment</li>
+                    <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>Order confirmation by email</li>
+                </ul>
+
+                <p class="ch-qc-terms">
+                    By placing the order you agree to the shop's
+                    @if (Model.TermsUrl != null) { <a href="@Model.TermsUrl" target="_blank">terms</a> }
+                    @if (Model.TermsUrl != null && Model.RefundUrl != null) { <span>and</span> }
+                    @if (Model.RefundUrl != null) { <a href="@Model.RefundUrl" target="_blank">delivery and return policy</a> }
+                    @if (Model.TermsUrl == null && Model.RefundUrl == null) { <span>terms</span> }.
+                </p>
+
+                @if (Model.WhatsAppUrl != null)
+                {
+                    <a class="ch-qc-wa" href="@Model.WhatsAppUrl" target="_blank" rel="noopener">
+                        <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm5.8 15.7c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7 0a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.6.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.7 3.7 0 0 0-1.1 2.7 6.5 6.5 0 0 0 1.3 3.4 14.8 14.8 0 0 0 5.7 5c2.1.9 2.9 1 4 .8a3.4 3.4 0 0 0 2.2-1.6 2.8 2.8 0 0 0 .2-1.6c-.1-.2-.3-.3-.6-.5z"/></svg>
+                        Prefer WhatsApp? Send this order on WhatsApp
+                    </a>
+                }
+            </aside>
+        </div>
+
+        <div class="ch-qc-bar">
+            <div class="ch-qc-bar-total">
+                <small>To pay</small>
+                <b id="qc-total">@Model.TotalFormatted</b>
+            </div>
+            <div id="qc-paypal" class="ch-qc-paypal" hidden></div>
+            <button type="submit" class="btn btn-primary btn-lg ch-qc-place" id="qc-place" disabled="@x.ShopNotReady">
+                <span class="lbl" id="qc-place-lbl" data-place="Place order" data-continue="Continue to payment">@(gatewaySelected && !x.Inline ? "Continue to payment" : "Place order")</span>
+                <span class="busy">Please wait...</span>
+            </button>
+        </div>
+    </form>
+</div>
+
+<partial name="_QcStylesIntl" />
+
+<script sm-target-zone="scripts" data-origin="chitrio-quick-checkout-intl">
+    (function () {
+        var form = document.getElementById('qc-form');
+        if (!form) return;
+        var C = @Html.Raw(cfg);
+        var $ = window.jQuery;
+        var place = document.getElementById('qc-place'), lbl = document.getElementById('qc-place-lbl');
+        var errBox = document.getElementById('qc-errors'), done = document.getElementById('qc-gateway-done');
+        var cardSec = document.getElementById('qc-card'), cardErr = document.getElementById('qc-card-err'), ppBox = document.getElementById('qc-paypal');
+        var timer = null, seq = 0, busy = false;
+        var stripe = null, elements = null, stripeState = C.stripe && C.inline ? 'loading' : 'off';   // loading | ready | failed | off
+        var paypalState = C.paypal && C.inline ? 'loading' : 'off';
+
+        function el(id) { return document.getElementById(id); }
+        function val(id) { var e = el(id); return e ? (e.value || '').trim() : ''; }
+        function payBox() { return el('qc-pay'); }
+        function selectedPay() { var r = form.querySelector('input[name="PaymentMethod"]:checked') || form.querySelector('input[type="hidden"][name="PaymentMethod"]'); return r ? r.value : ''; }
+        function authorised() { var p = payBox(); return !!p && p.getAttribute('data-authorised') === '1'; }
+        function notReady() { var p = payBox(); return !p || p.getAttribute('data-notready') === '1'; }
+
+        function showErrors(list) {
+            if (!list || !list.length) { errBox.hidden = true; errBox.innerHTML = ''; return; }
+            errBox.innerHTML = '';
+            list.forEach(function (m) { var d = document.createElement('div'); d.textContent = String(m).replace(/<[^>]+>/g, ' '); errBox.appendChild(d); });
+            errBox.hidden = false;
+            errBox.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+
+        function fieldError(name, msg) {
+            var input = el(name), slot = form.querySelector('[data-err="' + name + '"]');
+            if (input) input.classList.toggle('is-invalid', !!msg);
+            if (slot) slot.textContent = msg || '';
+        }
+
+        function setBusy(on) {
+            busy = on;
+            place.classList.toggle('busy', on);
+        }
+
+        function fail(msg) {
+            setBusy(false);
+            showErrors([].concat(msg || 'The payment could not be completed. Please try again.'));
+        }
+
+        // ---- form checks (the server checks again) -------------------------------------------------
+        function nationalPhone(raw) {
+            var t = (raw || '').trim(), d = t.replace(/\D/g, ''), dial = (C.phone && C.phone.dial || '').replace(/\D/g, '');
+            if (!d) return '';
+            var rx = C.phone && C.phone.regex ? new RegExp(C.phone.regex) : null;
+            function ok(x) { return x.length >= 4 && x.length <= 14 && (!rx || rx.test(x)); }
+            if (dial) {
+                if (t.charAt(0) === '+' || t.indexOf('00') === 0) {
+                    if (t.indexOf('00') === 0) d = d.slice(2);
+                    if (d.indexOf(dial) !== 0) return null;
+                    d = d.slice(dial.length);
+                } else if (d.indexOf(dial) === 0 && d.length > dial.length && !ok(d) && ok(d.slice(dial.length))) {
+                    d = d.slice(dial.length);
+                }
+            }
+            return ok(d) ? d : null;
+        }
+
+        function validate() {
+            var bad = null;
+            function check(name, ok, msg) {
+                if (!el(name)) return;
+                fieldError(name, ok ? '' : msg);
+                if (!ok && !bad) bad = el(name);
+            }
+            check('FullName', val('FullName').length >= 2, 'Enter your name.');
+            check('Email', /^[^@@\s]+@@[^@@\s]+\.[^@@\s.]{2,}$/.test(val('Email')), 'Enter a valid email address.');
+            if (C.phone && el('Phone')) {
+                var p = val('Phone');
+                check('Phone', p ? nationalPhone(p) !== null : !C.phone.required, C.phone.required ? 'Enter a valid phone number.' : 'This phone number does not look right. You can leave it empty.');
+            }
+            check('Address1', val('Address1').length >= 3, 'Enter your address.');
+            check('City', val('City').length >= 1, 'Enter your city.');
+            if (el('StateProvinceId')) check('StateProvinceId', !C.stateRequired || /\d/.test(val('StateProvinceId')), 'Please choose one.');
+            if (C.postal && el('Pincode')) {
+                var z = val('Pincode').replace(/\s+/g, ' ');
+                var zok = z ? (z.length <= 12 && (!C.postal.regex || new RegExp(C.postal.regex, 'i').test(z))) : !C.postal.required;
+                check('Pincode', zok, 'This does not look right. Please check it.');
+            }
+            if (bad) { bad.focus(); bad.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+            return !bad;
+        }
+
+        // ---- delivery / payment / totals refresh ---------------------------------------------------
+        function update() {
+            clearTimeout(timer);
+            timer = setTimeout(function () {
+                var my = ++seq, fd = new FormData(form);
+                document.body.classList.add('ch-qc-loading');
+                fetch(C.updateUrl, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        if (my !== seq) return;
+                        if (d.redirect) { location.href = d.redirect; return; }
+                        el('qc-dynamic').innerHTML = d.html;
+                        if (d.total) el('qc-total').textContent = d.total;
+                        var tpl = el('qc-totals-src');
+                        if (tpl) { el('qc-totals').innerHTML = tpl.innerHTML; tpl.remove(); }
+                        if (typeof d.amount === 'number') setAmount(d.amount);
+                        syncPay();
+                    })
+                    .catch(function () { })
+                    .finally(function () { if (my === seq) document.body.classList.remove('ch-qc-loading'); });
+            }, 150);
+        }
+
+        function setAmount(a) {
+            C.amount = a;
+            if (elements && a > 0) { try { elements.update({ amount: a }); } catch (e) { } }
+        }
+
+        /** Shows the right pay control for the chosen method: card form, PayPal button or the plain button. */
+        function syncPay() {
+            var pay = selectedPay(), auth = authorised(), nr = notReady();
+            var card = !auth && !nr && pay === C.stripeName && stripeState !== 'off';
+            var pp = !auth && !nr && pay === C.paypalName && paypalState === 'ready';
+            if (cardSec) {
+                cardSec.hidden = !card;
+                el('qc-card-box').hidden = stripeState === 'failed';
+                el('qc-card-fallback').hidden = stripeState !== 'failed';
+            }
+            ppBox.hidden = !pp;
+            place.hidden = pp;
+            place.disabled = nr;
+            var gateway = pay === C.stripeName || pay === C.paypalName;
+            var inlineReady = C.inline && ((pay === C.stripeName && stripeState === 'ready') || (pay === C.paypalName && paypalState === 'ready'));
+            var handoff = gateway && !auth && !inlineReady;
+            lbl.textContent = handoff ? lbl.getAttribute('data-continue') : lbl.getAttribute('data-place');
+        }
+
+        function whenGlobal(name, ms, cb) {
+            var t0 = Date.now();
+            (function poll() {
+                if (typeof window[name] !== 'undefined') return cb(true);
+                if (Date.now() - t0 > ms) return cb(false);
+                setTimeout(poll, 150);
+            })();
+        }
+
+        function post(url, data) {
+            return new Promise(function (resolve, reject) {
+                $.ajax({ type: 'POST', url: url, data: data, dataType: 'json', cache: false })
+                    .done(resolve)
+                    .fail(function (xhr) { reject(new Error('Request failed (' + (xhr && xhr.status) + '). Please try again.')); });
+            });
+        }
+
+        /** Server check + save of address, delivery and payment choice. Resolves true when the order can be paid. */
+        function prepare() {
+            return fetch(C.prepareUrl, { method: 'POST', body: new FormData(form), credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (d.redirect) { location.href = d.redirect; return false; }
+                    if (d.ok) { if (typeof d.amount === 'number') setAmount(d.amount); return true; }
+                    var fe = d.fieldErrors || {}, first = null;
+                    Object.keys(fe).forEach(function (k) { fieldError(k, fe[k]); if (!first && k !== 'PaymentMethod') first = el(k); });
+                    var msgs = (d.errors || []).slice();
+                    if (fe.PaymentMethod) msgs.push(fe.PaymentMethod);
+                    if (!msgs.length) msgs.push('Please check the highlighted fields.');
+                    setBusy(false);
+                    showErrors(msgs);
+                    if (first) first.focus();
+                    return false;
+                });
+        }
+
+        function finish() {
+            done.value = 'true';
+            form.submit();
+        }
+
+        // ---- card (Stripe Payment Element) ---------------------------------------------------------
+        function initStripe() {
+            whenGlobal('Stripe', 10000, function (ok) {
+                if (!ok || !$) { stripeState = 'failed'; syncPay(); return; }
+                try {
+                    stripe = window.Stripe(C.stripe.key, C.stripe.apiVersion ? { apiVersion: C.stripe.apiVersion } : undefined);
+                    elements = stripe.elements({
+                        mode: 'payment', amount: Math.max(C.amount, 1), currency: C.currency, captureMethod: C.stripe.capture || 'automatic',
+                        paymentMethodCreation: 'manual', appearance: { theme: 'stripe' }
+                    });
+                    var pe = elements.create('payment', { layout: 'tabs', fields: { billingDetails: { name: 'never', email: 'never' } } });
+                    pe.mount('#qc-card-box');
+                    pe.on('change', function () { cardErr.textContent = ''; });
+                    pe.on('loaderror', function () { stripeState = 'failed'; syncPay(); });
+                    stripeState = 'ready';
+                } catch (e) {
+                    stripeState = 'failed';
+                }
+                syncPay();
+            });
+        }
+
+        async function payByCard() {
+            setBusy(true);
+            showErrors(null);
+            try {
+                var sub = await elements.submit();
+                if (sub.error) { setBusy(false); cardErr.textContent = sub.error.message || 'Please check your card details.'; cardSec.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+                if (!(await prepare())) return;
+
+                var billing = { name: val('FullName'), email: val('Email') };
+                var created = await stripe.createPaymentMethod({ elements: elements, params: { billing_details: billing } });
+                if (created.error) return fail(created.error.message);
+
+                var stored = await post(C.stripe.storeUrl, { paymentMethodId: created.paymentMethod.id });
+                if (!stored.success) return fail();
+
+                var conf = await post(C.stripe.confirmUrl, { formData: '[]' });
+                if (!conf.success) return fail(conf.messages);
+                if (conf.requiresAction) {
+                    // 3-D Secure and similar bank checks open on top of this page.
+                    var next = await stripe.handleNextAction({ clientSecret: conf.clientSecret });
+                    if (next.error) return fail(next.error.message);
+                    var comp = await post(C.stripe.completeUrl, { formData: '[]' });
+                    if (!comp.success) return fail(comp.messages);
+                } else if (conf.redirectUrl) {
+                    // Bank or wallet page; the buyer comes back to this page and the order is placed.
+                    window.location = conf.redirectUrl;
+                    return;
+                }
+                finish();
+            } catch (e) {
+                fail(e && e.message);
+            }
+        }
+
+        // ---- PayPal --------------------------------------------------------------------------------
+        function initPayPal() {
+            whenGlobal('paypal', 12000, function (ok) {
+                if (!ok || !$ || !window.paypal.Buttons || (window.paypal.isFundingEligible && !window.paypal.isFundingEligible('paypal'))) { paypalState = 'failed'; syncPay(); return; }
+                try {
+                    window.paypal.Buttons({
+                        fundingSource: 'paypal',
+                        style: { layout: 'horizontal', label: 'pay', height: 48, tagline: false, shape: C.paypal.shape || 'rect', color: C.paypal.color || 'gold' },
+                        onClick: function (data, actions) {
+                            showErrors(null);
+                            return validate() ? actions.resolve() : actions.reject();
+                        },
+                        createOrder: function () {
+                            return prepare().then(function (ok) {
+                                if (!ok) throw new Error('qc-stop');
+                                return post(C.paypal.createUrl, { paymentSource: 'paypal-button-container', routeIdent: 'Checkout.PaymentMethod' });
+                            }).then(function (r) {
+                                if (!r.success || !r.data || !r.data.id) { showErrors([r.message || 'PayPal could not be started. Please try again or choose another way to pay.']); throw new Error('qc-stop'); }
+                                return r.data.id;
+                            });
+                        },
+                        onApprove: function (data) {
+                            setBusy(true);
+                            place.hidden = false; ppBox.hidden = true;
+                            return post(C.paypal.initUrl, { orderId: data.orderID, routeIdent: 'Checkout.PaymentMethod' }).then(function (r) {
+                                if (r.success) finish(); else { fail(r.message); syncPay(); }
+                            }).catch(function (e) { fail(e.message); syncPay(); });
+                        },
+                        onCancel: function () { },
+                        onError: function (err) {
+                            if (err && String(err.message || err).indexOf('qc-stop') >= 0) return;
+                            showErrors(['PayPal could not be started. Please try again or choose another way to pay.']);
+                        }
+                    }).render('#qc-paypal').then(function () { paypalState = 'ready'; syncPay(); }, function () { paypalState = 'failed'; syncPay(); });
+                } catch (e) {
+                    paypalState = 'failed'; syncPay();
+                }
+            });
+        }
+
+        // ---- events --------------------------------------------------------------------------------
+        // A field the buyer is correcting stops showing its error straight away.
+        ['FullName', 'Email', 'Phone', 'Address1', 'City', 'StateProvinceId', 'Pincode'].forEach(function (n) {
+            var i = el(n); if (!i) return;
+            var clear = function () { if (i.classList.contains('is-invalid')) fieldError(n, ''); };
+            i.addEventListener('input', clear); i.addEventListener('change', clear);
+        });
+        var stateSel = el('StateProvinceId'), zip = el('Pincode');
+        if (stateSel) stateSel.addEventListener('change', update);
+        if (zip) {
+            zip.addEventListener('input', function () { if (C.postal && C.postal.upper) { var s = zip.selectionStart; zip.value = zip.value.toUpperCase(); try { zip.setSelectionRange(s, s); } catch (e) { } } });
+            zip.addEventListener('change', update);
+        }
+        form.addEventListener('change', function (e) {
+            var t = e.target;
+            if (t.name === 'ShippingOption' || t.name === 'PaymentMethod') {
+                form.querySelectorAll('input[type="radio"][name="' + t.name + '"]').forEach(function (r) { r.closest('.ch-qc-opt').classList.toggle('active', r.checked); });
+                syncPay();
+                update();
+            }
+        });
+
+        form.addEventListener('submit', function (e) {
+            if (busy) { e.preventDefault(); return; }
+            if (notReady()) { e.preventDefault(); return; }
+            if (!validate()) { e.preventDefault(); return; }
+            var pay = selectedPay();
+            if (authorised()) { done.value = 'true'; setBusy(true); return; }
+            if (C.inline && pay === C.stripeName && stripeState === 'ready') { e.preventDefault(); payByCard(); return; }
+            // Offline methods place the order here; a gateway that could not load in this browser continues on its own secure step.
+            done.value = 'false';
+            setBusy(true);
+            setTimeout(function () { setBusy(false); }, 15000);
+        });
+
+        if (stripeState === 'loading') initStripe();
+        if (paypalState === 'loading') initPayPal();
+        syncPay();
+
+        if (C.autoSubmit && authorised()) {
+            done.value = 'true';
+            setBusy(true);
+            form.submit();
+        } else if (!errBox.hidden) {
+            errBox.scrollIntoView({ block: 'start' });
+        }
+    })();
+</script>

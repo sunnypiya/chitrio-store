@@ -3,6 +3,15 @@
     Layout = "_ConfigureProvider";
 }
 
+@if (!Model.ForThisCountry)
+{
+    <div class="alert alert-info">
+        <b>Not available for your country.</b> This gateway pays out in Indian rupees only, so buyers of this shop never see it.
+        Use the card and PayPal payment options of your shop instead.
+    </div>
+    return;
+}
+
 @await Component.InvokeAsync("StoreScope")
 
 <widget target-zone="admin_button_toolbar_before">

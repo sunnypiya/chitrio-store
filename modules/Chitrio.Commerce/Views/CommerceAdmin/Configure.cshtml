@@ -4,6 +4,16 @@
     string Ok(bool b) => b ? "badge bg-success" : "badge bg-warning text-dark";
 }
 
+@if (!Model.Gate.AnyIndiaCommerce)
+{
+    <div class="alert alert-info">
+        <b>Nothing to set up here for your country.</b>
+        This page holds the India tools (UPI QR, Cash on Delivery rules, GST bill, delivery by pincode, courier booking).
+        Your shop uses the payment, tax and shipping settings of its own country. Orders get the normal order PDF.
+    </div>
+    return;
+}
+
 <widget target-zone="admin_button_toolbar_before">
     <button id="SaveConfigButton" type="submit" form="ch-commerce-form" name="save" class="btn btn-primary" value="save">
         <icon name="check" />
@@ -15,34 +25,53 @@
     <div class="card-body">
         <h5 class="mb-3">What works today</h5>
         <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+            @if (Model.Gate.CodShield)
+            {
             <li>
                 <span class="@Ok(Model.CodActive)">@(Model.CodActive ? "ON" : "OFF")</span> Cash on Delivery with your rules (limit, fee, confirm)
                 @if (!Model.CodActive) { <form asp-action="SwitchOn" method="post" class="d-inline"><input type="hidden" name="what" value="cod" /><button class="btn btn-sm btn-primary ms-2">Switch on</button></form> }
             </li>
+            }
+            @if (Model.Gate.Upi)
+            {
             <li>
                 <span class="@Ok(Model.UpiReady && Model.UpiActive)">@(Model.UpiReady ? (Model.UpiActive ? "ON" : "OFF") : "ADD UPI ID")</span> UPI QR (scan and pay to your UPI ID, you mark paid)
                 @if (Model.UpiReady && !Model.UpiActive) { <form asp-action="SwitchOn" method="post" class="d-inline"><input type="hidden" name="what" value="upi" /><button class="btn btn-sm btn-primary ms-2">Switch on</button></form> }
             </li>
+            }
+            @if (Model.Gate.Razorpay)
+            {
             <li>
                 <span class="@Ok(Model.RazorpayReady)">@(Model.RazorpayReady ? "READY" : "ADD YOUR KEYS")</span> Razorpay (UPI app, cards, netbanking, auto-confirmed)
                 <a class="ms-2" href="@Url.Action("Configure", "RazorpayAdmin", new { area = "Admin" })">Razorpay settings</a>
                 @if (!Model.RazorpayReady) { <div class="small text-muted">Hidden from buyers until the shop's own Key ID and Key Secret are saved. UPI QR and COD work without it.</div> }
             </li>
+            }
+            @if (Model.Gate.Pincode)
+            {
             <li>
                 <span class="@Ok(Model.ShippingActive)">@(Model.ShippingActive ? "ON" : "OFF")</span> Delivery charge and time by pincode (own delivery list, courier, all India)
                 @if (!Model.ShippingActive) { <form asp-action="SwitchOn" method="post" class="d-inline"><input type="hidden" name="what" value="shipping" /><button class="btn btn-sm btn-primary ms-2">Switch on</button></form> }
             </li>
+            }
+            @if (Model.Gate.Shiprocket)
+            {
             <li>
                 <span class="@Ok(Model.ShiprocketReady)">@(Model.ShiprocketReady ? "READY" : "ADD YOUR KEYS")</span> Courier booking with your Shiprocket account
                 @if (Model.ShiprocketReady) { <button type="button" class="btn btn-sm btn-light ms-2" id="ch-test-courier">Test connection</button> <span id="ch-test-out" class="small ms-2"></span> }
             </li>
+            }
+            @if (Model.Gate.Gst)
+            {
             <li><span class="badge bg-info text-dark">BILL</span> Invoices are issued as: <b>@Model.DocTypeText</b></li>
+            }
         </ul>
     </div>
 </div>
 
 <form asp-action="Configure" method="post" id="ch-commerce-form">
     <div asp-validation-summary="All"></div>
+    <div hidden="@(!Model.Gate.Upi)">
     <h5 class="mt-4 mb-2">UPI QR payment</h5>
     <p class="text-muted">Buyers see a QR for the exact amount and an "open UPI app" button on phones. Money goes straight to your UPI ID. Check your UPI app, then press Mark as paid on the order.</p>
     <div class="adminContent">
@@ -59,6 +88,8 @@
             <div class="adminData"><setting-editor asp-for="UpiFee"></setting-editor></div>
         </div>
     </div>
+    </div>
+    <div hidden="@(!Model.Gate.CodShield)">
     <h5 class="mt-4 mb-2">Cash on Delivery rules</h5>
     <p class="text-muted">COD is hidden for orders above the limit and for pincodes where you do not offer COD. With confirmation on, every COD order waits until the buyer taps the confirm link (WhatsApp) or you confirm after a call.</p>
     <div class="adminContent">
@@ -89,6 +120,8 @@
         Medium risk: the buyer confirms on WhatsApp first. High risk: online payment with a small saving, a small advance, a confirmation, or no COD for that order (your pick).
         When ON it replaces the "confirm every COD order" switch above. <a href="/easy/cod" target="_blank">Open COD shield settings</a>
     </div>
+    </div>
+    <div hidden="@(!Model.Gate.Pincode)">
     <h5 class="mt-4 mb-2">Delivery by pincode</h5>
     <p class="text-muted">Pincodes you deliver yourself: one rule per line. Ranges, single pincodes and prefixes work: <code>302001-302039, 302040</code> or <code>3021*</code>. Extra settings per line: <code>302001-302099 | fee=40 | days=1 | cod=no | name=Jaipur city</code>. Other pincodes use your courier (if connected) or the all-India rate.</p>
     @if (Model.PincodeErrors.Count > 0) { <div class="alert alert-warning">Skipped entries: @string.Join(", ", Model.PincodeErrors)</div> }
@@ -154,6 +187,8 @@
             <div class="adminData"><setting-editor asp-for="AllowPickup"></setting-editor></div>
         </div>
     </div>
+    </div>
+    <div hidden="@(!Model.Gate.Shiprocket)">
     <h5 class="mt-4 mb-2">Courier: Shiprocket (your own account)</h5>
     <div class="alert alert-info">In Shiprocket: Settings &gt; API &gt; Configure, create an <b>API user</b> (a separate email, not your login) and paste it here. Add your warehouse under Settings &gt; Pickup addresses and type its exact name below. For live tracking add a webhook in Shiprocket with URL <code>@Model.WebhookUrl</code> and the token shown below.</div>
     <div class="adminContent">
@@ -182,6 +217,8 @@
             <div class="adminData"><input asp-for="ShiprocketWebhookToken" class="form-control" readonly /></div>
         </div>
     </div>
+    </div>
+    <div hidden="@(!Model.Gate.Gst)">
     <h5 class="mt-4 mb-2">GST bill</h5>
     <p class="text-muted">Registered shops get a Tax Invoice (CGST + SGST inside your state, IGST outside). Composition or unregistered shops get a Bill of Supply. HSN per product: Products &gt; Edit &gt; Inventory &gt; "Customs tariff number". Or per category below, one per line: <code>Mithai = 1704</code>.</p>
     <div class="adminContent">
@@ -241,6 +278,7 @@
             <div class="adminTitle"><smart-label asp-for="BuyerCanDownloadInvoice" /></div>
             <div class="adminData"><setting-editor asp-for="BuyerCanDownloadInvoice"></setting-editor></div>
         </div>
+    </div>
     </div>
 </form>
 

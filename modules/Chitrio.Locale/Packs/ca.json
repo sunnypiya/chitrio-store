@@ -1,0 +1,27 @@
+{
+  "key": "ca", "country": "CA", "version": 1, "name": "Canada",
+  "locale": { "default": "en-CA", "offered": ["en-CA"], "rtl": false },
+  "time": { "default_tz": "America/Toronto", "week_start": "sun", "date_format": "yyyy-MM-dd" },
+  "currency": { "primary": "CAD", "name": "Canadian Dollar", "display_locale": "en-CA", "format": "$#,##0.00", "prices_include_tax": false },
+  "tax": { "engine": "gst_hst_ca", "id_label": "GST/HST number", "id_required": false, "shipping_taxable": true, "category": "GST/HST",
+           "label_incl": "incl. tax", "label_excl": "plus GST/HST",
+           "rates": [
+             { "state": "AB", "rate": 5 }, { "state": "BC", "rate": 5 }, { "state": "MB", "rate": 5 }, { "state": "NB", "rate": 15 },
+             { "state": "NL", "rate": 15 }, { "state": "NT", "rate": 5 }, { "state": "NS", "rate": 14 }, { "state": "NU", "rate": 5 },
+             { "state": "ON", "rate": 13 }, { "state": "PE", "rate": 15 }, { "state": "QC", "rate": 5 }, { "state": "SK", "rate": 5 },
+             { "state": "YT", "rate": 5 } ],
+           "demo_rates": [],
+           "owner_note": "These are the federal GST and HST rates by province. Provincial sales tax (PST in British Columbia, Manitoba and Saskatchewan, QST in Quebec) is not included. If you are registered for one of those, add it to that province's rate yourself. You are responsible for the rates you charge. Ask your accountant if you are not sure." },
+  "address": { "fields": ["name", "email", "phone", "line1", "line2", "city", "state", "postal"],
+               "required": ["name", "email", "line1", "city", "state", "postal"],
+               "labels": { "postal": "Postal code", "state": "Province", "line1": "Street address", "line2": "Apt, suite (optional)", "city": "City" },
+               "postal": { "regex": "^[ABCEGHJ-NPRSTVXYabceghj-nprstvxy]\\d[ABCEGHJ-NPRSTV-Zabceghj-nprstv-z][ -]?\\d[ABCEGHJ-NPRSTV-Zabceghj-nprstv-z]\\d$", "lookup": "none", "keyboard": "text", "placeholder": "M5V 2T6" },
+               "state_source": "smartstore_stateprovince" },
+  "phone": { "dial": "+1", "national_regex": "^[2-9]\\d{9}$", "required": false, "placeholder": "(416) 555-0123" },
+  "payments": { "gateways": ["stripe", "paypal"], "cod": { "allowed": false }, "instant_qr": null },
+  "shipping": { "engines": ["flat_zone"], "couriers": [], "standard_rate": 8.00, "free_above": 0, "standard_name": "Standard shipping", "pickup_name": "Local pickup" },
+  "legal": { "pages": ["terms", "privacy", "refund", "shipping"], "templates": "ca" },
+  "notify": { "channels": ["email"] },
+  "units": { "weight": "kg", "length": "cm" },
+  "features": { "cod_shield": false, "upi": false, "gst": false, "pincode": false, "shiprocket": false, "razorpay": false, "whatsapp_order": false, "whatsapp_optin": false, "hindi": false }
+}

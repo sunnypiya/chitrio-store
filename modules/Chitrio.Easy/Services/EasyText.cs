@@ -22,6 +22,47 @@ public static class EasyText
 
     public static string T(string lang, string key, params object[] args) => string.Format(T(lang, key), args);
 
+    /// <summary>
+    /// Country-aware text. India: exactly <see cref="T(string,string)"/>. Outside India: English when the pack has no Hindi,
+    /// and neutral words instead of India words (no rupee, MRP, GST, UPI; no WhatsApp where the pack has it off).
+    /// </summary>
+    public static string T(string lang, string key, PackGate gate, string currencyLabel)
+    {
+        if (gate == null || gate.IsIndia) return T(lang, key);
+        if (!gate.Hindi) lang = English;
+        if (Norm(lang) == English)
+        {
+            if (!gate.WhatsAppOptIn && !gate.WhatsAppOrder && AbroadNoWhatsApp.TryGetValue(key, out var w)) return w;
+            if (Abroad.TryGetValue(key, out var a)) return a.Replace("{cur}", currencyLabel ?? "");
+        }
+        return T(lang, key);
+    }
+
+    static readonly Dictionary<string, string> Abroad = new()
+    {
+        ["hello"] = "Hello",
+        ["share_text"] = "Order from {0} online: {1}",
+        ["wa_hello"] = "Hello {0}, this is {1} about your order #{2}.",
+        ["price"] = "Selling price ({cur})",
+        ["price_short"] = "Price ({cur})",
+        ["bulk_add_rs"] = "+ / - {cur}",
+        ["mrp"] = "Compare-at price (optional, shown cut)",
+        ["mrp_label"] = "Compare-at price",
+        ["imp_err_mrp_bad"] = "Compare-at price is not a number.",
+        ["gst_slab"] = "Tax class",
+        ["gst_incl"] = "Your prices include tax (shop setting).",
+        ["gst_excl"] = "Tax is added on top of your price at checkout (shop setting).",
+        ["imp_err_gst_bad"] = "Tax must be a number like 5 or 8.25.",
+    };
+
+    static readonly Dictionary<string, string> AbroadNoWhatsApp = new()
+    {
+        ["share_shop"] = "Share your shop",
+        ["whatsapp"] = "Share",
+        ["imp_sub"] = "Price list from Excel or Google Sheets",
+        ["imp_paste_hint"] = "Copy rows from Google Sheets, or type one product per line: name, weight or size, price, stock.",
+    };
+
     static readonly Dictionary<string, string> En = new()
     {
         ["app"] = "My shop app",

@@ -14,6 +14,7 @@ internal class Startup : StarterBase
 {
     public override void ConfigureServices(IServiceCollection services, IApplicationContext appContext)
     {
+        services.AddScoped<Services.ChPack>();
         services.Configure<MvcOptions>(o =>
         {
             o.Filters.AddEndpointFilter<PwaIncludeFilter, PublicController>().WhenNonAjax();

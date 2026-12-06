@@ -36,6 +36,8 @@ public class CodShieldViewComponent : ViewComponent
 
     public async Task<IViewComponentResult> InvokeAsync(int orderId = 0, string lang = "hi", string mode = "badge")
     {
+        // Country gate: no COD shield pieces in the owner app where the country pack has it off.
+        if (HttpContext.RequestServices.GetService(typeof(ChPack)) is ChPack pack && !(await pack.GetAsync()).CodShield) return Html("");
         bool hi = lang != "en";
         string L(string en, string h) => hi ? h : en;
 

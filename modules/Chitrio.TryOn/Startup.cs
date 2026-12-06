@@ -23,6 +23,7 @@ internal class Startup : StarterBase
             .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false });
         services.AddScoped<LookClient>();
         services.AddScoped<LookProducts>();
+        services.AddScoped<Services.ChPack>();
         services.Configure<MvcOptions>(o =>
         {
             o.Filters.AddEndpointFilter<ProductLookAdminFilter, ProductController>().WhenNonAjaxGet();

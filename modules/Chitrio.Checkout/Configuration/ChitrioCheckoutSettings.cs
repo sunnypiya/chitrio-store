@@ -26,6 +26,12 @@ public class ChitrioCheckoutSettings : ISettings
     /// <summary>Serve resized JPEG/PNG pictures as WebP when the browser accepts it.</summary>
     public bool WebPThumbnails { get; set; } = true;
 
+    /// <summary>
+    /// Shops outside India: take card (Stripe) and PayPal payments on the one-page checkout itself.
+    /// Off = our page collects address, delivery and the payment choice, then the gateway's own payment and confirm steps finish the order.
+    /// </summary>
+    public bool InlineGatewayPayments { get; set; } = true;
+
     /// <summary>Hide the vendor news card on the admin dashboard and stop it calling home.</summary>
     public bool HideAdminNewsFeed { get; set; } = true;
 }

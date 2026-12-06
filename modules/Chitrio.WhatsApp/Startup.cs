@@ -18,6 +18,7 @@ internal class Startup : StarterBase
             .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false });
         services.AddScoped<ChitrioWaClient>();
         services.AddScoped<WaEventService>();
+        services.AddScoped<ChPack>();
 
         // The "WhatsApp par order updates" box on the checkout pages.
         services.Configure<MvcOptions>(o => o.Filters.Add<CheckoutOptInFilter>());

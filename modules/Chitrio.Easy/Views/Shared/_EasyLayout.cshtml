@@ -30,7 +30,7 @@
                 <div class="ez-top-shop">@P.ShopName</div>
                 <div class="ez-top-title">@P.Title</div>
             </div>
-            <a class="ez-lang" href="/easy/lang/@other?r=@Uri.EscapeDataString(here)">@(P.Lang == "en" ? "हिंदी" : "English")</a>
+            @if (P.Gate.Hindi) { <a class="ez-lang" href="/easy/lang/@other?r=@Uri.EscapeDataString(here)">@(P.Lang == "en" ? "हिंदी" : "English")</a> }
         </div>
     </header>
     <div class="ez-wrap">
@@ -74,6 +74,6 @@
         </div>
     </nav>
     }
-    <script src="/Modules/Chitrio.Easy/easy.js?v=5" defer></script>
+    <script src="/Modules/Chitrio.Easy/easy.js?v=6" defer></script>
 </body>
 </html>

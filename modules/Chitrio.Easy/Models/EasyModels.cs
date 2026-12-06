@@ -14,8 +14,19 @@ public class EasyPage
     public bool StoreClosed { get; set; }
     public bool CanFullAdmin { get; set; }
     public int Waiting { get; set; }
-    public string T(string key) => EasyText.T(Lang, key);
-    public string T(string key, params object[] args) => EasyText.T(Lang, key, args);
+    // ---- country gate (international build). India shops: defaults, nothing changes.
+    public PackGate Gate { get; set; } = PackGate.India;
+    /// <summary>Formats an amount in the shop's own currency (null = India rupee format).</summary>
+    public Func<decimal, string> MoneyFn { get; set; }
+    /// <summary>Short currency word for field labels: "Rs" in India, the currency code abroad.</summary>
+    public string CurrencyLabel { get; set; } = "Rs";
+    public int UtcOffsetMinutes { get; set; } = 330;
+    /// <summary>Owner pages of the shop's country (tax, shipping, email); empty in India or when the pages are not installed.</summary>
+    public List<(string Url, string Text)> CountryLinks { get; set; } = new();
+    public string Money(decimal v) => MoneyFn != null ? MoneyFn(v) : EasyOrderFlow.Money(v);
+    public string Money(decimal? v) => v.HasValue ? Money(v.Value) : "";
+    public string T(string key) => EasyText.T(Lang, key, Gate, CurrencyLabel);
+    public string T(string key, params object[] args) => string.Format(EasyText.T(Lang, key, Gate, CurrencyLabel), args);
 }
 
 public class OrderCard

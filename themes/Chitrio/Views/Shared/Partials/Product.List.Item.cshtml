@@ -28,6 +28,8 @@
     // Chitrio card: square image, % OFF chip, name, bold price + struck MRP, quick Add button.
     var p = Model.Price;
     var hiLang = WorkContext.WorkingLanguage.UniqueSeoCode == "hi";
+    await Html.RenderPartialAsync("_ChGate");
+    bool gIndia = ((IDictionary<string, string>)Context.Items["ChGate"])["india"] == "1";
     var compare = p?.RegularPrice ?? p?.RetailPrice;
     var pct = p != null && p.Saving.HasSaving ? p.Saving.SavingPercent : 0;
     var canBuy = p != null && !p.DisableBuyButton && !p.CallForPrice && list.BuyEnabled;
@@ -54,7 +56,7 @@
                     <data asp-for="@p.FinalPrice" class="ch-price">@Html.Raw(p.FinalPrice)</data>
                     @if (compare != null)
                     {
-                        <s class="ch-mrp"><span class="ch-mrp-label">MRP</span> @compare.Price</s>
+                        <s class="ch-mrp"><span class="ch-mrp-label">@(gIndia ? "MRP" : "Was")</span> @compare.Price</s>
                     }
                 </div>
             }

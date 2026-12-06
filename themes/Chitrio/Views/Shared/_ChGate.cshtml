@@ -1,0 +1,65 @@
+@using System.Text.Json
+@inject Smartstore.Core.Configuration.ISettingService ChGateSettings
+@*
+    Country gate for the theme (international build). Reads ChitrioLocaleSettings.CountryCode / PackJson once per request and
+    puts a small dictionary in Context.Items["ChGate"]. India (setting missing or IN): everything as before.
+    Use in a view:  @await Html.PartialAsync("_ChGate")   then   var g = (IDictionary<string, string>)Context.Items["ChGate"];
+    Keys: country, india, cod, upi, gst, pincode, whatsapp, hindi, paypal, taxIncl, taxId, dial ("1" = yes, "" = no).
+*@
+@{
+    if (Context.Items["ChGate"] == null)
+    {
+        var g = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["country"] = "IN", ["india"] = "1", ["cod"] = "1", ["upi"] = "1", ["gst"] = "1", ["pincode"] = "1", ["whatsapp"] = "1",
+            ["hindi"] = "1", ["paypal"] = "", ["cards"] = "1", ["taxIncl"] = "1", ["taxId"] = "GSTIN", ["dial"] = "91"
+        };
+        try
+        {
+            var cc = (await ChGateSettings.GetSettingByKeyAsync<string>("ChitrioLocaleSettings.CountryCode", null, 0) ?? "").Trim().ToUpperInvariant();
+            if (cc.Length == 2 && cc != "IN")
+            {
+                g["country"] = cc; g["india"] = ""; g["upi"] = ""; g["gst"] = ""; g["pincode"] = ""; g["hindi"] = "";
+                g["cod"] = cc == "AE" ? "1" : ""; g["whatsapp"] = cc == "AE" ? "1" : ""; g["taxIncl"] = cc == "AE" ? "1" : "";
+                g["taxId"] = cc == "AE" ? "TRN" : ""; g["dial"] = cc == "AE" ? "971" : (cc == "US" || cc == "CA") ? "1" : "";
+            }
+            var json = await ChGateSettings.GetSettingByKeyAsync<string>("ChitrioLocaleSettings.PackJson", null, 0);
+            if (!string.IsNullOrWhiteSpace(json))
+            {
+                using var doc = JsonDocument.Parse(json);
+                var r = doc.RootElement;
+                bool? B(JsonElement o, string n) => o.ValueKind == JsonValueKind.Object && o.TryGetProperty(n, out var v) && (v.ValueKind == JsonValueKind.True || v.ValueKind == JsonValueKind.False) ? v.GetBoolean() : (bool?)null;
+                JsonElement O(JsonElement o, string n) => o.ValueKind == JsonValueKind.Object && o.TryGetProperty(n, out var v) ? v : default;
+                var f = O(r, "features");
+                void F(string key, string feature) { var b = B(f, feature); if (b.HasValue) { g[key] = b.Value ? "1" : ""; } }
+                F("upi", "upi"); F("gst", "gst"); F("pincode", "pincode"); F("whatsapp", "whatsapp_order"); F("hindi", "hindi");
+                var pay = O(r, "payments");
+                var cod = B(O(pay, "cod"), "allowed"); if (cod.HasValue) { g["cod"] = cod.Value ? "1" : ""; }
+                var gw = O(pay, "gateways");
+                if (gw.ValueKind == JsonValueKind.Array) { foreach (var x in gw.EnumerateArray()) { if (x.ValueKind == JsonValueKind.String && x.GetString() == "paypal") { g["paypal"] = "1"; } } }
+                var incl = B(O(r, "currency"), "prices_include_tax"); if (incl.HasValue) { g["taxIncl"] = incl.Value ? "1" : ""; }
+                var tax = O(r, "tax");
+                if (tax.ValueKind == JsonValueKind.Object && tax.TryGetProperty("id_label", out var il) && il.ValueKind == JsonValueKind.String) { g["taxId"] = il.GetString() ?? ""; }
+                var ph = O(r, "phone");
+                if (ph.ValueKind == JsonValueKind.Object && ph.TryGetProperty("dial", out var dl) && dl.ValueKind == JsonValueKind.String) { g["dial"] = new string((dl.GetString() ?? "").Where(char.IsDigit).ToArray()); }
+            }
+        }
+        catch (Exception)
+        {
+            // broken pack: keep the safe values above
+        }
+        if (g["india"] != "1")
+        {
+            // Abroad: card and PayPal badges only when such a payment method is really switched on in this shop.
+            var act = "";
+            try { act = (await ChGateSettings.GetSettingByKeyAsync<string>("PaymentSettings.ActivePaymentMethodSystemNames", null, 0) ?? "").ToLowerInvariant(); } catch (Exception) { }
+            // A gateway counts only when the shop has saved its own keys (same rule as the checkout): no logos before that.
+            async Task<bool> Has(string k) { try { return !string.IsNullOrWhiteSpace(await ChGateSettings.GetSettingByKeyAsync<string>(k, null, 0)); } catch (Exception) { return false; } }
+            var stripeOk = act.Contains("stripe") && await Has("StripeSettings.PublicApiKey") && await Has("StripeSettings.SecrectApiKey");
+            var pp = act.Contains("paypal") && await Has("PayPalSettings.ClientId") && await Has("PayPalSettings.Secret");
+            g["cards"] = stripeOk || pp ? "1" : "";
+            g["paypal"] = pp ? "1" : "";
+        }
+        Context.Items["ChGate"] = g;
+    }
+}

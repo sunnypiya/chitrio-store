@@ -4,7 +4,7 @@
     Layout = "_EasyLayout";
     var pv = Model.Preview;
     string Err(string e) { var p = e.Split('|'); return p.Length > 1 ? Model.T(p[0], p[1]) : Model.T(p[0]); }
-    string M(decimal? d) => d.HasValue ? EasyOrderFlow.Money(d.Value) : "";
+    string M(decimal? d) => Model.Money(d);
 }
 <link rel="stylesheet" href="/Modules/Chitrio.Easy/catalog.css?v=1" />
 

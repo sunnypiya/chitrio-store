@@ -19,8 +19,11 @@ public class AdminShellFilter : IActionFilter
     private readonly IWidgetProvider _widgets;
     private readonly IWorkContext _workContext;
 
-    public AdminShellFilter(ChitrioAdminSettings settings, IWidgetProvider widgets, IWorkContext workContext)
+    private readonly Services.ChPack _pack;
+
+    public AdminShellFilter(ChitrioAdminSettings settings, IWidgetProvider widgets, IWorkContext workContext, Services.ChPack pack)
     {
+        _pack = pack;
         _settings = settings;
         _widgets = widgets;
         _workContext = workContext;
@@ -52,8 +55,11 @@ public class AdminShellFilter : IActionFilter
             var action = rv["action"] as string ?? "";
             var hindi = string.Equals(_workContext.WorkingLanguage?.UniqueSeoCode, "hi", StringComparison.OrdinalIgnoreCase);
 
+            var gate = _pack.Get();
             var cfg = new
             {
+                // false outside India: no one-tap Hindi switch on the home screen
+                hindiOk = gate.Hindi,
                 lang = hindi ? "hi" : "en",
                 page = (controller + "." + action).ToLowerInvariant(),
                 t = hindi
@@ -70,7 +76,7 @@ public class AdminShellFilter : IActionFilter
                 _widgets.RegisterHtml("admin_content_before", new HtmlString(
                     "<div class=\"chx-about card mb-4\"><div class=\"card-body\">" +
                     $"<div class=\"chx-about-head\"><img src=\"{m}brand/icon-192.png\" alt=\"\" width=\"48\" height=\"48\" /><div><h2>Chitrio Store</h2>" +
-                    "<div class=\"text-muted\">" + (hindi ? "भारत की छोटी दुकानों के लिए ऑनलाइन दुकान" : "Online shop software for small Indian shops") + "</div></div></div>" +
+                    "<div class=\"text-muted\">" + (hindi ? "भारत की छोटी दुकानों के लिए ऑनलाइन दुकान" : gate.IsIndia ? "Online shop software for small Indian shops" : "Online shop software for small shops") + "</div></div></div>" +
                     "<p class=\"mt-3 mb-1\">" + (hindi ? "Smartstore पर आधारित, AGPL-3.0 लाइसेंस। पूरा सोर्स कोड सबके लिए खुला है:" : "Based on Smartstore, AGPL-3.0. The full source code is open for everyone:") + "</p>" +
                     $"<p class=\"mb-1\"><a href=\"{src}\" target=\"_blank\" rel=\"noopener\">{src}</a></p>" +
                     "<p class=\"mb-0 small text-muted\">" + (hindi ? "नीचे मूल सॉफ़्टवेयर और लाइब्रेरी के कॉपीराइट और लाइसेंस नोटिस हैं।" : "Copyright and licence notices of the original software and libraries are below.") + "</p>" +

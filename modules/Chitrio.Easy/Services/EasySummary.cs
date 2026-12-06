@@ -26,18 +26,22 @@ public class EasyDay
 /// </summary>
 public static class EasySummary
 {
-    public static string Text(string lang, EasyDay d)
+    public static string Text(string lang, EasyDay d) => Text(lang, d, null, true);
+
+    /// <summary>Country-aware: <paramref name="money"/> formats in the shop currency, <paramref name="whatsApp"/> false = no WhatsApp tip.</summary>
+    public static string Text(string lang, EasyDay d, Func<decimal, string> money, bool whatsApp)
     {
+        money ??= EasyOrderFlow.Money;
         bool hi = EasyText.Norm(lang) == EasyText.Hindi;
         var date = d.DateIst.ToString("d MMM", System.Globalization.CultureInfo.InvariantCulture);
         var lines = new List<string>();
         lines.Add(hi ? $"*{d.ShopName}*: आज का हिसाब ({date})" : $"*{d.ShopName}*: today's summary ({date})");
         lines.Add(hi
-            ? $"ऑर्डर: {d.Orders}   बिक्री: {EasyOrderFlow.Money(d.Sales)}"
-            : $"Orders: {d.Orders}   Sales: {EasyOrderFlow.Money(d.Sales)}");
+            ? $"ऑर्डर: {d.Orders}   बिक्री: {money(d.Sales)}"
+            : $"Orders: {d.Orders}   Sales: {money(d.Sales)}");
         if (d.Orders == 0)
         {
-            lines.Add(hi ? "आज कोई ऑर्डर नहीं आया. दुकान का लिंक WhatsApp स्टेटस पर लगाएँ." : "No orders today. Put your shop link on your WhatsApp status.");
+            lines.Add(hi ? "आज कोई ऑर्डर नहीं आया. दुकान का लिंक WhatsApp स्टेटस पर लगाएँ." : whatsApp ? "No orders today. Put your shop link on your WhatsApp status." : "No orders today. Share your shop link with your customers.");
         }
         if (d.Waiting > 0)
         {

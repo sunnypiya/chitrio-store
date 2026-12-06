@@ -15,7 +15,7 @@ else
             <div class="ez-card ez-prod off">
                 <span class="ez-prod-main" style="display:flex;gap:12px;align-items:center;flex:1;min-width:0">
                     @if (p.Thumb.HasValue()) { <img class="ez-thumb" src="@p.Thumb" alt="" loading="lazy" width="56" height="56" /> } else { <span class="ez-thumb"></span> }
-                    <span class="ez-prod-n"><b>@p.Name</b><span>@EasyOrderFlow.Money(p.Price)</span></span>
+                    <span class="ez-prod-n"><b>@p.Name</b><span>@Model.Money(p.Price)</span></span>
                 </span>
                 <form method="post" action="/easy/trash/@p.Id/restore">
                     @Html.AntiForgeryToken()

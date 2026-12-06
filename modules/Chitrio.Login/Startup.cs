@@ -25,6 +25,7 @@ internal class Startup : StarterBase
         services.AddScoped<CustomerLinker>();
         services.AddScoped<OwnerAccount>();
         services.AddScoped<LoginButtonsFilter>();
+        services.AddScoped<ChPack>();
 
         // Login, register and the one-page checkout (another module's controller, so matched by route values, GET only).
         services.Configure<MvcOptions>(o => o.Filters.AddService<LoginButtonsFilter>());

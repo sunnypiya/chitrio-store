@@ -1,0 +1,77 @@
+@model TaxModel
+@{
+    Layout = "_LocaleLayout";
+    var p = Model.Pack;
+}
+@if (Model.India)
+{
+    <div class="chl-card chl-pad"><p>This page is for shops outside India. GST for your shop is set on the GST page of your shop settings.</p></div>
+    return;
+}
+<div class="chl-note">
+    <b>You decide where you collect tax.</b>
+    <p>@p.Tax.OwnerNote</p>
+    <p>@(Model.Inclusive ? "The prices in your shop already include this tax. The buyer sees the tax part at checkout and on the receipt." : "Your prices are shown without tax. The tax is added at checkout, based on where the order is shipped.")</p>
+</div>
+
+<h2 class="chl-h">@(Model.OneRate ? "Your rate" : "Where you collect tax")</h2>
+@if (Model.Lines.Count == 0)
+{
+    <div class="chl-card chl-pad chl-empty">No tax is charged right now. Add a @Model.StateLabel.ToLowerInvariant() below when you are ready.</div>
+}
+else
+{
+    <div class="chl-card">
+        <table class="chl-table">
+            <thead><tr><th>@(Model.OneRate ? "Where" : Model.StateLabel)</th><th class="num">Rate</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var l in Model.Lines)
+            {
+                <tr>
+                    <td>@l.Place</td>
+                    <td class="num">@l.Rate.ToString("0.####", CultureInfo.InvariantCulture)%</td>
+                    <td class="act">
+                        <form method="post" action="/chitrio/locale/tax/remove" onsubmit="return confirm('Stop charging tax for @l.Place?')">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@l.Id" />
+                            <button type="submit" class="chl-btn ghost sm" aria-label="Remove @l.Place">Remove</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.Example.HasValue())
+    {
+        <p class="chl-hint">@Model.Example</p>
+    }
+}
+
+<h2 class="chl-h">@(Model.OneRate ? "Change the rate" : "Add or change a rate")</h2>
+<form class="chl-card chl-pad chl-form" method="post" action="/chitrio/locale/tax/add">
+    @Html.AntiForgeryToken()
+    @if (Model.OneRate)
+    {
+        <input type="hidden" name="stateId" value="0" />
+    }
+    else
+    {
+        <div class="chl-field">
+            <label for="stateId">@Model.StateLabel</label>
+            <select id="stateId" name="stateId" required>
+                <option value="">Choose</option>
+                @foreach (var s in Model.States)
+                {
+                    <option value="@s.Id">@s.Name</option>
+                }
+            </select>
+            <small>To change a rate that is already in the list, remove it first and add it again.</small>
+        </div>
+    }
+    <div class="chl-field">
+        <label for="rate">Tax rate in percent</label>
+        <input type="text" id="rate" name="rate" inputmode="decimal" placeholder="@(Model.OneRate ? "5" : "8.25")" maxlength="8" required />
+    </div>
+    <button type="submit" class="chl-btn">Save rate</button>
+</form>

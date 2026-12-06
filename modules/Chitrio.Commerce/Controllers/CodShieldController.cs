@@ -4,6 +4,7 @@ using Chitrio.Commerce.Services;
 using Chitrio.Commerce.Settings;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Smartstore.Core.Data;
 using Smartstore.Core.Identity;
 using Smartstore.Core.Security;
@@ -34,6 +35,9 @@ public class CodShieldController : PublicController
 
     bool IsHindi => Services.WorkContext.WorkingLanguage?.UniqueSeoCode == "hi";
 
+    /// <summary>Country gate: the COD shield exists only where the country pack has it (India).</summary>
+    async Task<bool> OffAsync() => !(await HttpContext.RequestServices.GetRequiredService<ChPack>().GetAsync()).CodShield;
+
     async Task<Order> FindByTokenAsync(string id, string t)
     {
         if (!Guid.TryParse(id, out var guid) || t.IsEmpty()) return null;
@@ -47,6 +51,7 @@ public class CodShieldController : PublicController
     [HttpGet, Route("cod/advance/{id}")]
     public async Task<IActionResult> Advance(string id, string t)
     {
+        if (await OffAsync()) return NotFound();
         var order = await FindByTokenAsync(id, t);
         if (order == null) return NotFound();
         var ga = order.GenericAttributes;
@@ -69,6 +74,7 @@ public class CodShieldController : PublicController
     [HttpPost, Route("cod/advance/sent"), ValidateAntiForgeryToken]
     public async Task<IActionResult> AdvanceSent(string orderGuid, string t, string utr)
     {
+        if (await OffAsync()) return NotFound();
         var order = await FindByTokenAsync(orderGuid, t);
         if (order == null) return NotFound();
         utr = (utr ?? "").Trim().Replace(" ", "");
@@ -100,6 +106,7 @@ public class CodShieldController : PublicController
     [HttpPost, Route("easy/cod/{id:int}/{act}"), ValidateAntiForgeryToken]
     public async Task<IActionResult> OwnerAct(int id, string act)
     {
+        if (await OffAsync()) return NotFound();
         if (!await IsOwnerAsync()) return Redirect("/login?returnUrl=" + Uri.EscapeDataString($"/easy/orders/{id}"));
         var o = await _db.Orders.FirstOrDefaultAsync(x => x.Id == id && !x.Deleted);
         if (o == null) return Redirect("/easy/orders");
@@ -111,6 +118,7 @@ public class CodShieldController : PublicController
     [HttpGet, Route("easy/cod")]
     public async Task<IActionResult> Settings()
     {
+        if (await OffAsync()) return NotFound();
         if (!await IsOwnerAsync()) return Redirect("/login?returnUrl=%2Feasy%2Fcod");
         var storeId = Services.StoreContext.CurrentStore.Id;
         var s = await Services.SettingFactory.LoadSettingsAsync<CommerceSettings>(storeId);
@@ -126,6 +134,7 @@ public class CodShieldController : PublicController
     [HttpPost, Route("easy/cod"), ValidateAntiForgeryToken]
     public async Task<IActionResult> SettingsSave(bool on, string medium, string high, int hours, string noReply, decimal percent, decimal max, decimal advance)
     {
+        if (await OffAsync()) return NotFound();
         if (!await IsOwnerAsync()) return Redirect("/login?returnUrl=%2Feasy%2Fcod");
         var storeId = Services.StoreContext.CurrentStore.Id;
         var s = await Services.SettingFactory.LoadSettingsAsync<CommerceSettings>(storeId);

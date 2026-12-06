@@ -1,0 +1,12 @@
+{
+  "$schema": "../module.schema.json",
+  "Author": "Chitrio",
+  "Group": "Admin",
+  "SystemName": "Chitrio.Locale",
+  "FriendlyName": "Chitrio country packs: currency, sales tax, shipping, payments and legal pages by country",
+  "Description": "Sets a shop up for its country from one data file (United States, Canada, United Arab Emirates, India): currency, tax display and the manual tax rate table, states, shipping, payment methods, units, time zone, order emails and legal page drafts. Gives the owner three simple pages: Sales tax, Shipping rates and Email alerts.",
+  "Version": "7.0.0",
+  "MinAppVersion": "7.0.0",
+  "Order": 3,
+  "ResourceRootKey": "Plugins.Chitrio.Locale"
+}

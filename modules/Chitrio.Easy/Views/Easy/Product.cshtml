@@ -61,7 +61,7 @@
             <input type="number" id="Price" name="Price" value="@(Model.Price?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" inputmode="decimal" step="0.01" min="0" required />
         </div>
         <div class="ez-field">
-            <label for="ComparePrice">MRP</label>
+            <label for="ComparePrice">@(Model.Gate.IsIndia ? "MRP" : Model.T("mrp_label"))</label>
             <input type="number" id="ComparePrice" name="ComparePrice" value="@(Model.ComparePrice?.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))" inputmode="decimal" step="0.01" min="0" />
         </div>
     </div>
@@ -146,7 +146,7 @@
                             @foreach (var t in Model.TaxCategories) { <option value="@t.Id" selected="@(t.Id == Model.TaxCategoryId)">@t.Name</option> }
                         </select>
                     </div>
-                    <div class="ez-field">
+                    <div class="ez-field" hidden="@(!Model.Gate.Gst)">
                         <label for="Hsn">HSN</label>
                         <input type="text" id="Hsn" name="Hsn" value="@Model.Hsn" maxlength="10" inputmode="numeric" />
                     </div>

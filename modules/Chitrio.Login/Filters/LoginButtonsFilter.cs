@@ -23,8 +23,11 @@ public class LoginButtonsFilter : IAsyncActionFilter
     private readonly IWorkContext _workContext;
     private readonly BrokerStatus _status;
 
-    public LoginButtonsFilter(ChitrioLoginSettings settings, IWidgetProvider widgets, IWorkContext workContext, BrokerStatus status)
+    private readonly ChPack _pack;
+
+    public LoginButtonsFilter(ChitrioLoginSettings settings, IWidgetProvider widgets, IWorkContext workContext, BrokerStatus status, ChPack pack)
     {
+        _pack = pack;
         _settings = settings; _widgets = widgets; _workContext = workContext; _status = status;
     }
 
@@ -55,6 +58,8 @@ public class LoginButtonsFilter : IAsyncActionFilter
         var (google, otp) = await _status.GetAsync(_settings, req.Host.Host.ToLowerInvariant());
         google &= _settings.GoogleEnabled;
         otp &= _settings.OtpEnabled;
+        // Country gate: mobile OTP is sent to Indian numbers only. Abroad the buyer logs in with email + password or Google.
+        if (otp && !(await _pack.GetAsync()).IsIndia) otp = false;
         if (!google && !otp) return;
 
         _widgets.RegisterWidget(zone, new PartialViewWidget("_ChitrioLoginButtons", new LoginButtonsModel

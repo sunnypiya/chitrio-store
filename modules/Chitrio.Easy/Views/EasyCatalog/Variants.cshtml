@@ -13,7 +13,7 @@
 
 <div class="cz-head">
     <b>@Model.ProductName</b>
-    <span class="ez-muted">@Model.T("var_base_price", EasyOrderFlow.Money(Model.BasePrice))</span>
+    <span class="ez-muted">@Model.T("var_base_price", Model.Money(Model.BasePrice))</span>
 </div>
 
 <form method="post" action="/easy/products/@Model.ProductId/options" class="cz-opts" id="cz-opts">

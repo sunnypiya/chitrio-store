@@ -27,10 +27,12 @@ public class PincodeShippingProvider : IShippingRateComputationMethod, IConfigur
     private readonly ISettingFactory _settingFactory;
     private readonly DeliveryService _delivery;
     private readonly Lazy<Smartstore.Core.Checkout.Orders.IOrderCalculationService> _calc;
+    private readonly ChPack _pack;
 
     public PincodeShippingProvider(IShippingService shippingService, ISettingFactory settingFactory, DeliveryService delivery,
-        Lazy<Smartstore.Core.Checkout.Orders.IOrderCalculationService> calc)
+        Lazy<Smartstore.Core.Checkout.Orders.IOrderCalculationService> calc, ChPack pack)
     {
+        _pack = pack;
         _shippingService = shippingService;
         _settingFactory = settingFactory;
         _delivery = delivery;
@@ -50,6 +52,8 @@ public class PincodeShippingProvider : IShippingRateComputationMethod, IConfigur
     public async Task<ShippingOptionResponse> GetShippingOptionsAsync(ShippingOptionRequest request)
     {
         var response = new ShippingOptionResponse();
+        // Country gate: delivery by Indian pincode offers nothing outside India (the country pack's own shipping engine does).
+        if (!(await _pack.GetAsync()).Pincode) return response;
         if (request.Items.IsNullOrEmpty())
         {
             response.Errors.Add(T("Admin.System.Warnings.NoShipmentItems"));

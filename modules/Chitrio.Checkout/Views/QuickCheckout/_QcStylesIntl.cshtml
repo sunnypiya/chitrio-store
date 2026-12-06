@@ -1,0 +1,73 @@
+@* Same look as the India checkout (styles copied from Index.cshtml, which stays untouched) plus the few extras the international form needs. *@
+<style>
+    .ch-qc-page .ch-wa, .ch-qc-page #chitrio-install, .ch-qc-page .ch-tabbar { display: none !important; }
+    .ch-qc { max-width: 1080px; margin: 0 auto; padding: 8px 0 110px; }
+    .ch-qc-head { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; }
+    .ch-qc-head h1 { font-size: 1.35rem; margin: 0; flex: 1; font-weight: 700; }
+    .ch-qc-back { display: inline-flex; width: 36px; height: 36px; border-radius: 50%; align-items: center; justify-content: center; background: var(--tint-bg, #f6f1ec); }
+    .ch-qc-back svg, .ch-qc-secure svg, .ch-qc-trust svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .ch-qc-secure { display: inline-flex; align-items: center; gap: 4px; font-size: .8rem; color: #1e7b3a; font-weight: 600; }
+    .ch-qc-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    @@media (min-width: 992px) { .ch-qc-grid { grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; } .ch-qc-side { position: sticky; top: 90px; align-self: start; } }
+    .ch-qc-card { background: #fff; border: 1px solid rgba(0,0,0,.08); border-radius: 14px; padding: 14px 14px 12px; margin-bottom: 12px; }
+    .ch-qc-card h2 { font-size: 1.02rem; font-weight: 700; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+    .ch-qc-step { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: var(--primary, #e3660b); color: #fff; font-size: .75rem; align-items: center; justify-content: center; flex: none; }
+    .ch-qc .form-group { margin-bottom: 10px; }
+    .ch-qc label { font-size: .85rem; font-weight: 600; margin-bottom: 3px; }
+    .ch-qc .req { color: #c0392b; }
+    .ch-qc .form-control { font-size: 16px; min-height: 44px; border-radius: 10px; }
+    .ch-qc-phone .input-group-text { font-weight: 600; border-radius: 10px 0 0 10px; background: var(--tint-bg, #f6f1ec); }
+    .ch-qc-phone .form-control { border-radius: 0 10px 10px 0; }
+    .ch-qc .form-text { font-size: .78rem; color: #6c757d; }
+    .ch-qc .is-invalid ~ .form-text, .ch-qc .input-group:has(.is-invalid) + .form-text { color: #c0392b; }
+    .ch-qc-note { font-size: .85rem; margin: -4px 0 10px; color: #6c757d; }
+    .ch-qc-pinhint { display: flex; align-items: flex-end; padding-bottom: 4px; font-size: .82rem; line-height: 1.25; }
+    .ch-qc-pinhint .ok { color: #1e7b3a; font-weight: 600; }
+    .ch-qc-opt { display: flex; gap: 10px; align-items: flex-start; border: 1.5px solid rgba(0,0,0,.12); border-radius: 12px; padding: 11px 12px; margin-bottom: 8px; cursor: pointer; font-weight: 400; transition: border-color .15s, background .15s; }
+    .ch-qc-opt.active { border-color: var(--primary, #e3660b); background: var(--tint-bg, #fff7ef); }
+    .ch-qc-opt input { margin-top: 3px; accent-color: var(--primary, #e3660b); width: 18px; height: 18px; flex: none; }
+    .ch-qc-opt .nm { font-weight: 700; font-size: .95rem; display: block; }
+    .ch-qc-opt .ds { font-size: .8rem; color: #6c757d; display: block; margin-top: 2px; }
+    .ch-qc-opt .ds p { margin: 0; }
+    .ch-qc-opt .fee { margin-left: auto; font-weight: 700; white-space: nowrap; font-size: .9rem; }
+    .ch-qc-opt .fee.free { color: #1e7b3a; }
+    .ch-qc-opt img.brand { width: 34px; height: 34px; object-fit: contain; border-radius: 8px; flex: none; }
+    .ch-qc-items { list-style: none; padding: 0; margin: 0 0 8px; }
+    .ch-qc-items li { display: flex; gap: 10px; align-items: center; padding: 7px 0; border-bottom: 1px dashed rgba(0,0,0,.08); font-size: .9rem; }
+    .ch-qc-thumb { width: 48px; height: 48px; border-radius: 8px; overflow: hidden; flex: none; background: #f4f4f4; }
+    .ch-qc-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .ch-qc-iname { flex: 1; min-width: 0; font-weight: 600; }
+    .ch-qc-iprice { font-weight: 700; white-space: nowrap; }
+    .ch-qc-totals .cart-summary { margin: 0; }
+    .ch-qc-totals table, .ch-qc-totals .cart-summary-table { width: 100%; font-size: .9rem; }
+    .ch-qc-incl { font-size: .75rem; color: #6c757d; margin: 6px 0 0; }
+    .ch-qc-trust { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; font-size: .82rem; color: #3d4a3f; }
+    .ch-qc-trust li { display: flex; align-items: center; gap: 8px; }
+    .ch-qc-trust svg { color: #1e7b3a; }
+    .ch-qc-terms { font-size: .75rem; color: #6c757d; }
+    .ch-qc-wa { display: flex; align-items: center; gap: 8px; justify-content: center; border: 1.5px solid #25d366; color: #128c7e; border-radius: 12px; padding: 10px; font-weight: 600; font-size: .88rem; text-decoration: none !important; margin-bottom: 12px; }
+    .ch-qc-wa svg { width: 22px; height: 22px; color: #25d366; flex: none; }
+    .ch-qc-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1030; background: #fff; box-shadow: 0 -4px 16px rgba(0,0,0,.1); display: flex; align-items: center; gap: 12px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); }
+    .ch-qc-bar-total { display: flex; flex-direction: column; line-height: 1.15; }
+    .ch-qc-bar-total small { font-size: .72rem; color: #6c757d; }
+    .ch-qc-bar-total b { font-size: 1.2rem; }
+    .ch-qc-place { flex: 1; max-width: 420px; margin-left: auto; border-radius: 12px; font-weight: 700; min-height: 50px; }
+    .ch-qc-place .busy { display: none; }
+    .ch-qc-place.busy .busy { display: inline; } .ch-qc-place.busy .lbl { display: none; }
+    .ch-qc-alert { border-radius: 12px; font-size: .9rem; }
+    .ch-qc-label-plain { display: block; }
+    .ch-qc-loading #qc-dynamic, .ch-qc-loading #qc-totals { opacity: .55; transition: opacity .15s; }
+</style>
+<style>
+    .ch-qc-intl .ch-qc-pay-note { font-size: .82rem; color: #6c757d; margin: 2px 0 8px; }
+    .ch-qc-intl .ch-qc-ok { background: #eaf7ee; color: #17602d; border-radius: 10px; padding: 9px 11px; font-size: .88rem; font-weight: 600; margin-bottom: 8px; }
+    .ch-qc-intl .ch-qc-notready { background: #fff4e5; color: #7a4a00; border-radius: 12px; padding: 12px 14px; font-size: .92rem; margin: 0; }
+    .ch-qc-intl #qc-card-box { min-height: 120px; }
+    .ch-qc-intl #qc-card-err { color: #c0392b; font-size: .85rem; margin-top: 6px; }
+    .ch-qc-intl .ch-qc-paypal { flex: 1; max-width: 420px; margin-left: auto; min-height: 48px; position: relative; z-index: 0; }
+    .ch-qc-intl .ch-qc-place[disabled] { opacity: .55; }
+    .ch-qc-intl .ch-qc-opt input[disabled] { opacity: .6; }
+    .ch-qc-intl [hidden] { display: none !important; }
+    .ch-qc-intl .form-text:not(.text-danger) { color: #6c757d !important; }
+    .ch-qc-intl .form-text.text-danger:empty { display: none; }
+</style>

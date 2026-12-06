@@ -22,10 +22,12 @@ public class PaymentRulesFilter : IPaymentMethodFilter
 
     private readonly Lazy<CodShieldService> _shield;
     private readonly Microsoft.AspNetCore.Http.IHttpContextAccessor _http;
+    private readonly ChPack _pack;
 
     public PaymentRulesFilter(ISettingFactory settingFactory, DeliveryService delivery, Lazy<Smartstore.Core.Checkout.Orders.IOrderCalculationService> calc,
-        Lazy<CodShieldService> shield, Microsoft.AspNetCore.Http.IHttpContextAccessor http)
+        Lazy<CodShieldService> shield, Microsoft.AspNetCore.Http.IHttpContextAccessor http, ChPack pack)
     {
+        _pack = pack;
         _shield = shield;
         _http = http;
         _settingFactory = settingFactory;
@@ -37,6 +39,13 @@ public class PaymentRulesFilter : IPaymentMethodFilter
     {
         var name = request.PaymentProvider?.Metadata?.SystemName;
         if (name != UpiQrProvider.SystemName && name != CodSystemName) return false;
+
+        // Country gate: UPI QR is India only; Cash on Delivery only where the country pack allows it.
+        // The India COD rules below (rupee limit, pincode list, COD shield) run only with the COD shield feature.
+        var gate = await _pack.GetAsync();
+        if (name == UpiQrProvider.SystemName && !gate.Upi) return true;
+        if (name == CodSystemName && !gate.CodAllowed) return true;
+        if (name == CodSystemName && !gate.CodShield) return false;
 
         var s = await _settingFactory.LoadSettingsAsync<CommerceSettings>(request.StoreId);
         if (name == UpiQrProvider.SystemName) return !s.UpiReady;

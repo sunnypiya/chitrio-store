@@ -29,8 +29,12 @@ public class ChLookViewComponent : SmartViewComponent
         string secret = await _products.SecretAsync(s, storeId);
         var visitor = Services.WorkContext.CurrentCustomer?.CustomerGuid ?? Guid.Empty;
         if (visitor == Guid.Empty) return Empty();
+        // Country gate: plain English lines and a neutral share button outside India.
+        var gate = (HttpContext.RequestServices.GetService(typeof(ChPack)) as ChPack)?.Get() ?? PackGate.India;
         return View(new LookWidgetModel
         {
+            PlainEnglish = !gate.Hindi,
+            WhatsAppShare = gate.WhatsAppOrder || gate.WhatsAppOptIn,
             ProductId = productId,
             Mode = info.Mode == LookMode.TryOn ? "tryon" : "room",
             Token = LookCore.MintToken(secret, productId, visitor, DateTimeOffset.UtcNow),

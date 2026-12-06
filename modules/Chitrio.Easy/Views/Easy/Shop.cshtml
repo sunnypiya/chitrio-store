@@ -3,6 +3,8 @@
     Layout = "_EasyLayout";
     string Chk(bool b) => b ? "checked" : "";
     var share = Model.T("share_text", Model.ShopName, Model.ShopUrl);
+    bool wa = Model.Gate.WhatsAppOrder || Model.Gate.WhatsAppOptIn;
+    string phonePh = Model.Gate.IsIndia ? "98xxxxxxxx" : (Model.Gate.Dial + " ...").Trim();
 }
 @if (Model.Errors.Count > 0)
 {
@@ -15,7 +17,7 @@
         <button type="button" class="ez-btn soft sm" data-copy="#ez-shop-url" data-done="@Model.T("copied")">@Model.T("copy")</button>
     </div>
     <div class="ez-contact">
-        <a class="ez-btn wa" href="https://wa.me/?text=@Uri.EscapeDataString(share)" target="_blank" rel="noopener">@Model.T("whatsapp")</a>
+        <a class="ez-btn @(wa ? "wa" : "soft")" href="@(wa ? "https://wa.me/?text=" + Uri.EscapeDataString(share) : "mailto:?subject=" + Uri.EscapeDataString(Model.ShopName) + "&body=" + Uri.EscapeDataString(share))" target="_blank" rel="noopener" data-share="@(wa ? null : share)">@Model.T("whatsapp")</a>
         <a class="ez-btn ghost" href="@Model.ShopUrl" target="_blank" rel="noopener">@Model.T("open_shop")</a>
     </div>
     <div class="ez-stats" style="margin-top:12px">
@@ -39,19 +41,19 @@
         <label for="Phone">@Model.T("shop_phone")</label>
         <input type="tel" id="Phone" name="Phone" value="@Model.Phone" inputmode="tel" maxlength="20" />
     </div>
-    <div class="ez-field">
+    <div class="ez-field" hidden="@(!wa)">
         <label for="WhatsApp">@Model.T("shop_wa")</label>
-        <input type="tel" id="WhatsApp" name="WhatsApp" value="@Model.WhatsApp" inputmode="tel" maxlength="16" placeholder="98xxxxxxxx" />
+        <input type="tel" id="WhatsApp" name="WhatsApp" value="@Model.WhatsApp" inputmode="tel" maxlength="16" placeholder="@phonePh" />
     </div>
     <div class="ez-field">
         <label for="Announcement">@Model.T("announcement")</label>
         <textarea id="Announcement" name="Announcement" maxlength="400">@Model.Announcement</textarea>
     </div>
-    <div class="ez-field">
+    <div class="ez-field" hidden="@(!wa)">
         <label for="OwnerWhatsApp">@Model.T("owner_wa")</label>
-        <input type="tel" id="OwnerWhatsApp" name="OwnerWhatsApp" value="@Model.OwnerWhatsApp" inputmode="tel" maxlength="16" placeholder="98xxxxxxxx" />
+        <input type="tel" id="OwnerWhatsApp" name="OwnerWhatsApp" value="@Model.OwnerWhatsApp" inputmode="tel" maxlength="16" placeholder="@phonePh" />
     </div>
-    <div class="ez-card ez-switch">
+    <div class="ez-card ez-switch" hidden="@(!wa)">
         <b>@Model.T("daily_summary")</b>
         <input type="checkbox" name="DailySummary" value="true" @Chk(Model.DailySummary) aria-label="@Model.T("daily_summary")" />
         <input type="hidden" name="DailySummary" value="false" />
@@ -60,8 +62,10 @@
 </form>
 
 <div class="ez-card ez-list" style="margin-top:18px">
-    <a href="/easy/lang/@(Model.Lang == "en" ? "hi" : "en")?r=/easy/shop">@Model.T("language")</a>
-    <a href="/easy/cod">@(Model.Lang == "en" ? "COD shield (risky Cash on Delivery orders)" : "COD सुरक्षा (जोखिम वाले कैश ऑन डिलीवरी ऑर्डर)")</a>
+    @if (Model.Gate.Hindi) { <a href="/easy/lang/@(Model.Lang == "en" ? "hi" : "en")?r=/easy/shop">@Model.T("language")</a> }
+    @foreach (var l in Model.CountryLinks) { <a href="@l.Url">@l.Text</a> }
+    @if (Model.Gate.CodShield) {
+    <a href="/easy/cod">@(Model.Lang == "en" ? "COD shield (risky Cash on Delivery orders)" : "COD सुरक्षा (जोखिम वाले कैश ऑन डिलीवरी ऑर्डर)")</a> }
     <a href="#" id="ez-install" hidden>@Model.T("install_app")</a>
     @if (Model.CanFullAdmin) { <a href="/admin">@Model.T("full_admin")</a> }
     <a href="/logout">@Model.T("logout")</a>

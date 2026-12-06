@@ -63,7 +63,7 @@ else
                     @if (p.Thumb.HasValue()) { <img class="ez-thumb" src="@p.Thumb" alt="" loading="lazy" width="56" height="56" /> } else { <span class="ez-thumb"></span> }
                     <span class="ez-prod-n">
                         <b>@p.Name</b>
-                        <span>@EasyOrderFlow.Money(p.Price)</span>@if (p.ComparePrice > p.Price) {<s>@EasyOrderFlow.Money(p.ComparePrice)</s>}
+                        <span>@Model.Money(p.Price)</span>@if (p.ComparePrice > p.Price) {<s>@Model.Money(p.ComparePrice)</s>}
                         <span class="ez-order-meta">
                             @if (!p.Published) { <span class="ez-pill mute">@Model.T("hidden")</span> }
                             @if (p.Variants > 0) { <span class="ez-pill info">@Model.T("n_variants", p.Variants)</span> }

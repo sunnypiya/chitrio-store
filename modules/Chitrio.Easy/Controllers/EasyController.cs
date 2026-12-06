@@ -95,8 +95,13 @@ public class EasyController : ModuleController
         await next();
     }
 
+    private PackGate _gate;
+    /// <summary>Country gate of this request (India shops: everything as before).</summary>
+    private PackGate Gate => _gate ??= EasyCountry.Gate(HttpContext);
+
     private string CurrentLang()
     {
+        if (!Gate.Hindi) return EasyText.English;
         var c = Request.Cookies[LangCookie];
         if (c is EasyText.English or EasyText.Hindi) return c;
         var wl = Services.WorkContext.WorkingLanguage?.UniqueSeoCode;
@@ -116,6 +121,7 @@ public class EasyController : ModuleController
             StoreClosed = info.StoreClosed,
             CanFullAdmin = await Services.Permissions.AuthorizeAsync(Permissions.System.AccessBackend),
         };
+        EasyCountry.Apply(m, HttpContext, Services);
         m.Title = m.T(titleKey);
         if (tab.HasValue())
         {
@@ -171,7 +177,8 @@ public class EasyController : ModuleController
     private async Task<EasyDay> BuildDayAsync(string shopName, string shopUrl)
     {
         var now = DateTime.UtcNow;
-        var start = EasyOrderFlow.TodayStartUtc(now);
+        int offset = Gate.UtcOffsetMinutes(now);
+        var start = EasyOrderFlow.TodayStartUtc(now, offset);
         var today = await _db.Orders.AsNoTracking()
             .Where(o => !o.Deleted && o.CreatedOnUtc >= start && o.OrderStatusId != (int)OrderStatus.Cancelled)
             .Select(o => o.OrderTotal)
@@ -189,7 +196,7 @@ public class EasyController : ModuleController
         return new EasyDay
         {
             ShopName = shopName,
-            DateIst = now.AddMinutes(330).Date,
+            DateIst = now.AddMinutes(offset).Date,
             Orders = today.Count,
             Sales = today.Sum(),
             NewOrders = open.Count(x => x.OrderStatusId == (int)OrderStatus.Pending),
@@ -324,7 +331,7 @@ public class EasyController : ModuleController
         m.BuyerNote = o.CustomerOrderComment;
         m.CanCancel = EasyOrderFlow.CanCancel(o.OrderStatus, o.ShippingStatus);
         m.WaText = m.T("wa_hello", m.Card.Buyer, m.ShopName, m.Card.Number);
-        m.Created = o.CreatedOnUtc.AddMinutes(330).ToString("d MMM, h:mm tt", System.Globalization.CultureInfo.InvariantCulture);
+        m.Created = o.CreatedOnUtc.AddMinutes(m.UtcOffsetMinutes).ToString("d MMM, h:mm tt", System.Globalization.CultureInfo.InvariantCulture);
         return View(m);
     }
 
@@ -620,7 +627,7 @@ public class EasyController : ModuleController
     {
         m.Categories = (await _db.Categories.AsNoTracking().Where(c => !c.Deleted).OrderBy(c => c.DisplayOrder).ThenBy(c => c.Name)
             .Select(c => new { c.Id, c.Name }).ToListAsync()).Select(c => (c.Id, c.Name)).ToList();
-        m.HasHindi = (await HindiIdAsync()).HasValue;
+        m.HasHindi = Gate.Hindi && (await HindiIdAsync()).HasValue;
         m.AiReady = await AiReadyAsync();
         m.TaxCategories = (await _db.TaxCategories.AsNoTracking().OrderBy(t => t.DisplayOrder).ThenBy(t => t.Name).Select(t => new { t.Id, t.Name }).ToListAsync())
             .Select(t => (t.Id, t.Name)).ToList();
@@ -824,7 +831,7 @@ public class EasyController : ModuleController
         var store = await _db.Stores.FirstOrDefaultAsync(s => s.Id == Services.StoreContext.CurrentStore.Id);
 
         static string Digits(string s) => new string((s ?? "").Where(char.IsDigit).ToArray());
-        bool BadPhone(string s) => s.HasValue() && EasyOrderFlow.WaPhone(s).Length is not 12;
+        bool BadPhone(string s) => s.HasValue() && (Gate.IsIndia ? EasyOrderFlow.WaPhone(s).Length is not 12 : EasyCountry.Phone(Gate, s).Length < 10);
         if (form.Name.IsEmpty()) m.Errors.Add(m.T("err_name"));
         if (BadPhone(form.WhatsApp) || BadPhone(form.OwnerWhatsApp) || (form.Phone.HasValue() && Digits(form.Phone).Length < 8)) m.Errors.Add(m.T("err_phone"));
         if (m.Errors.Count > 0)
@@ -880,12 +887,22 @@ public class EasyController : ModuleController
             on_the_way = day.OnTheWay,
             low_stock = day.LowStock.Select(x => new { name = x.Name, qty = x.Qty }),
             out_of_stock = day.OutOfStock,
-            send = _settings.DailySummaryEnabled && _settings.OwnerWhatsApp.HasValue(),
-            owner_whatsapp = EasyOrderFlow.WaPhone(_settings.OwnerWhatsApp),
+            // Country gate: no WhatsApp summary where the country pack has WhatsApp off (the caller uses email there).
+            send = _settings.DailySummaryEnabled && _settings.OwnerWhatsApp.HasValue() && (Gate.WhatsAppOrder || Gate.WhatsAppOptIn),
+            owner_whatsapp = EasyCountry.Phone(Gate, _settings.OwnerWhatsApp),
+            country = Gate.Country,
+            currency = Gate.IsIndia ? "INR" : (Services.CurrencyService.PrimaryCurrency?.CurrencyCode ?? Gate.Currency),
             app_url = day.AppUrl,
-            text_hi = EasySummary.Text(EasyText.Hindi, day),
-            text_en = EasySummary.Text(EasyText.English, day),
+            text_hi = EasySummary.Text(Gate.Hindi ? EasyText.Hindi : EasyText.English, day, SummaryMoney(), Gate.IsIndia || Gate.WhatsAppOrder || Gate.WhatsAppOptIn),
+            text_en = EasySummary.Text(EasyText.English, day, SummaryMoney(), Gate.IsIndia || Gate.WhatsAppOrder || Gate.WhatsAppOptIn),
         });
+    }
+
+    private Func<decimal, string> SummaryMoney()
+    {
+        if (Gate.IsIndia) return null;
+        var cur = Services.CurrencyService.PrimaryCurrency;
+        return v => Services.CurrencyService.CreateMoney(v, cur).ToString();
     }
 
     /// <summary>"Add to home screen" for the owner app: opens straight at /easy.</summary>
@@ -898,7 +915,7 @@ public class EasyController : ModuleController
         {
             ["id"] = "/easy",
             ["name"] = name + " (Owner)",
-            ["short_name"] = "Meri Dukaan",
+            ["short_name"] = Gate.Hindi ? "Meri Dukaan" : "My shop",
             ["start_url"] = "/easy?source=pwa",
             ["scope"] = "/easy",
             ["display"] = "standalone",

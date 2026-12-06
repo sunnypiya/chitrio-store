@@ -3,6 +3,15 @@
     Layout = "_ConfigureProvider";
 }
 
+@if (!Model.ForThisCountry)
+{
+    <div class="alert alert-info">
+        <b>WhatsApp alerts are not available for your country yet.</b>
+        Order alerts and buyer updates of this shop go by email. Nothing is sent on WhatsApp.
+    </div>
+    return;
+}
+
 <widget target-zone="admin_button_toolbar_before">
     <button id="SaveConfigButton" type="submit" name="save" class="btn btn-primary" value="save">
         <icon name="check" />
@@ -35,13 +44,13 @@
         </div>
         <div class="adminRow">
             <div class="adminTitle"><smart-label asp-for="OwnerPhone" /></div>
-            <div class="adminData"><input asp-for="OwnerPhone" type="tel" class="form-control" placeholder="+91 98xxxxxxxx" /></div>
+            <div class="adminData"><input asp-for="OwnerPhone" type="tel" class="form-control" placeholder="@(Model.Dial == "+91" ? "+91 98xxxxxxxx" : Model.Dial + " ...")" /></div>
         </div>
         <div class="adminRow">
             <div class="adminTitle"><smart-label asp-for="OwnerLanguage" /></div>
             <div class="adminData">
                 <select asp-for="OwnerLanguage" class="form-control">
-                    <option value="hi">हिन्दी</option>
+                    @if (Model.HindiOk) { <option value="hi">हिन्दी</option> }
                     <option value="en">English</option>
                 </select>
             </div>

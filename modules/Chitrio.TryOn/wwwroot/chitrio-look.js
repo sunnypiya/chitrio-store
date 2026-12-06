@@ -166,13 +166,18 @@
         var b = document.querySelector('#pd-form .btn-add-to-cart') || document.querySelector('.btn-add-to-cart');
         if (b) b.click(); else { var f = document.getElementById('pd-form'); if (f) f.scrollIntoView({ behavior: 'smooth' }); }
       };
-      var wa = el('button', 'chlook-cta chlook-wa', esc(L.share)); wa.type = 'button';
+      var wa = el('button', 'chlook-cta chlook-wa', esc(cfg.wa === false ? 'Share' : L.share)); wa.type = 'button';
       wa.onclick = function () {
         var text = (cfg.name ? cfg.name + ' ' : '') + location.href.split('#')[0];
         try {
           var file = new File([resultBlob], 'chitrio-look.jpg', { type: 'image/jpeg' });
           if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], text: text }).catch(function () {}); return; }
         } catch (e) { }
+        if (cfg.wa === false) {
+          if (navigator.share) { navigator.share({ text: text }).catch(function () {}); }
+          else if (navigator.clipboard) { navigator.clipboard.writeText(text); }
+          return;
+        }
         window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
       };
       row.appendChild(cart); row.appendChild(wa); body.appendChild(row);

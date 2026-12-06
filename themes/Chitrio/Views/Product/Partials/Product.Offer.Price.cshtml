@@ -116,13 +116,18 @@
                 @{
                     var cmp = pm.RegularPrice ?? pm.RetailPrice;
                     var hiLang = WorkContext.WorkingLanguage.UniqueSeoCode == "hi";
+                    await Html.RenderPartialAsync("_ChGate");
+                    var chg = (IDictionary<string, string>)Context.Items["ChGate"];
+                    bool gIndia = chg["india"] == "1";
+                    string taxNote = gIndia ? (hiLang ? "सभी टैक्स (GST) सहित" : "Inclusive of all taxes (GST)")
+                        : chg["taxIncl"] == "1" ? "Inclusive of all taxes" : (chg["country"] == "US" ? "Sales tax is added at checkout" : "Tax is added at checkout");
                 }
                 <div sm-if="cmp != null" class="ch-pd-compare">
-                    <s class="ch-mrp"><span class="ch-mrp-label">@(pm.RegularPrice != null ? cmp.Label : "MRP")</span> <data asp-for="@cmp.Price">@cmp.Price</data></s>
+                    <s class="ch-mrp"><span class="ch-mrp-label">@(pm.RegularPrice != null ? cmp.Label : gIndia ? "MRP" : "Was")</span> <data asp-for="@cmp.Price">@cmp.Price</data></s>
                     <span sm-if="pm.Saving.HasSaving" class="ch-off-chip">@(pm.Saving.SavingPercent.ToString("N0"))% @(hiLang ? "छूट" : "OFF")</span>
                 </div>
                 <div class="ch-tax-note">
-                    @(hiLang ? "सभी टैक्स (GST) सहित" : "Inclusive of all taxes (GST)")
+                    @taxNote
                     @if (showPriceSaving)
                     {
                         <span class="ch-save">&middot; @(hiLang ? "आप बचाते हैं" : "You save") @pm.Saving.SavingAmount.Value</span>

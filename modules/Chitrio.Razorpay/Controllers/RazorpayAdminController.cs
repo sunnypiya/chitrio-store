@@ -2,6 +2,7 @@ using Chitrio.Razorpay.Models;
 using Chitrio.Razorpay.Services;
 using Chitrio.Razorpay.Settings;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Smartstore.ComponentModel;
 using Smartstore.Core.Security;
 using Smartstore.Web.Controllers;
@@ -17,6 +18,7 @@ public class RazorpayAdminController : ModuleController
     {
         var model = MiniMapper.Map<RazorpaySettings, ConfigurationModel>(settings);
         model.WebhookUrl = Services.StoreContext.CurrentStore.GetBaseUrl().TrimEnd('/') + "/razorpay/webhook";
+        model.ForThisCountry = HttpContext.RequestServices.GetRequiredService<ChPack>().Get().Razorpay;
         model.IsConfigured = RazorpayClient.IsConfigured(settings);
         model.IsLive = settings.KeyId?.Trim().StartsWith("rzp_live_") == true;
         model.HasWebhookSecret = settings.WebhookSecret.HasValue();
@@ -29,6 +31,7 @@ public class RazorpayAdminController : ModuleController
     [HttpPost, SaveSetting, AuthorizeAdmin]
     public IActionResult Configure(ConfigurationModel model, RazorpaySettings settings)
     {
+        if (!HttpContext.RequestServices.GetRequiredService<ChPack>().Get().Razorpay) return RedirectToAction(nameof(Configure));
         if (!ModelState.IsValid) return Configure(settings);
         if (model.KeyId.HasValue() && model.KeyId.Trim().StartsWith("rzp_live_"))
         {

@@ -14,8 +14,12 @@ namespace Chitrio.Commerce.Components;
 
 public class ChPincodeViewComponent : SmartViewComponent
 {
+    private readonly ChPack _pack;
+    public ChPincodeViewComponent(ChPack pack) => _pack = pack;
+
     public async Task<IViewComponentResult> InvokeAsync(string place)
     {
+        if (!(await _pack.GetAsync()).Pincode) return Empty();
         var s = await Services.SettingFactory.LoadSettingsAsync<CommerceSettings>(Services.StoreContext.CurrentStore.Id);
         if (place == "product" && !s.PincodeBoxOnProduct) return Empty();
         if (place == "cart" && !s.PincodeBoxOnCart) return Empty();
@@ -29,7 +33,8 @@ public class ChPincodeViewComponent : SmartViewComponent
 public class ChOrderExtrasViewComponent : SmartViewComponent
 {
     private readonly SmartDbContext _db;
-    public ChOrderExtrasViewComponent(SmartDbContext db) => _db = db;
+    private readonly ChPack _pack;
+    public ChOrderExtrasViewComponent(SmartDbContext db, ChPack pack) { _db = db; _pack = pack; }
 
     public async Task<IViewComponentResult> InvokeAsync(string place)
     {
@@ -51,21 +56,22 @@ public class ChOrderExtrasViewComponent : SmartViewComponent
         var s = await Services.SettingFactory.LoadSettingsAsync<CommerceSettings>(order.StoreId);
         var ga = order.GenericAttributes;
         var awb = ga.Get<string>(CourierService.AwbKey);
+        var gate = await _pack.GetAsync();
         var model = new OrderExtrasModel
         {
             OrderGuid = order.OrderGuid.ToString("N"),
             OrderNumber = order.GetOrderNumber(),
             Hindi = Services.WorkContext.WorkingLanguage?.UniqueSeoCode == "hi",
             OnCompletedPage = place == "completed",
-            ShowInvoice = s.BuyerCanDownloadInvoice && place == "details" && order.OrderStatus != OrderStatus.Cancelled,
+            ShowInvoice = gate.Gst && s.BuyerCanDownloadInvoice && place == "details" && order.OrderStatus != OrderStatus.Cancelled,
             InvoiceTitle = s.DocType == GstDocType.TaxInvoice ? "Tax invoice" : "Bill",
-            UpiPending = order.PaymentMethodSystemName == UpiQrProvider.SystemName && order.PaymentStatus == PaymentStatus.Pending
+            UpiPending = gate.Upi && order.PaymentMethodSystemName == UpiQrProvider.SystemName && order.PaymentStatus == PaymentStatus.Pending
                 && order.OrderStatus != OrderStatus.Cancelled && ga.Get<DateTime?>("Chitrio.Upi.BuyerSaysPaid") == null,
-            CodAwaiting = order.PaymentMethodSystemName == PaymentRulesFilter.CodSystemName && ga.Get<string>(Events.CodStateKey) == "awaiting",
+            CodAwaiting = gate.CodShield && order.PaymentMethodSystemName == PaymentRulesFilter.CodSystemName && ga.Get<string>(Events.CodStateKey) == "awaiting",
             CodConfirmUrl = ga.Get<string>(Events.CodConfirmUrlKey),
             CodOffer = ga.Get<string>(CodShieldService.ActionKey) is "prepaid" or "advance" ? ga.Get<string>(CodShieldService.ActionKey) : null,
             CodOfferAmount = Core.Money.Inr(ga.Get<decimal>(ga.Get<string>(CodShieldService.ActionKey) == "advance" ? CodShieldService.AdvanceKey : CodShieldService.PrepaidOffKey)).Replace(".00", ""),
-            TrackingUrl = awb.HasValue() ? ShiprocketApi.TrackingUrl(awb) : null,
+            TrackingUrl = gate.Shiprocket && awb.HasValue() ? ShiprocketApi.TrackingUrl(awb) : null,
             CourierStatus = ga.Get<string>(CourierService.StatusKey)
         };
         if (!model.ShowInvoice && !model.UpiPending && !model.CodAwaiting && model.TrackingUrl == null) return Empty();
@@ -76,7 +82,8 @@ public class ChOrderExtrasViewComponent : SmartViewComponent
 public class ChAdminOrderViewComponent : SmartViewComponent
 {
     private readonly SmartDbContext _db;
-    public ChAdminOrderViewComponent(SmartDbContext db) => _db = db;
+    private readonly ChPack _pack;
+    public ChAdminOrderViewComponent(SmartDbContext db, ChPack pack) { _db = db; _pack = pack; }
 
     public async Task<IViewComponentResult> InvokeAsync()
     {
@@ -86,14 +93,19 @@ public class ChAdminOrderViewComponent : SmartViewComponent
         var s = await Services.SettingFactory.LoadSettingsAsync<CommerceSettings>(order.StoreId);
         var ga = order.GenericAttributes;
         var addr = order.ShippingAddress ?? order.BillingAddress;
+        var gate = await _pack.GetAsync();
+        // Outside India only the blocks of the shop's country pack are shown; nothing to show = no panel at all.
+        var codState = gate.CodShield ? ga.Get<string>(Events.CodStateKey) : null;
+        if (!gate.Gst && !gate.Shiprocket && !gate.Upi && codState.IsEmpty()) return Empty();
         return View(new AdminOrderPanelModel
         {
+            India = gate.IsIndia, ShowGst = gate.Gst, ShowCourier = gate.Shiprocket, ShowUpi = gate.Upi,
             OrderId = order.Id,
             PaymentMethod = order.PaymentMethodSystemName,
             IsCod = order.PaymentMethodSystemName == PaymentRulesFilter.CodSystemName,
-            IsUpi = order.PaymentMethodSystemName == UpiQrProvider.SystemName,
+            IsUpi = gate.Upi && order.PaymentMethodSystemName == UpiQrProvider.SystemName,
             IsPaid = order.PaymentStatus == PaymentStatus.Paid,
-            CodState = ga.Get<string>(Events.CodStateKey),
+            CodState = codState,
             CodConfirmUrl = ga.Get<string>(Events.CodConfirmUrlKey),
             BuyerPhone = addr?.PhoneNumber,
             UpiUtr = ga.Get<string>("Chitrio.Upi.Utr"),

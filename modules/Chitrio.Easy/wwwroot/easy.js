@@ -26,6 +26,15 @@
     });
   }
 
+  // Share (shops without WhatsApp): the phone's own share sheet, else the link's mail fallback.
+  $$('[data-share]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      if (!navigator.share) return;
+      e.preventDefault();
+      navigator.share({ text: a.getAttribute('data-share') }).catch(function () { });
+    });
+  });
+
   // Copy shop link.
   $$('[data-copy]').forEach(function (b) {
     b.addEventListener('click', function () {

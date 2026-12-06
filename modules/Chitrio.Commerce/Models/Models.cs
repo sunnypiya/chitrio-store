@@ -86,6 +86,11 @@ public class OrderExtrasModel
 
 public class AdminOrderPanelModel
 {
+    // Country gate (true for India shops)
+    public bool India { get; set; } = true;
+    public bool ShowGst { get; set; } = true;
+    public bool ShowCourier { get; set; } = true;
+    public bool ShowUpi { get; set; } = true;
     public int OrderId { get; set; }
     public string PaymentMethod { get; set; }
     public bool IsCod { get; set; }
@@ -111,6 +116,8 @@ public class AdminOrderPanelModel
 [LocalizedDisplay("Plugins.Chitrio.Commerce.")]
 public class ConfigurationModel : ModelBase
 {
+    // country gate (all true for India shops)
+    public Chitrio.Commerce.Core.PackGate Gate { get; set; } = Chitrio.Commerce.Core.PackGate.India;
     // status (read only)
     public bool RazorpayReady { get; set; }
     public bool UpiReady { get; set; }

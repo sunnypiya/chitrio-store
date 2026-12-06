@@ -22,4 +22,7 @@ public class ChitrioAdminSettings : ISettings
 
     /// <summary>Version of the admin wording last written to the database (internal).</summary>
     public int TextsVersion { get; set; }
+
+    /// <summary>Country the admin wording was last written for (internal; empty = IN).</summary>
+    public string TextsCountry { get; set; }
 }

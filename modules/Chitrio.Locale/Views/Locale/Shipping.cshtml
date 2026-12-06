@@ -1,0 +1,65 @@
+@model ShippingModel
+@{
+    Layout = "_LocaleLayout";
+    string Num(decimal d) => d.ToString("0.00", CultureInfo.InvariantCulture);
+    string Chk(bool b) => b ? "checked" : "";
+    var bands = Model.Bands.Where(b => b.UpTo > 0).ToList();
+    var heavier = Model.Bands.FirstOrDefault(b => b.UpTo == 0);
+}
+@if (Model.India)
+{
+    <div class="chl-card chl-pad"><p>This page is for shops outside India. Delivery for your shop is set on the delivery page of your shop settings.</p></div>
+    return;
+}
+<form class="chl-form" method="post" action="/chitrio/locale/shipping">
+    @Html.AntiForgeryToken()
+    <h2 class="chl-h">@Model.StandardName</h2>
+    <div class="chl-card chl-pad">
+        <div class="chl-field">
+            <label for="flatRate">Price per order (@Model.CurrencyCode)</label>
+            <input type="text" id="flatRate" name="flatRate" inputmode="decimal" value="@Num(Model.FlatRate)" maxlength="10" required />
+            <small>Type 0 to ship for free.</small>
+        </div>
+        <div class="chl-field">
+            <label for="freeAbove">Free shipping for orders above (@Model.CurrencyCode)</label>
+            <input type="text" id="freeAbove" name="freeAbove" inputmode="decimal" value="@(Model.FreeAbove > 0 ? Num(Model.FreeAbove) : "")" placeholder="Leave empty for no free shipping" maxlength="10" />
+        </div>
+    </div>
+
+    <div class="chl-card chl-switch">
+        <span><b>@Model.PickupName</b><small>Buyers can choose to collect the order from you. No shipping price.</small></span>
+        <input type="checkbox" name="pickup" value="true" @Chk(Model.Pickup) aria-label="@Model.PickupName" />
+        <input type="hidden" name="pickup" value="false" />
+    </div>
+
+    <div class="chl-card chl-switch">
+        <span><b>Charge by weight instead</b><small>Use this only if every product has its weight filled in (@Model.WeightUnit).</small></span>
+        <input type="checkbox" name="byWeight" value="true" @Chk(Model.ByWeight) aria-label="Charge by weight" id="byWeight" />
+        <input type="hidden" name="byWeight" value="false" />
+    </div>
+    <div class="chl-card chl-pad" id="bands">
+        @for (var i = 0; i < 3; i++)
+        {
+            var b = i < bands.Count ? bands[i] : null;
+            <div class="chl-row">
+                <div class="chl-field">
+                    <label for="up@(i)">Up to (@Model.WeightUnit)</label>
+                    <input type="text" id="up@(i)" name="bandUpTo" inputmode="decimal" value="@(b != null ? b.UpTo.ToString("0.##", CultureInfo.InvariantCulture) : "")" maxlength="8" />
+                </div>
+                <div class="chl-field">
+                    <label for="pr@(i)">Price (@Model.CurrencyCode)</label>
+                    <input type="text" id="pr@(i)" name="bandPrice" inputmode="decimal" value="@(b != null ? Num(b.Price) : "")" maxlength="10" />
+                </div>
+            </div>
+        }
+        <div class="chl-field">
+            <label for="heavierPrice">Anything heavier: price (@Model.CurrencyCode)</label>
+            <input type="text" id="heavierPrice" name="heavierPrice" inputmode="decimal" value="@(heavier != null ? Num(heavier.Price) : "")" maxlength="10" />
+        </div>
+    </div>
+    <button type="submit" class="chl-btn">Save shipping</button>
+    <p class="chl-hint">Buyers see these choices at checkout. You ship with any carrier you like and add the tracking number on the order.</p>
+</form>
+<script>
+(function () { var c = document.getElementById('byWeight'), b = document.getElementById('bands'); function s() { b.style.display = c.checked ? '' : 'none'; } c.addEventListener('change', s); s(); })();
+</script>

@@ -112,7 +112,8 @@ public class ChitrioAiController : ModuleController
         }
         var r = await _client.ProductFromPhotoAsync(bytes, photo.FileName, (hint ?? "").Trim().Truncate(300), HttpContext.RequestAborted);
         if (!r.Ok) return Problem(r.Error, r.Status);
-        var hindi = await _db.Languages.AsNoTracking().Where(l => l.LanguageCulture.StartsWith("hi")).Select(l => (int?)l.Id).FirstOrDefaultAsync();
+        int? hindi = !(HttpContext.RequestServices.GetService(typeof(ChPack)) as ChPack).Get().Hindi ? null
+            : await _db.Languages.AsNoTracking().Where(l => l.LanguageCulture.StartsWith("hi")).Select(l => (int?)l.Id).FirstOrDefaultAsync();
         return Content("{\"ok\":true,\"hindiLanguageId\":" + (hindi?.ToString() ?? "null") + ",\"draft\":" + r.Json + "}", "application/json");
     }
 
@@ -137,7 +138,8 @@ public class ChitrioAiController : ModuleController
         var r = await _client.ProductTextAsync(name.Trim().Truncate(160), (notes ?? "").Trim().Truncate(600), category, price,
             (current ?? "").Truncate(2000), Services.StoreContext.CurrentStore.Name, HttpContext.RequestAborted);
         if (!r.Ok) return Problem(r.Error, r.Status);
-        var hindi = await _db.Languages.AsNoTracking().Where(l => l.LanguageCulture.StartsWith("hi")).Select(l => (int?)l.Id).FirstOrDefaultAsync();
+        int? hindi = !(HttpContext.RequestServices.GetService(typeof(ChPack)) as ChPack).Get().Hindi ? null
+            : await _db.Languages.AsNoTracking().Where(l => l.LanguageCulture.StartsWith("hi")).Select(l => (int?)l.Id).FirstOrDefaultAsync();
         return Content("{\"ok\":true,\"hindiLanguageId\":" + (hindi?.ToString() ?? "null") + ",\"draft\":" + r.Json + "}", "application/json");
     }
 

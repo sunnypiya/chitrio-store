@@ -22,6 +22,15 @@ public class AdminTexts
     private readonly ISettingService _settingService;
     private readonly ISettingFactory _settingFactory;
 
+    /// <summary>English wording for shops outside India (no GST, no MRP). Same keys as in <see cref="Texts"/>.</summary>
+    private static readonly Dictionary<string, string> AbroadEn = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Admin.Configuration.Settings.Tax"] = "Tax",
+        ["Admin.Configuration.Tax"] = "Tax",
+        ["Admin.Configuration.Tax.Categories"] = "Tax rates",
+        ["Admin.Configuration.PriceLabels"] = "Price labels",
+    };
+
     public AdminTexts(SmartDbContext db, ISettingService settingService, ISettingFactory settingFactory)
     {
         _db = db;
@@ -200,7 +209,10 @@ public class AdminTexts
     public async Task ApplyAsync(bool force)
     {
         var settings = await _settingFactory.LoadSettingsAsync<ChitrioAdminSettings>();
-        if (!force && settings.TextsVersion >= TextsVersion)
+        // Country gate: the wording is written again when the shop's country changes (India: nothing changes).
+        var gate = await new ChPack(_settingService).GetAsync();
+        var sameCountry = string.Equals(settings.TextsCountry.NullEmpty() ?? "IN", gate.Country, StringComparison.OrdinalIgnoreCase);
+        if (!force && settings.TextsVersion >= TextsVersion && sameCountry)
         {
             return;
         }
@@ -218,6 +230,7 @@ public class AdminTexts
             {
                 // Hindi language: Hindi text, or else our English plain words. Other languages: English plain words only.
                 var value = hi ? (t.Hi ?? t.En) : t.En;
+                if (!gate.IsIndia && !hi && AbroadEn.TryGetValue(t.Key, out var abroad)) value = abroad;
                 if (value == null)
                 {
                     continue;
@@ -265,6 +278,11 @@ public class AdminTexts
 
         settings.TextsVersion = TextsVersion;
         await _settingService.ApplySettingAsync(settings, x => x.TextsVersion);
+        if (!sameCountry)
+        {
+            settings.TextsCountry = gate.Country;
+            await _settingService.ApplySettingAsync(settings, x => x.TextsCountry);
+        }
         await _db.SaveChangesAsync();
     }
 }

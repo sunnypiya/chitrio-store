@@ -15,8 +15,11 @@ public class CodShieldTask : ITask
     private readonly IStoreContext _storeContext;
     private readonly IOrderProcessingService _orders;
 
-    public CodShieldTask(CodShieldService shield, ISettingFactory settings, IStoreContext storeContext, IOrderProcessingService orders)
+    private readonly ChPack _pack;
+
+    public CodShieldTask(CodShieldService shield, ISettingFactory settings, IStoreContext storeContext, IOrderProcessingService orders, ChPack pack)
     {
+        _pack = pack;
         _shield = shield;
         _settings = settings;
         _storeContext = storeContext;
@@ -25,6 +28,7 @@ public class CodShieldTask : ITask
 
     public async Task Run(TaskExecutionContext ctx, CancellationToken cancelToken = default)
     {
+        if (!(await _pack.GetAsync()).CodShield) return;
         foreach (var store in _storeContext.GetAllStores())
         {
             var s = await _settings.LoadSettingsAsync<CommerceSettings>(store.Id);

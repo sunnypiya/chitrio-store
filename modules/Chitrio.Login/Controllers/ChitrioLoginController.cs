@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Chitrio.Login.Services;
@@ -41,6 +42,8 @@ public class ChitrioLoginController : PublicController
     [HttpGet, Route("chitrio/login/start")]
     public IActionResult Start(string m, string returnUrl)
     {
+        var gate = HttpContext.RequestServices.GetRequiredService<ChPack>().Get();
+        if (m == "otp" && !gate.IsIndia) return RedirectToRoute("Login");
         if (!_settings.Enabled || string.IsNullOrWhiteSpace(_settings.PublicKeys) || (m != "google" && m != "otp")
             || (m == "google" && !_settings.GoogleEnabled) || (m == "otp" && !_settings.OtpEnabled))
             return RedirectToRoute("Login");
@@ -56,7 +59,7 @@ public class ChitrioLoginController : PublicController
         var url = QueryHelpers.AddQueryString(_settings.BrokerUrl.TrimEnd('/') + "/api/StoreAuth/login", new Dictionary<string, string>
         {
             ["shop"] = ShopHost, ["n"] = nonce, ["m"] = m, ["name"] = Services.StoreContext.CurrentStore.Name,
-            ["lang"] = Hi ? "hi" : "en", ["cc"] = _settings.DefaultCountry,
+            ["lang"] = Hi ? "hi" : "en", ["cc"] = gate.IsIndia ? _settings.DefaultCountry : gate.Country,
         });
         return Redirect(url);
     }

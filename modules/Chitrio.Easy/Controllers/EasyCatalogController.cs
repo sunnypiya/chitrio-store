@@ -75,6 +75,7 @@ public class EasyCatalogController : ModuleController
 
     private string Lang()
     {
+        if (!EasyCountry.Gate(HttpContext).Hindi) return EasyText.English;
         var c = Request.Cookies[EasyController.LangCookie];
         return c is EasyText.English or EasyText.Hindi ? c : EasyText.Hindi;
     }
@@ -92,6 +93,7 @@ public class EasyCatalogController : ModuleController
             StoreClosed = info.StoreClosed,
             CanFullAdmin = await Services.Permissions.AuthorizeAsync(Permissions.System.AccessBackend),
         };
+        EasyCountry.Apply(m, HttpContext, Services);
         m.Title = m.T(titleKey);
         m.Waiting = await _db.Orders.CountAsync(o => !o.Deleted && (o.OrderStatusId == (int)OrderStatus.Pending
             || (o.OrderStatusId == (int)OrderStatus.Processing && (o.ShippingStatusId == (int)ShippingStatus.NotYetShipped || o.ShippingStatusId == (int)ShippingStatus.PartiallyShipped))));

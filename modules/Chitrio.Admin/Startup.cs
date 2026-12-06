@@ -18,6 +18,7 @@ internal class Startup : StarterBase
     public override void ConfigureServices(IServiceCollection services, IApplicationContext appContext)
     {
         services.AddScoped<Services.AdminTexts>();
+        services.AddScoped<Services.ChPack>();
         services.Configure<MvcOptions>(o =>
         {
             o.Filters.AddEndpointFilter<AdminShellFilter, AdminController>().WhenNonAjaxGet();

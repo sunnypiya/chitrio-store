@@ -1,0 +1,121 @@
+@model QuickCheckoutModel
+@inject Smartstore.Core.Localization.ILocalizationService LocalizationService
+@using Chitrio.Checkout.Services
+@*
+    Delivery + payment block of the one-page checkout for shops outside India (English, country pack driven).
+    The India checkout keeps using _Dynamic.cshtml unchanged.
+*@
+@{
+    var f = Model.Form;
+    var x = Model.Intl;
+    var locked = x.PaymentAuthorised;
+}
+
+@if (Model.ShippingRequired)
+{
+    <section class="ch-qc-card" aria-labelledby="qc-h-ship">
+        <h2 id="qc-h-ship"><span class="ch-qc-step">2</span>Delivery</h2>
+        @if (Model.Shipping.ShippingMethods.Count == 0)
+        {
+            <p class="text-danger small mb-1">Delivery is not available for this address yet. Please check the address or contact the shop.</p>
+        }
+        <div role="radiogroup" aria-labelledby="qc-h-ship">
+            @foreach (var s in Model.Shipping.ShippingMethods)
+            {
+                var val = s.ShippingMethodId + "___" + s.ShippingRateComputationMethodSystemName;
+                var sel = val.EqualsNoCase(f.ShippingOption);
+                var free = s.Fee == decimal.Zero;
+                <label class="ch-qc-opt@(sel ? " active" : "")">
+                    <input type="radio" name="ShippingOption" value="@val" checked="@sel" disabled="@locked" />
+                    <span>
+                        <span class="nm">@s.Name</span>
+                        @if (s.Description.HasValue())
+                        {
+                            <span class="ds">@Html.Raw(s.Description)</span>
+                        }
+                    </span>
+                    <span class="fee@(free ? " free" : "")">@(free ? "Free" : s.Fee.ToString())</span>
+                </label>
+            }
+        </div>
+        @if (locked && f.ShippingOption.HasValue())
+        {
+            <input type="hidden" name="ShippingOption" value="@f.ShippingOption" />
+        }
+    </section>
+}
+
+<section class="ch-qc-card" aria-labelledby="qc-h-pay" id="qc-pay" data-pay="@f.PaymentMethod" data-amount="@x.AmountMinor" data-authorised="@(locked ? "1" : "0")" data-notready="@(x.ShopNotReady ? "1" : "0")">
+    <h2 id="qc-h-pay"><span class="ch-qc-step">3</span>Payment</h2>
+    @if (x.ShopNotReady)
+    {
+        <p class="ch-qc-notready" role="alert">This shop is not ready to take orders online yet. Please contact the shop to place your order.</p>
+    }
+    else
+    {
+        if (Model.Err("PaymentMethod") != null)
+        {
+            <p class="text-danger small">@Model.Err("PaymentMethod")</p>
+        }
+        else if (Model.CodNote != null)
+        {
+            <p class="small ch-qc-codnote" style="background:#fff7e6;border-radius:10px;padding:8px 10px">@Model.CodNote</p>
+        }
+        if (locked)
+        {
+            <p class="ch-qc-ok">Your payment is authorised. Tap "Place order" to finish.</p>
+        }
+        <div role="radiogroup" aria-labelledby="qc-h-pay">
+            @foreach (var p in Model.Payment.PaymentMethods)
+            {
+                var sys = p.PaymentMethodSystemName;
+                var isStripe = IntlPayments.IsStripe(sys);
+                var isPayPal = IntlPayments.IsPayPal(sys);
+                var name = isStripe ? "Card" : isPayPal ? "PayPal" : p.Name;
+                string desc;
+                if (isStripe)
+                {
+                    desc = "Credit or debit card. Paid securely through Stripe." + (x.Inline ? "" : " You enter your card details on the next step.");
+                }
+                else if (isPayPal)
+                {
+                    desc = "Pay with your PayPal account." + (x.Inline ? "" : " You pay on the next step.");
+                }
+                else
+                {
+                    desc = p.FullDescription?.Value.NullEmpty()
+                        ?? LocalizationService.GetResource("Plugins.PaymentInfo." + sys, logIfNotFound: false, returnEmptyIfNotFound: true).NullEmpty()
+                        ?? p.Description;
+                }
+                <label class="ch-qc-opt@(p.Selected ? " active" : "")">
+                    <input type="radio" name="PaymentMethod" value="@sys" checked="@p.Selected" disabled="@locked" />
+                    @if (p.BrandUrl.HasValue())
+                    {
+                        <img class="brand" src="@Url.Content(p.BrandUrl)" alt="" loading="lazy" />
+                    }
+                    <span>
+                        <span class="nm">@name</span>
+                        @if (desc.HasValue())
+                        {
+                            <span class="ds">@Html.Raw(desc)</span>
+                        }
+                    </span>
+                    @if (p.Fee != decimal.Zero)
+                    {
+                        <span class="fee">+ @p.Fee</span>
+                    }
+                </label>
+                @if (p.Selected && p.InfoWidget != null && p.RequiresInteraction && !IntlPayments.IsGateway(sys))
+                {
+                    <div class="ch-qc-payinfo mb-2">@await p.InfoWidget.InvokeAsync(ViewContext)</div>
+                }
+            }
+        </div>
+        @if (locked && f.PaymentMethod.HasValue())
+        {
+            <input type="hidden" name="PaymentMethod" value="@f.PaymentMethod" />
+        }
+    }
+</section>
+
+<template id="qc-totals-src">@await Component.InvokeAsync("OrderTotals")</template>

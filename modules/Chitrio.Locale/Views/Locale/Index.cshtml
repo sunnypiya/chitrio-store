@@ -1,0 +1,27 @@
+@model HomeModel
+@{
+    Layout = "_LocaleLayout";
+}
+@if (Model.India)
+{
+    <div class="chl-card chl-pad">
+        <p>Tax and delivery for this shop are set on the GST and delivery pages of your shop settings.</p>
+    </div>
+}
+else
+{
+    <p class="chl-lead">Your shop is set up for <b>@Model.CountryName</b>. Prices are in <b>@Model.CurrencyCode</b>.</p>
+    <a class="chl-card chl-link" href="/chitrio/locale/tax">
+        <span><b>@(Model.Pack.Tax.Engine == "vat_inclusive" ? "VAT" : Model.Pack.Tax.Engine == "gst_hst_ca" ? "GST / HST" : "Sales tax")</b>
+        <small>@(Model.TaxRows == 0 ? "No tax is charged yet. Tap to add the places where you collect tax." : Model.TaxRows == 1 ? "1 rate set" : Model.TaxRows + " rates set")</small></span>
+        <i>&#8250;</i>
+    </a>
+    <a class="chl-card chl-link" href="/chitrio/locale/shipping">
+        <span><b>Shipping rates</b><small>@Model.ShippingLine</small></span>
+        <i>&#8250;</i>
+    </a>
+}
+<a class="chl-card chl-link" href="/chitrio/locale/email">
+    <span><b>Email alerts</b><small>@(Model.EmailReady ? "Order emails are on" : "Not set up yet. Tap to connect your email so you and your buyers get order emails.")</small></span>
+    <i>&#8250;</i>
+</a>

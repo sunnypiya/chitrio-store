@@ -34,13 +34,17 @@ public class PwaIncludeFilter : IAsyncActionFilter
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var hi = string.Equals(_workContext.WorkingLanguage?.UniqueSeoCode, "hi", StringComparison.OrdinalIgnoreCase);
+        // Country gate: India shops get today's defaults. Abroad there is no UPI line, and Cash on Delivery only where the pack allows it.
+        var gate = (context.HttpContext.RequestServices.GetService(typeof(Services.ChPack)) as Services.ChPack)?.Get() ?? Services.PackGate.India;
+        if (!gate.Hindi) hi = false;
 
         // Announcement bar: one compact line, messages rotate (demo notice first).
         var msgs = new List<string>();
         var notice = hi ? _settings.DemoNoticeHi.NullEmpty() ?? (_settings.DemoNotice == DefaultDemoNotice ? DefaultDemoNoticeHi : _settings.DemoNotice) : _settings.DemoNotice;
         if (notice.HasValue()) msgs.Add(notice);
         var ann = (hi ? _settings.AnnouncementHi.NullEmpty() : null) ?? _settings.Announcement.NullEmpty()
-            ?? (hi ? "कैश ऑन डिलीवरी उपलब्ध|UPI, कार्ड या कैश से भुगतान करें" : "Cash on Delivery available|Pay by UPI, cards or cash");
+            ?? (!gate.IsIndia ? (gate.CodAllowed ? "Cash on Delivery available" : "")
+                : hi ? "कैश ऑन डिलीवरी उपलब्ध|UPI, कार्ड या कैश से भुगतान करें" : "Cash on Delivery available|Pay by UPI, cards or cash");
         msgs.AddRange(ann.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         if (msgs.Count > 0)
         {
@@ -59,7 +63,8 @@ public class PwaIncludeFilter : IAsyncActionFilter
             var link = WebUtility.HtmlEncode(_settings.HeroLink.NullEmpty() ?? "#top-categories-title");
             var storeName = System.Text.RegularExpressions.Regex.Replace(_storeContext.CurrentStore?.Name ?? _settings.AppName ?? "", @"\s*\(Demo\)\s*$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
             var title = WebUtility.HtmlEncode((hi ? _settings.HeroTitleHi.NullEmpty() : null) ?? _settings.HeroTitle.NullEmpty() ?? storeName);
-            var sub = WebUtility.HtmlEncode((hi ? _settings.HeroSubtitleHi.NullEmpty() : null) ?? _settings.HeroSubtitle.NullEmpty() ?? (hi ? "ऑनलाइन ऑर्डर करें. UPI या कैश ऑन डिलीवरी से भुगतान करें." : "Order online. Pay by UPI or Cash on Delivery."));
+            var sub = WebUtility.HtmlEncode((hi ? _settings.HeroSubtitleHi.NullEmpty() : null) ?? _settings.HeroSubtitle.NullEmpty() ?? (!gate.IsIndia ? (gate.CodAllowed ? "Order online. Pay by card or Cash on Delivery." : "Order online in a few taps.")
+                : hi ? "ऑनलाइन ऑर्डर करें. UPI या कैश ऑन डिलीवरी से भुगतान करें." : "Order online. Pay by UPI or Cash on Delivery."));
             var cta = WebUtility.HtmlEncode((hi ? _settings.HeroCtaHi.NullEmpty() : null) ?? _settings.HeroCta.NullEmpty() ?? (hi ? "अभी खरीदें" : "Shop now"));
             var eyebrow = WebUtility.HtmlEncode(storeName);
             _widgetProvider.RegisterHtml("home_page_top", new HtmlString(
@@ -83,7 +88,7 @@ public class PwaIncludeFilter : IAsyncActionFilter
                 "<meta name=\"apple-mobile-web-app-status-bar-style\" content=\"default\" />" +
                 "<link rel=\"apple-touch-icon\" href=\"/Modules/Chitrio.Storefront/brand/apple-touch-icon.png\" />"));
 
-            var label = WebUtility.HtmlEncode(_loc.GetResource("Plugins.Chitrio.Storefront.InstallApp"));
+            var label = WebUtility.HtmlEncode(gate.Hindi ? _loc.GetResource("Plugins.Chitrio.Storefront.InstallApp") : "Install app");
             var close = WebUtility.HtmlEncode(_loc.GetResource("Common.Close"));
             _widgetProvider.RegisterHtml("end", new HtmlString(InstallHtml(label, close, color)));
         }

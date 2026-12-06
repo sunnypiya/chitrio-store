@@ -1,0 +1,210 @@
+[
+ {
+  "slug": "cotton-kurta-indigo",
+  "name": "Indigo Block Print Cotton Kurta",
+  "cat": "Women",
+  "price": 42,
+  "old": 54,
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "wkg": 0.3,
+  "sizeNote": "US sizes: XS (0-2), S (4-6), M (8-10), L (12-14), XL (16-18).",
+  "desc": "Straight cut kurta in soft indigo cotton with a white block print and side slits. Light, breathable and easy to wear to work or to brunch. Pants are not included.",
+  "care": "100% cotton. Machine wash cold with like colors, hang dry.",
+  "cat2": null,
+  "weight": ""
+ },
+ {
+  "slug": "chikankari-kurti",
+  "name": "Ivory Chikankari Kurta",
+  "cat": "Women",
+  "price": 58,
+  "old": 72,
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "wkg": 0.28,
+  "sizeNote": "US sizes: XS (0-2), S (4-6), M (8-10), L (12-14), XL (16-18).",
+  "desc": "Ivory kurta with tone on tone chikankari style embroidery and three quarter sleeves. A quiet, elegant piece for daytime gatherings. Wear it with palazzos or jeans.",
+  "care": "Cotton blend. Hand wash cold or use a gentle cycle in a mesh bag.",
+  "cat2": null,
+  "weight": ""
+ },
+ {
+  "slug": "flared-skirt",
+  "name": "Mustard Flared Midi Skirt",
+  "cat": "Women",
+  "price": 38,
+  "old": null,
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "wkg": 0.35,
+  "sizeNote": "US sizes: XS (0-2), S (4-6), M (8-10), L (12-14), XL (16-18).",
+  "desc": "Flared midi skirt in a warm mustard with side pockets and an elastic back waist. Pairs with a kurta top or a plain tee.",
+  "care": "Cotton. Machine wash cold, tumble dry low.",
+  "cat2": null,
+  "weight": ""
+ },
+ {
+  "slug": "anarkali-maroon",
+  "name": "Maroon Embroidered Anarkali Set",
+  "cat": "Festive",
+  "cat2": "Women",
+  "price": 129,
+  "old": 159,
+  "sizes": [
+   "XS",
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "wkg": 0.85,
+  "sizeNote": "US sizes: XS (0-2), S (4-6), M (8-10), L (12-14), XL (16-18).",
+  "desc": "Flared maroon anarkali with gold thread embroidery at the neck and cuffs, with a matching sheer dupatta. Made for weddings, Diwali parties and family photos.",
+  "care": "Silk blend. Dry clean only.",
+  "weight": ""
+ },
+ {
+  "slug": "banarasi-dupatta",
+  "name": "Red Banarasi Style Dupatta",
+  "cat": "Festive",
+  "cat2": "Women",
+  "price": 46,
+  "old": null,
+  "sizes": null,
+  "wkg": 0.25,
+  "sizeNote": "One size: about 90 x 36 inches.",
+  "desc": "Red dupatta with a woven gold floral pattern and tassel ends in the Banarasi style. Dresses up a plain kurta or lehenga in one step.",
+  "care": "Silk blend. Dry clean only. Store folded in a cotton cloth.",
+  "weight": ""
+ },
+ {
+  "slug": "nehru-jacket",
+  "name": "Navy Nehru Jacket",
+  "cat": "Festive",
+  "cat2": "Men",
+  "price": 74,
+  "old": 92,
+  "sizes": [
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "wkg": 0.45,
+  "sizeNote": "US sizes by chest: S (36), M (38-40), L (42-44), XL (46).",
+  "desc": "Navy Nehru jacket with a mandarin collar and a clean button front. Wear it over a kurta for a sangeet or over a shirt for a dinner. Kurta is not included.",
+  "care": "Polyester blend, fully lined. Dry clean only.",
+  "weight": ""
+ },
+ {
+  "slug": "linen-shirt",
+  "name": "Olive Linen Blend Shirt",
+  "cat": "Men",
+  "price": 44,
+  "old": 56,
+  "sizes": [
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "wkg": 0.25,
+  "sizeNote": "US sizes by chest: S (36), M (38-40), L (42-44), XL (46).",
+  "desc": "Relaxed olive shirt in a linen blend with a button down front and roll up sleeves. Cool in the Texas heat and smart enough for the office.",
+  "care": "Linen blend. Machine wash cold, warm iron.",
+  "cat2": null,
+  "weight": ""
+ },
+ {
+  "slug": "slim-jeans",
+  "name": "Slim Fit Dark Wash Jeans",
+  "cat": "Men",
+  "price": 52,
+  "old": null,
+  "sizes": [
+   "30",
+   "32",
+   "34",
+   "36"
+  ],
+  "wkg": 0.65,
+  "sizeNote": "US waist sizes in inches. Inseam 32 inches.",
+  "desc": "Slim fit jeans in a dark indigo wash with a little stretch. Five pockets and a mid rise.",
+  "care": "Cotton with stretch. Machine wash cold inside out.",
+  "cat2": null,
+  "weight": ""
+ },
+ {
+  "slug": "graphic-tee",
+  "name": "Paisley Graphic Tee",
+  "cat": "Men",
+  "price": 24,
+  "old": 29,
+  "sizes": [
+   "S",
+   "M",
+   "L",
+   "XL"
+  ],
+  "wkg": 0.2,
+  "sizeNote": "US sizes by chest: S (36), M (38-40), L (42-44), XL (46).",
+  "desc": "Soft white crew neck tee with a bright paisley inspired print on the chest. An easy everyday pick.",
+  "care": "100% cotton. Machine wash cold, do not iron on the print.",
+  "cat2": null,
+  "weight": ""
+ },
+ {
+  "slug": "kids-kurta-set",
+  "name": "Boys Yellow Kurta Pajama Set",
+  "cat": "Kids",
+  "cat2": "Festive",
+  "price": 36,
+  "old": 44,
+  "sizes": [
+   "2T-3T",
+   "4-5",
+   "6-7",
+   "8-10"
+  ],
+  "wkg": 0.3,
+  "sizeNote": "US kids sizes by age.",
+  "desc": "Yellow kurta with matching ivory pajama pants for boys. Soft on the skin and easy to move in at pujas, weddings and school culture days.",
+  "care": "Cotton blend. Machine wash cold on a gentle cycle.",
+  "weight": ""
+ },
+ {
+  "slug": "kids-frock",
+  "name": "Girls Pink Party Dress",
+  "cat": "Kids",
+  "price": 34,
+  "old": null,
+  "sizes": [
+   "2T-3T",
+   "4-5",
+   "6-7",
+   "8-10"
+  ],
+  "wkg": 0.3,
+  "sizeNote": "US kids sizes by age.",
+  "desc": "Pink party dress for girls with flutter sleeves and a full tulle skirt. Ready for birthdays and festive evenings. Hair bow is not included.",
+  "care": "Polyester with a cotton lining. Hand wash cold.",
+  "cat2": null,
+  "weight": ""
+ }
+]

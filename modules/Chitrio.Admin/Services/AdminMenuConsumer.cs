@@ -38,7 +38,7 @@ public class AdminMenuConsumer : IConsumer
         "DevTools", "Clickatell", "GoogleMerchantCenter", "PayPal", "AmazonPay", "Stripe"
     };
 
-    public void HandleEvent(MenuBuiltEvent message, ChitrioAdminSettings settings)
+    public void HandleEvent(MenuBuiltEvent message, ChitrioAdminSettings settings, ChPack pack)
     {
         if (message.Name != "Admin" || message.Root == null)
         {
@@ -48,6 +48,9 @@ public class AdminMenuConsumer : IConsumer
         try
         {
             var root = message.Root;
+            // Country gate: India shops keep today's menu. Abroad the shop needs its own gateways (card, PayPal) and tax rates,
+            // and the India-only module pages are not listed.
+            var gate = pack.Get();
 
             if (settings.SimpleMenu)
             {
@@ -57,6 +60,7 @@ public class AdminMenuConsumer : IConsumer
 
                 foreach (var id in ids)
                 {
+                    if (!gate.IsIndia && id == "tax-providers") continue;
                     var node = root.SelectNodeById(id);
                     node?.Parent?.Remove(node);
                 }
@@ -67,6 +71,10 @@ public class AdminMenuConsumer : IConsumer
                     foreach (var n in modules.Children.ToList())
                     {
                         var c = n.Value?.ControllerName;
+                        if (c != null && !gate.IsIndia && (c.Equals("PayPal", StringComparison.OrdinalIgnoreCase) || c.Equals("Stripe", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            continue;
+                        }
                         if (c != null && HiddenModuleControllers.Any(h => c.Equals(h, StringComparison.OrdinalIgnoreCase)))
                         {
                             modules.Remove(n);
@@ -78,6 +86,22 @@ public class AdminMenuConsumer : IConsumer
                 foreach (var top in root.Children.ToList())
                 {
                     TidySeparators(top);
+                }
+            }
+
+            if (!gate.IsIndia)
+            {
+                var mods = root.SelectNodeById("modules");
+                if (mods != null)
+                {
+                    foreach (var n in mods.Children.ToList())
+                    {
+                        var c = n.Value?.ControllerName ?? "";
+                        bool off = (c.Equals("RazorpayAdmin", StringComparison.OrdinalIgnoreCase) && !gate.Razorpay)
+                            || (c.Equals("CommerceAdmin", StringComparison.OrdinalIgnoreCase) && !gate.AnyIndiaCommerce)
+                            || (c.Equals("ChitrioWaAdmin", StringComparison.OrdinalIgnoreCase) && !gate.WhatsAppOrder && !gate.WhatsAppOptIn);
+                        if (off) mods.Remove(n);
+                    }
                 }
             }
 

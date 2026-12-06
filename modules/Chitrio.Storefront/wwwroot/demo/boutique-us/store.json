@@ -1,0 +1,28 @@
+{
+ "photos": "fashion",
+ "note": "English US demo set for Meera Boutique (Demo), Houston, Texas. Photos are the fashion set's own files (see gtm/international/build/DEMO_ASSETS.md).",
+ "categories": [
+  "Women",
+  "Men",
+  "Kids",
+  "Festive"
+ ],
+ "taxCategory": [
+  "Clothing",
+  "Apparel",
+  "Sales tax",
+  "Taxable goods",
+  "Taxable",
+  "Standard",
+  "General"
+ ],
+ "vertical": "fashion",
+ "heroImage": "/Modules/Chitrio.Storefront/demo/fashion/hero.webp",
+ "heroMobileImage": "/Modules/Chitrio.Storefront/demo/fashion/hero-16x9.webp",
+ "heroLink": "/festive/",
+ "heroTitle": "Festive wear, ready to ship",
+ "heroSubtitle": "Kurtas, dupattas and jackets for the whole family, picked by hand in Houston.",
+ "heroCta": "Shop festive",
+ "announcement": "Indian wear for women, men and kids|US sizes on every product|Ships from Houston, Texas",
+ "demoNotice": "Demo store: sample products, orders are not delivered"
+}

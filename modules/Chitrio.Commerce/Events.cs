@@ -18,13 +18,18 @@ public class Events : IConsumer
     public const string UpiPayUrlKey = "Chitrio.Upi.PayUrl";
 
     public async Task HandleEventAsync(OrderPlacedEvent message, SmartDbContext db, ISettingFactory settingFactory, IStoreContext storeContext,
-        Services.GstInvoiceService gst, Services.CodShieldService shield, Smartstore.Scheduling.ITaskStore taskStore, ILogger<Events> logger)
+        Services.GstInvoiceService gst, Services.CodShieldService shield, Services.ChPack pack, Smartstore.Scheduling.ITaskStore taskStore, ILogger<Events> logger)
     {
         var order = message.Order;
         var s = await settingFactory.LoadSettingsAsync<CommerceSettings>(order.StoreId);
+        var gate = await pack.GetAsync();
         var baseUrl = (storeContext.GetStoreById(order.StoreId) ?? storeContext.CurrentStore).GetBaseUrl().TrimEnd('/');
 
-        if (order.PaymentMethodSystemName == PaymentRulesFilter.CodSystemName && s.CodShieldEnabled)
+        if (!gate.CodShield && order.PaymentMethodSystemName == PaymentRulesFilter.CodSystemName)
+        {
+            // Country pack without COD confirmation (e.g. UAE): a plain Cash on Delivery order, nothing to do.
+        }
+        else if (order.PaymentMethodSystemName == PaymentRulesFilter.CodSystemName && s.CodShieldEnabled)
         {
             // COD shield: score this order from the shop's own history; low = normal, medium/high = the shop's action.
             try
@@ -55,7 +60,7 @@ public class Events : IConsumer
             db.OrderNotes.Add(order, "COD order: waiting for confirmation (buyer link or owner call) before dispatch.");
             await db.SaveChangesAsync();
         }
-        else if (order.PaymentMethodSystemName == UpiQrProvider.SystemName)
+        else if (gate.Upi && order.PaymentMethodSystemName == UpiQrProvider.SystemName)
         {
             order.GenericAttributes.Set(UpiPayUrlKey, $"{baseUrl}/upi/pay/{order.OrderGuid:N}");
             db.OrderNotes.Add(order, "UPI QR order: check the money in your UPI app, then press Mark as paid.");
@@ -63,6 +68,7 @@ public class Events : IConsumer
         }
 
         // The bill number is issued now, so bills are numbered in order sequence (GST rule 46), not when first opened.
+        if (!gate.Gst) return; // no GST bill outside India: the shop uses the normal order PDF
         try
         {
             await gst.IssueNumberAsync(order);

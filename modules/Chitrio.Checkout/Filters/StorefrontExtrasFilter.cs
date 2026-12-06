@@ -36,6 +36,7 @@ public class StorefrontExtrasFilter : IAsyncActionFilter
     private readonly Lazy<IOrderCalculationService> _orderCalc;
     private readonly CompanyInformationSettings _company;
     private readonly Lazy<Smartstore.Core.Common.Services.ICurrencyService> _currency;
+    private readonly CountryPackProvider _packs;
 
     public StorefrontExtrasFilter(
         ChitrioCheckoutSettings settings,
@@ -46,8 +47,10 @@ public class StorefrontExtrasFilter : IAsyncActionFilter
         Lazy<IShoppingCartService> cartService,
         Lazy<IOrderCalculationService> orderCalc,
         Lazy<Smartstore.Core.Common.Services.ICurrencyService> currency,
-        CompanyInformationSettings company)
+        CompanyInformationSettings company,
+        CountryPackProvider packs)
     {
+        _packs = packs;
         _settings = settings;
         _widgets = widgets;
         _settingService = settingService;
@@ -70,11 +73,17 @@ public class StorefrontExtrasFilter : IAsyncActionFilter
         var action = context.RouteData.Values["action"] as string;
         var storeName = _storeContext.CurrentStore.Name;
 
+        // Shops outside India: Order on WhatsApp only where the country pack keeps it, no India licence line in the footer.
+        var pack = await _packs.GetAsync();
+        var waOn = pack.Feature("whatsapp_order");
+        var dial = pack.IsIndia ? null : pack.Dial;
+        var addressLine = pack.IsIndia ? null : "Address:";
+
         if ("Product".EqualsNoCase(controller) && "ProductDetails".EqualsNoCase(action) && view.Model is ProductDetailsModel pd)
         {
             var url = context.HttpContext.Request.GetEncodedUrl().Split('?')[0];
             var price = pd.Price?.FinalPrice is { } fp && fp != decimal.Zero ? fp.ToString() : null;
-            var wa = pd.IsAvailable ? await WhatsAppOrder.BuildProductUrlAsync(_settingService, _settings, pd.Name, price, url, storeName, Hi) : null;
+            var wa = pd.IsAvailable && waOn ? await WhatsAppOrder.BuildProductUrlAsync(_settingService, _settings, pd.Name, price, url, storeName, Hi, dial, addressLine) : null;
 
             if (wa != null || _settings.ShareButtonEnabled)
             {
@@ -105,7 +114,7 @@ public class StorefrontExtrasFilter : IAsyncActionFilter
             var cart = await _cartService.Value.GetCartAsync(storeId: _storeContext.CurrentStore.Id);
             Money? sub = cart.HasItems ? (await _orderCalc.Value.GetShoppingCartSubtotalAsync(cart)).SubtotalWithDiscount : null;
             var subText = sub.HasValue ? _currency.Value.ConvertFromPrimaryCurrency(sub.Value.Amount, _workContext.WorkingCurrency).ToString() : null;
-            var wa = await WhatsAppOrder.BuildCartUrlAsync(_settingService, _settings, cm, subText, storeName, Hi);
+            var wa = waOn ? await WhatsAppOrder.BuildCartUrlAsync(_settingService, _settings, cm, subText, storeName, Hi, dial, addressLine) : null;
             if (wa != null)
             {
                 _widgets.RegisterWidget("order_summary_buttons_after", new PartialViewWidget("_CartWhatsApp", new ProductActionsModel { Hi = Hi, WhatsAppUrl = wa }, "Chitrio.Checkout"));
@@ -120,7 +129,7 @@ public class StorefrontExtrasFilter : IAsyncActionFilter
             var tel = new string(phone.Where(c => char.IsDigit(c) || c == '+').ToArray());
             parts.Add($"{(Hi ? "फ़ोन" : "Phone")}: <a href=\"tel:{WebUtility.HtmlEncode(tel)}\">{WebUtility.HtmlEncode(phone)}</a>");
         }
-        if (_settings.FssaiNumber.HasValue()) parts.Add($"FSSAI Lic. No. {WebUtility.HtmlEncode(_settings.FssaiNumber)}");
+        if (pack.IsIndia && _settings.FssaiNumber.HasValue()) parts.Add($"FSSAI Lic. No. {WebUtility.HtmlEncode(_settings.FssaiNumber)}");
         if (parts.Count > 0)
         {
             _widgets.RegisterHtml("footer_bottom", new HtmlString(

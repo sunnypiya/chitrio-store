@@ -4,7 +4,8 @@
     string title = Model.Hindi ? (tryon ? "मुझ पर ट्राई करें" : "अपनी जगह में देखें") : (tryon ? "Try it on me" : "See it in your place");
     string sub = Model.Hindi ? (tryon ? "अपनी फ़ोटो से देखें यह आप पर कैसा लगेगा" : "अपने कमरे या दुकान की फ़ोटो में देखें")
                              : (tryon ? "Mujh par try karein: see it on you from one photo" : "Apni jagah mein dekhein: see it in your room or shop");
-    string cfg = System.Text.Json.JsonSerializer.Serialize(new { mode = Model.Mode, productId = Model.ProductId, token = Model.Token, hi = Model.Hindi,
+    if (Model.PlainEnglish && !Model.Hindi) { sub = tryon ? "See how it looks on you from one photo" : "See it in your room or shop from one photo"; }
+    string cfg = System.Text.Json.JsonSerializer.Serialize(new { wa = Model.WhatsAppShare, mode = Model.Mode, productId = Model.ProductId, token = Model.Token, hi = Model.Hindi,
         name = Model.ProductName, start = Url.Content("~/chitrio-look/start"), status = Url.Content("~/chitrio-look/status/"), del = Url.Content("~/chitrio-look/delete/") });
 }
 <link rel="stylesheet" href="~/Modules/Chitrio.TryOn/chitrio-look.css?v=1" />

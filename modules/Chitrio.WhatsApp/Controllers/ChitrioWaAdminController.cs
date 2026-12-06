@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Net.Http;
 using System.Text.Json;
 using Chitrio.WhatsApp.Models;
@@ -37,12 +38,20 @@ public class ChitrioWaAdminController : ModuleController
             CartCoupon = settings.CartCoupon, ApiBaseUrl = settings.ApiBaseUrl,
             ApiKeyMasked = Mask(settings.ApiKey), UsesAiKey = !settings.ApiKey.HasValue(),
         };
+        var gate = HttpContext.RequestServices.GetRequiredService<ChPack>().Get();
+        m.ForThisCountry = gate.WhatsAppOrder || gate.WhatsAppOptIn;
+        m.HindiOk = gate.Hindi;
+        m.Dial = gate.Dial.NullEmpty() ?? "+";
+        if (!gate.Hindi) m.OwnerLanguage = "en";
         return View(m);
     }
 
     [HttpPost, SaveSetting, AuthorizeAdmin]
     public IActionResult Configure(ConfigurationModel model, ChitrioWaSettings settings)
     {
+        var gate = HttpContext.RequestServices.GetRequiredService<ChPack>().Get();
+        if (!gate.WhatsAppOrder && !gate.WhatsAppOptIn) return RedirectToAction(nameof(Configure));
+        if (!gate.Hindi) model.OwnerLanguage = "en";
         if (model.ApiBaseUrl.HasValue() && ChitrioWaClient.BaseUrlProblem(model.ApiBaseUrl) is { } p)
         {
             NotifyError(p);

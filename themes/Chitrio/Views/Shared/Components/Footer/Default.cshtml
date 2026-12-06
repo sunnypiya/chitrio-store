@@ -13,7 +13,17 @@
     var hi = WorkContext.WorkingLanguage.UniqueSeoCode == "hi";
     string L(string en, string h) => hi ? h : en;
     var wa = new string((await SettingService.GetSettingByKeyAsync<string>("ChitrioStoreSettings.WhatsAppNumber", "")).EmptyNull().Where(char.IsDigit).ToArray());
-    if (wa.Length == 10) { wa = "91" + wa; }
+    await Html.RenderPartialAsync("_ChGate");
+    var chg = (IDictionary<string, string>)Context.Items["ChGate"];
+    bool gIndia = chg["india"] == "1", gCod = chg["cod"] == "1", gUpi = chg["upi"] == "1";
+    if (gIndia) { if (wa.Length == 10) { wa = "91" + wa; } }
+    else
+    {
+        // Abroad: the chat button only where the country pack has WhatsApp ordering; local numbers get the pack's dial code.
+        if (chg["whatsapp"] != "1") { wa = ""; }
+        else if (wa.Length > 0 && chg["dial"].Length > 0 && !wa.StartsWith(chg["dial"])) { wa = chg["dial"] + wa.TrimStart('0'); }
+    }
+    var taxIdLabel = gIndia ? "GSTIN" : chg["taxId"];
     var waText = Uri.EscapeDataString(L("Hello " + Model.StoreName + ", I want to place an order.", "नमस्ते " + Model.StoreName + ", मुझे ऑर्डर करना है।"));
     var path = Context.Request.Path.Value.EmptyNull().ToLowerInvariant();
     var noTabbar = path.StartsWith("/checkout") || path.StartsWith("/cart") || path.StartsWith("/razorpay") || path.StartsWith("/login") || path.StartsWith("/register");
@@ -27,6 +37,7 @@
     var promoPlan = (await SettingService.GetSettingByKeyAsync<string>("ChitrioStoreSettings.PlanKey", "")).EmptyNull().Trim().ToLowerInvariant();
     var promoHide = promoPlan == "pro" && await SettingService.GetSettingByKeyAsync<bool>("ChitrioStoreSettings.HidePromoFooter", false);
     var promoUrl = "https://chitrio.com/vyapar-saathi?src=shop" + (promoSlug.Length > 0 ? "&s=" + promoSlug : "");
+    if (!gIndia) { promoUrl = "https://chitrio.com/store-ai/" + (chg["country"] == "AE" ? "uae" : chg["country"].ToLowerInvariant()) + "?src=shop" + (promoSlug.Length > 0 ? "&s=" + promoSlug : ""); }
     
     if (showLinks && Assets.JsonLd.TryGetFragment("Organization", out var org))
     {
@@ -36,12 +47,24 @@
 
 <footer id="footer" class="@(inverseFooter ? "footer-inverse" : "footer-light")">
 
+    @if (gIndia || gCod || chg["cards"] == "1" || chg["paypal"] == "1")
+    {
     <div class="ch-footer-pay">
         <div class="container">
             <span class="ch-footer-pay-title"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>@L("100% secure payments", "100% सुरक्षित भुगतान")</span>
+            @if (gIndia)
+            {
             <span class="ch-pay-pill">UPI</span><span class="ch-pay-pill">RuPay</span><span class="ch-pay-pill">Visa</span><span class="ch-pay-pill">Mastercard</span><span class="ch-pay-pill">@L("Cash on Delivery", "कैश ऑन डिलीवरी")</span>
+            }
+            else
+            {
+            @if (chg["cards"] == "1") { <span class="ch-pay-pill">Visa</span><span class="ch-pay-pill">Mastercard</span><span class="ch-pay-pill">American Express</span> }
+            @if (chg["paypal"] == "1") { <span class="ch-pay-pill">PayPal</span> }
+            @if (gCod) { <span class="ch-pay-pill">Cash on Delivery</span> }
+            }
         </div>
     </div>
+    }
 
     <zone name="footer_top"></zone>
 
@@ -223,9 +246,9 @@
                 </div>
 
                 <div class="chitrio-legal">
-                    @if (gstin.HasValue())
+                    @if (gstin.HasValue() && taxIdLabel.HasValue())
                     {
-                        <span>GSTIN: @gstin</span><span class="mx-1">|</span>
+                        <span>@taxIdLabel: @gstin</span><span class="mx-1">|</span>
                     }
                     @* AGPL section 13: every shop links to the source code of the store software it runs (licence: GNU AGPL v3). *@
                     <a href="@sourceUrl" target="_blank" rel="noopener">@L("Source code", "सोर्स कोड")</a>

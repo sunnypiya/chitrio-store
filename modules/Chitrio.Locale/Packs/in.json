@@ -1,0 +1,19 @@
+{
+  "key": "in", "country": "IN", "version": 1, "name": "India",
+  "locale": { "default": "en-IN", "offered": ["en-IN", "hi-IN"], "rtl": false },
+  "time": { "default_tz": "Asia/Kolkata", "week_start": "mon", "date_format": "dd-MM-yyyy" },
+  "currency": { "primary": "INR", "name": "Indian Rupee", "display_locale": "en-IN", "format": "₹#,##0", "prices_include_tax": true },
+  "tax": { "engine": "gst_in", "id_label": "GSTIN", "id_required": false, "rates": [], "demo_rates": [] },
+  "address": { "fields": ["name", "phone", "postal", "line1", "landmark", "city", "state"],
+               "required": ["name", "phone", "postal", "line1", "city", "state"],
+               "labels": { "postal": "Pincode", "state": "State" },
+               "postal": { "regex": "^[1-9][0-9]{5}$", "lookup": "in_pincode", "keyboard": "numeric", "placeholder": "110001" },
+               "state_source": "smartstore_stateprovince" },
+  "phone": { "dial": "+91", "national_regex": "^[6-9][0-9]{9}$", "required": true, "placeholder": "98765 43210" },
+  "payments": { "gateways": ["razorpay"], "cod": { "allowed": true }, "instant_qr": "upi" },
+  "shipping": { "engines": ["postal_list", "flat_zone"], "couriers": ["shiprocket"] },
+  "legal": { "pages": ["terms", "privacy", "refund", "shipping"], "templates": "in" },
+  "notify": { "channels": ["whatsapp", "email"] },
+  "units": { "weight": "kg", "length": "cm" },
+  "features": { "cod_shield": true, "upi": true, "gst": true, "pincode": true, "shiprocket": true, "razorpay": true, "whatsapp_order": true, "whatsapp_optin": true, "hindi": true }
+}

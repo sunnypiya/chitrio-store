@@ -16,6 +16,7 @@ internal class Startup : StarterBase
     {
         services.AddHttpClient(PincodeService.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(4));
         services.AddScoped<PincodeService>();
+        services.AddScoped<CountryPackProvider>();
         services.AddTransient<NewsFeedBlockHandler>();
         services.ConfigureHttpClientDefaults(b => b.AddHttpMessageHandler<NewsFeedBlockHandler>());
 

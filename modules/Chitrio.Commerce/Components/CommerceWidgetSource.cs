@@ -8,8 +8,13 @@ namespace Chitrio.Commerce.Components;
 public class CommerceWidgetSource : IWidgetSource
 {
     private readonly IHttpContextAccessor _http;
+    private readonly Services.ChPack _pack;
 
-    public CommerceWidgetSource(IHttpContextAccessor http) => _http = http;
+    public CommerceWidgetSource(IHttpContextAccessor http, Services.ChPack pack)
+    {
+        _http = http;
+        _pack = pack;
+    }
 
     public int Order => 500;
 
@@ -21,10 +26,10 @@ public class CommerceWidgetSource : IWidgetSource
 
         switch (zone.Name)
         {
-            case "productdetails_delivery_check" when isPublicArea:
+            case "productdetails_delivery_check" when isPublicArea && _pack.Get().Pincode:
                 result = new Widget[] { new ComponentWidget(typeof(ChPincodeViewComponent), new { place = "product" }) };
                 break;
-            case "order_summary_totals_before" when isPublicArea && controller.EqualsNoCase("ShoppingCart") && action.EqualsNoCase("Cart"):
+            case "order_summary_totals_before" when isPublicArea && controller.EqualsNoCase("ShoppingCart") && action.EqualsNoCase("Cart") && _pack.Get().Pincode:
                 result = new Widget[] { new ComponentWidget(typeof(ChPincodeViewComponent), new { place = "cart" }) };
                 break;
             case "checkout_completed_top" when isPublicArea:
@@ -33,7 +38,7 @@ public class CommerceWidgetSource : IWidgetSource
             case "orderdetails_page_overview" when isPublicArea:
                 result = new Widget[] { new ComponentWidget(typeof(ChOrderExtrasViewComponent), new { place = "details" }) };
                 break;
-            case "order_edit_top" when !isPublicArea:
+            case "order_edit_top" when !isPublicArea && (_pack.Get().AnyIndiaCommerce || _pack.Get().CodAllowed):
                 result = new Widget[] { new ComponentWidget(typeof(ChAdminOrderViewComponent)) };
                 break;
         }

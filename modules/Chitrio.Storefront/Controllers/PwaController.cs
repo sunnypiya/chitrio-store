@@ -57,6 +57,19 @@ public class PwaController : SmartController
     public IActionResult Offline()
     {
         var name = System.Net.WebUtility.HtmlEncode(_settings.AppName.NullEmpty() ?? Services.StoreContext.CurrentStore.Name);
+        // Country gate: plain English outside India.
+        if ((HttpContext.RequestServices.GetService(typeof(Chitrio.Storefront.Services.ChPack)) as Chitrio.Storefront.Services.ChPack)?.Get().Hindi == false)
+        {
+            return Content($$"""
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{name}}</title><meta name="theme-color" content="#e3660b">
+<style>body{margin:0;font-family:"Segoe UI",system-ui,Roboto,Arial,sans-serif;background:#fff7ef;color:#3a1d10;display:flex;min-height:100vh;align-items:center;justify-content:center;text-align:center}
+.b{max-width:340px;padding:24px}img{width:84px;height:84px;border-radius:20px}h1{font-size:22px;margin:16px 0 8px}p{color:#6d5d50;line-height:1.5}
+button{margin-top:12px;border:0;border-radius:999px;background:#e3660b;color:#fff;font-weight:600;padding:12px 22px;font-size:15px}</style></head>
+<body><div class="b"><img src="/Modules/Chitrio.Storefront/brand/icon-192.png" alt=""><h1>You are offline</h1>
+<p>No internet connection. {{name}} opens again as soon as you are back online.</p><button onclick="location.reload()">Try again</button></div></body></html>
+""", "text/html; charset=utf-8");
+        }
         var html = $$"""
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{name}}</title><meta name="theme-color" content="#e3660b">

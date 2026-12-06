@@ -11,5 +11,6 @@ internal class Startup : StarterBase
     {
         services.AddHttpClient(RazorpayClient.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(30));
         services.AddScoped<RazorpayClient>();
+        services.AddScoped<ChPack>();
     }
 }

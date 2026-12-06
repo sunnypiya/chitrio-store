@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Net;
 using System.Text;
 using Chitrio.WhatsApp.Services;
@@ -124,7 +125,8 @@ public class ChitrioWaController : PublicController
 
     private static string Self(int id, long e, string s, string msg) => $"/chitrio/wa/o/{id}?e={e}&s={Uri.EscapeDataString(s)}&msg={msg}";
 
-    private bool Hi => _settings.OwnerLanguage is not "en";
+    private PackGate Gate => HttpContext.RequestServices.GetRequiredService<ChPack>().Get();
+    private bool Hi => _settings.OwnerLanguage is not "en" && Gate.Hindi;
     private string T2(string hi, string en) => Hi ? hi : en;
     private static string H(string s) => WebUtility.HtmlEncode(s ?? "");
 
@@ -248,6 +250,7 @@ public class ChitrioWaController : PublicController
     [HttpPost("chitrio/wa/optin"), IgnoreAntiforgeryToken]
     public async Task<IActionResult> OptIn(bool optin, string phone)
     {
+        if (!Gate.WhatsAppOptIn) return NotFound();
         // Same-site only: the box posts from the checkout page.
         var origin = Request.Headers.Origin.ToString().NullEmpty() ?? Request.Headers.Referer.ToString();
         if (!Uri.TryCreate(origin, UriKind.Absolute, out var o) || !string.Equals(o.Host, Request.Host.Host, StringComparison.OrdinalIgnoreCase))

@@ -1,0 +1,22 @@
+{
+  "key": "us", "country": "US", "version": 1, "name": "United States",
+  "locale": { "default": "en-US", "offered": ["en-US"], "rtl": false },
+  "time": { "default_tz": "America/Chicago", "week_start": "sun", "date_format": "MM/dd/yyyy" },
+  "currency": { "primary": "USD", "name": "US Dollar", "display_locale": "en-US", "format": "$#,##0.00", "prices_include_tax": false },
+  "tax": { "engine": "sales_tax_simple", "id_label": "", "id_required": false, "shipping_taxable": false, "category": "Sales tax",
+           "label_incl": "incl. tax", "label_excl": "plus sales tax", "rates": [],
+           "demo_rates": [ { "state": "TX", "rate": 8.25 } ],
+           "owner_note": "You choose the states where you collect sales tax and the rate for each. We do not work out where you must collect tax. Ask your accountant if you are not sure." },
+  "address": { "fields": ["name", "email", "phone", "line1", "line2", "city", "state", "postal"],
+               "required": ["name", "email", "line1", "city", "state", "postal"],
+               "labels": { "postal": "ZIP code", "state": "State", "line1": "Street address", "line2": "Apt, suite (optional)", "city": "City" },
+               "postal": { "regex": "^\\d{5}(-\\d{4})?$", "lookup": "none", "keyboard": "numeric", "placeholder": "77001" },
+               "state_source": "smartstore_stateprovince" },
+  "phone": { "dial": "+1", "national_regex": "^[2-9]\\d{9}$", "required": false, "placeholder": "(555) 123-4567" },
+  "payments": { "gateways": ["stripe", "paypal"], "cod": { "allowed": false }, "instant_qr": null },
+  "shipping": { "engines": ["flat_zone"], "couriers": [], "standard_rate": 5.00, "free_above": 0, "standard_name": "Standard shipping", "pickup_name": "Local pickup" },
+  "legal": { "pages": ["terms", "privacy", "refund", "shipping"], "templates": "us" },
+  "notify": { "channels": ["email"] },
+  "units": { "weight": "lb", "length": "inch" },
+  "features": { "cod_shield": false, "upi": false, "gst": false, "pincode": false, "shiprocket": false, "razorpay": false, "whatsapp_order": false, "whatsapp_optin": false, "hindi": false }
+}

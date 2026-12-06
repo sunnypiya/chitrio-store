@@ -8,6 +8,9 @@ public class LookWidgetModel
     public string Mode { get; set; }
     public string Token { get; set; }
     public bool Hindi { get; set; }
+    /// <summary>Country gate: true outside India (no Hinglish lines).</summary>
+    public bool PlainEnglish { get; set; }
+    public bool WhatsAppShare { get; set; } = true;
     public string ProductName { get; set; }
 }
 

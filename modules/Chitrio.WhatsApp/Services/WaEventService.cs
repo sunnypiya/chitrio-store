@@ -25,8 +25,17 @@ public class WaEventService
     private readonly IStoreContext _storeContext;
     private readonly ILogger<WaEventService> _logger;
 
-    public WaEventService(SmartDbContext db, ChitrioWaClient client, IStoreContext storeContext, ILogger<WaEventService> logger)
+    private readonly ChPack _pack;
+    private PackGate _gate = PackGate.India;
+
+    /// <summary>Owner alerts in English when the owner picked it, and always where the country pack has no Hindi.</summary>
+    private bool OwnerEn(ChitrioWaSettings s) => s.OwnerLanguage is "en" || !_gate.Hindi;
+    /// <summary>The shop's own currency for amounts that are not on an order (cart total, COD saving).</summary>
+    private string ShopCurrency => _gate.Currency.NullEmpty() ?? _storeContext.CurrentStore?.DefaultCurrency?.CurrencyCode ?? "INR";
+
+    public WaEventService(SmartDbContext db, ChitrioWaClient client, IStoreContext storeContext, ILogger<WaEventService> logger, ChPack pack)
     {
+        _pack = pack;
         _db = db;
         _client = client;
         _storeContext = storeContext;
@@ -48,7 +57,7 @@ public class WaEventService
         name = store.Name,
         url = BaseUrl(store),
         owner_phone = s.OwnerPhone.NullEmpty(),
-        lang = s.OwnerLanguage is "en" ? "en" : "hi",
+        lang = OwnerEn(s) ? "en" : "hi",
     };
 
     private async Task<string> CultureOfAsync(int languageId) =>
@@ -58,7 +67,7 @@ public class WaEventService
     public async Task<object> OrderBodyAsync(Order o, Store store, ChitrioWaSettings s, string stage, bool buyerOptIn, bool notifyOwner)
     {
         string buyerLang = WaStage.Lang(await CultureOfAsync(o.CustomerLanguageId));
-        bool ownerHi = s.OwnerLanguage is not "en";
+        bool ownerHi = !OwnerEn(s);
         var addr = o.ShippingAddress ?? o.BillingAddress;
         var items = WaStage.Items(o.OrderItems.Select(i => (i.Product?.Name ?? "", i.Quantity)), 100, ownerHi);
         var ship = o.Shipments.OrderByDescending(x => x.CreatedOnUtc).FirstOrDefault();
@@ -122,6 +131,10 @@ public class WaEventService
         var errors = new List<string>();
         int placed = 0, stages = 0, carts = 0;
         if (!s.Enabled || !s.LinkSecret.HasValue()) return new RunResult(0, 0, 0, errors);
+        // Country gate. US / Canada: no WhatsApp at all (alerts go by email), nothing is reported. UAE and India: on.
+        _gate = await _pack.GetAsync();
+        if (!_gate.WhatsAppOrder && !_gate.WhatsAppOptIn) return new RunResult(0, 0, 0, errors);
+        bool buyerOk = _gate.WhatsAppOptIn;
         var store = _storeContext.CurrentStore;
         var now = DateTime.UtcNow;
         var since = s.ActiveSinceUtc ?? now;
@@ -134,8 +147,8 @@ public class WaEventService
         {
             var o = await Orders(store.Id).FirstOrDefaultAsync(x => x.Id == id, ct);
             if (o == null) continue;
-            bool optIn = s.BuyerUpdates && await CustomerOptedInAsync(o.CustomerId);
-            var r = await _client.SendAsync(s, store.Id, HttpMethod.Post, "order", await OrderBodyAsync(o, store, s, null, optIn, s.OwnerAlerts), ct);
+            bool optIn = buyerOk && s.BuyerUpdates && await CustomerOptedInAsync(o.CustomerId);
+            var r = await _client.SendAsync(s, store.Id, HttpMethod.Post, "order", await OrderBodyAsync(o, store, s, null, optIn, s.OwnerAlerts && _gate.WhatsAppOrder), ct);
             if (!r.Ok) { errors.Add($"order {id}: {r.Error}"); if (r.Status is 0 or >= 500 or 429) break; continue; }
             o.GenericAttributes.Set(WaStage.GaPlacedSent, now.ToString("o"));
             o.GenericAttributes.Set(WaStage.GaBuyerOptIn, optIn);
@@ -149,7 +162,7 @@ public class WaEventService
         }
 
         // 2. Buyer updates: shipped / delivered / cancelled, forward only, opted-in buyers only.
-        if (s.BuyerUpdates)
+        if (s.BuyerUpdates && buyerOk)
         {
             var optedOrders = await _db.GenericAttributes.AsNoTracking()
                 .Where(g => g.KeyGroup == nameof(Order) && g.Key == WaStage.GaBuyerOptIn && g.Value == "True")
@@ -171,7 +184,7 @@ public class WaEventService
         }
 
         // 3. Carts left behind: step 1 after CartFirstHours, step 2 after CartSecondHours. Opted-in buyers with a number only.
-        if (s.CartReminder)
+        if (s.CartReminder && buyerOk)
         {
             int h1 = Math.Clamp(s.CartFirstHours, 1, 12), h2 = Math.Clamp(s.CartSecondHours, h1 + 1, 72);
             var lines = await _db.ShoppingCartItems.AsNoTracking()
@@ -209,8 +222,8 @@ public class WaEventService
                     shop = Shop(store, s),
                     buyer = new { name = c.BillingAddress?.FirstName ?? c.FirstName, phone, opted_in = true, lang },
                     @ref = $"{c.Id}:{stamp}",
-                    items = WaStage.Items(items.Select(i => (i.Product?.Name ?? "", i.Quantity)), 80, (lang ?? s.OwnerLanguage) == "hi"),
-                    total = WaStage.Money(total, "INR"),
+                    items = WaStage.Items(items.Select(i => (i.Product?.Name ?? "", i.Quantity)), 80, (lang ?? (OwnerEn(s) ? "en" : "hi")) == "hi"),
+                    total = WaStage.Money(total, ShopCurrency),
                     step,
                     coupon = step == 2 ? s.CartCoupon.NullEmpty() : null,
                     link = WaLinks.Build(BaseUrl(store), s.LinkSecret, WaLinks.Cart, c.Id, WaLinks.CartTtl, now),
@@ -225,7 +238,7 @@ public class WaEventService
         }
 
         // 4. COD shield: risky COD buyers confirm on the shop's own WhatsApp (and get one reminder when the shop reminds).
-        if (s.CodConfirmMessages) await CodAsksAsync(s, store, now, errors, ct);
+        if (s.CodConfirmMessages && buyerOk && _gate.CodShield) await CodAsksAsync(s, store, now, errors, ct);
 
         if (errors.Count > 0) _logger.LogWarning("Chitrio WhatsApp: {Count} event(s) not reported: {First}", errors.Count, errors[0]);
         return new RunResult(placed, stages, carts, errors);
@@ -269,7 +282,7 @@ public class WaEventService
             var addr = o.BillingAddress ?? o.ShippingAddress;
             string total = WaStage.Money(o.OrderTotal * (o.CurrencyRate > 0 ? o.CurrencyRate : 1), o.CustomerCurrencyCode);
             decimal amt = kind == "prepaid" ? ga.Get<decimal>(WaCod.PrepaidOffKey) : kind == "advance" ? ga.Get<decimal>(WaCod.AdvanceKey) : 0;
-            string amount = amt > 0 ? WaStage.Money(amt, "INR") : null;
+            string amount = amt > 0 ? WaStage.Money(amt, ShopCurrency) : null;
             var links = new Dictionary<string, string>
             {
                 ["confirm"] = link + "&a=yes",
@@ -284,7 +297,7 @@ public class WaEventService
                 string why = !optIn ? "buyer did not opt in to WhatsApp, not sent" : "test mode, not sent";
                 var urls = kind switch { "reminder" => new[] { link }, "prepaid" => new[] { link, links["confirm"] }, "advance" => new[] { link, links["cancel"] }, _ => new[] { links["confirm"], links["cancel"] } };
                 var btn = string.Join(" | ", buttons.Select((b, i) => $"[{b}] {(i < urls.Length ? urls[i] : link)}"));
-                _db.OrderNotes.Add(o, $"WhatsApp COD {kind} ({why}): template {template} ({lang}) to {Mask(addr?.PhoneNumber)}: " + text + " " + btn, false);
+                _db.OrderNotes.Add(o, $"WhatsApp COD {kind} ({why}): template {template} ({lang}) to {Mask(addr?.PhoneNumber, _gate.Dial)}: " + text + " " + btn, false);
                 ga.Set(GaCodDry, $"{template}|{lang}|{(optIn ? "opted-in" : "no-opt-in")}");
             }
             else
@@ -307,9 +320,9 @@ public class WaEventService
         }
     }
 
-    private static string Mask(string phone)
+    private static string Mask(string phone, string dial = "+91")
     {
         var d = new string((phone ?? "").Where(char.IsDigit).ToArray());
-        return d.Length >= 4 ? "+91 ••••• " + d[^4..] : "(no number)";
+        return d.Length >= 4 ? (dial.NullEmpty() ?? "+") + " ••••• " + d[^4..] : "(no number)";
     }
 }

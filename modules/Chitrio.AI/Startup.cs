@@ -20,6 +20,7 @@ internal class Startup : StarterBase
             .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false });
         services.AddScoped<ChitrioAiClient>();
         services.AddScoped<ChitrioVideoService>();
+        services.AddScoped<Services.ChPack>();
 
         // Buttons on the admin product list, create and edit pages.
         services.Configure<MvcOptions>(o =>

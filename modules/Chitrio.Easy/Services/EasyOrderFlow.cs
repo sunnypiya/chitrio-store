@@ -106,10 +106,13 @@ public static class EasyOrderFlow
     }
 
     /// <summary>India time (no DST): start of "today" in UTC.</summary>
-    public static DateTime TodayStartUtc(DateTime utcNow)
+    public static DateTime TodayStartUtc(DateTime utcNow) => TodayStartUtc(utcNow, 330);
+
+    /// <summary>Start of the shop's local "today" in UTC for a shop <paramref name="offsetMinutes"/> ahead of UTC.</summary>
+    public static DateTime TodayStartUtc(DateTime utcNow, int offsetMinutes)
     {
-        var ist = utcNow.AddMinutes(330);
-        return ist.Date.AddMinutes(-330);
+        var local = utcNow.AddMinutes(offsetMinutes);
+        return local.Date.AddMinutes(-offsetMinutes);
     }
 
     public static string Ago(string lang, DateTime createdUtc, DateTime utcNow)

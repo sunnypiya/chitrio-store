@@ -1,0 +1,81 @@
+@model EmailModel
+@{
+    Layout = "_LocaleLayout";
+}
+<div class="chl-note @(Model.Ready ? "ok" : "")">
+    @if (Model.Ready)
+    {
+        <b>Order emails are on.</b>
+        <p>You and the buyer get an email for every new order. They are sent through your own email account.</p>
+    }
+    else
+    {
+        <b>Order emails are not set up yet.</b>
+        <p>Connect the email account of your shop once. After that you and the buyer get an email for every new order. Your email provider gives you the four details below (search for "SMTP settings" in their help).</p>
+        @if (Model.Waiting > 0)
+        {
+            <p>@Model.Waiting email@(Model.Waiting == 1 ? " is" : "s are") waiting and will go out when this is done.</p>
+        }
+    }
+</div>
+<form class="chl-form" method="post" action="/chitrio/locale/email" autocomplete="off">
+    @Html.AntiForgeryToken()
+    <div class="chl-card chl-pad">
+        <div class="chl-field">
+            <label for="fromAddress">Your shop's email address</label>
+            <input type="email" id="fromAddress" name="fromAddress" value="@Model.FromAddress" maxlength="200" required />
+            <small>Buyers see this as the sender.</small>
+        </div>
+        <div class="chl-field">
+            <label for="fromName">Sender name</label>
+            <input type="text" id="fromName" name="fromName" value="@Model.FromName" maxlength="120" />
+        </div>
+        <div class="chl-field">
+            <label for="alertTo">Send my order alerts to (optional)</label>
+            <input type="email" id="alertTo" name="alertTo" value="@Model.AlertTo" maxlength="200" placeholder="Same as the shop's email address" />
+        </div>
+    </div>
+    <h2 class="chl-h">Mail server (SMTP)</h2>
+    <div class="chl-card chl-pad">
+        <div class="chl-row wide">
+            <div class="chl-field">
+                <label for="host">Server</label>
+                <input type="text" id="host" name="host" value="@Model.Host" maxlength="200" placeholder="smtp.example.com" autocapitalize="none" spellcheck="false" required />
+            </div>
+            <div class="chl-field">
+                <label for="port">Port</label>
+                <input type="number" id="port" name="port" value="@Model.Port" min="1" max="65535" inputmode="numeric" required />
+            </div>
+        </div>
+        <div class="chl-field">
+            <label for="username">User name</label>
+            <input type="text" id="username" name="username" value="@Model.Username" maxlength="200" autocapitalize="none" spellcheck="false" autocomplete="off" />
+        </div>
+        <div class="chl-field">
+            <label for="password">Password</label>
+            <input type="password" id="password" name="password" value="" maxlength="200" autocomplete="new-password" placeholder="@(Model.HasPassword ? "Saved. Leave empty to keep it." : "")" />
+            <small>Many providers need an "app password" here, not your normal password.</small>
+        </div>
+    </div>
+    <div class="chl-actions">
+        <button type="submit" class="chl-btn" name="send" value="save">Save</button>
+        <button type="submit" class="chl-btn ghost" name="send" value="test">Save and send a test email</button>
+    </div>
+</form>
+@if (Model.Recent.Count > 0)
+{
+    <h2 class="chl-h">Latest emails</h2>
+    <div class="chl-card">
+        <table class="chl-table">
+            <tbody>
+            @foreach (var e in Model.Recent)
+            {
+                <tr>
+                    <td><b>@e.Subject.Truncate(60, "...")</b><small>@e.To.Truncate(60, "...")</small></td>
+                    <td class="num"><span class="chl-tag @(e.Sent ? "ok" : "")">@(e.Sent ? "Sent" : "Waiting")</span></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+}

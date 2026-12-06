@@ -20,4 +20,8 @@ public class ConfigurationModel : ModelBase
     [LocalizedDisplay("*ApiKey")] public string ApiKey { get; set; }
     public string ApiKeyMasked { get; set; }
     public bool UsesAiKey { get; set; }
+    /// <summary>Country gate (India: all true).</summary>
+    public bool ForThisCountry { get; set; } = true;
+    public bool HindiOk { get; set; } = true;
+    public string Dial { get; set; } = "+91";
 }

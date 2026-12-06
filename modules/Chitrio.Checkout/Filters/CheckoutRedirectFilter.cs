@@ -28,6 +28,18 @@ public class CheckoutRedirectFilter : IAsyncActionFilter
         _urlHelperFactory = urlHelperFactory;
     }
 
+    static bool IsHandoff(HttpContext http)
+    {
+        try
+        {
+            return http.Session?.GetString(QuickCheckoutController.HandoffKey) == "1";
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         if (!_settings.OnePageEnabled)
@@ -43,6 +55,14 @@ public class CheckoutRedirectFilter : IAsyncActionFilter
 
         if ("Checkout".EqualsNoCase(controller) && isGet && _steps.Contains(action ?? ""))
         {
+            // Shops outside India, card / PayPal not taken on the one-page checkout: after our page the gateway's own
+            // payment and confirm steps finish the order. Every other step still goes back to the one-page checkout.
+            if (("PaymentMethod".EqualsNoCase(action) || "Confirm".EqualsNoCase(action)) && IsHandoff(context.HttpContext))
+            {
+                await next();
+                return;
+            }
+
             context.Result = new RedirectResult(Target());
             return;
         }

@@ -5,6 +5,7 @@ using Chitrio.Commerce.Providers;
 using Chitrio.Commerce.Services;
 using Chitrio.Commerce.Settings;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using Smartstore.ComponentModel;
 using Smartstore.Core.Checkout.Payment;
 using Smartstore.Core.Checkout.Shipping;
@@ -41,12 +42,16 @@ public class CommerceAdminController : ModuleController
 
     int StoreId => Services.StoreContext.CurrentStore.Id;
 
+    /// <summary>Country gate for this request (India shops: everything on).</summary>
+    Task<PackGate> GateAsync() => HttpContext.RequestServices.GetRequiredService<ChPack>().GetAsync();
+
     [LoadSetting, AuthorizeAdmin]
     public async Task<IActionResult> Configure(CommerceSettings settings)
     {
         var model = MiniMapper.Map<CommerceSettings, ConfigurationModel>(settings);
         model.ShiprocketPassword = null; // never sent back to the browser
         model.CodShieldIsOn = settings.CodShieldEnabled;
+        model.Gate = await GateAsync();
         await FillStatusAsync(model, settings);
         return View(model);
     }
@@ -54,6 +59,8 @@ public class CommerceAdminController : ModuleController
     [HttpPost, SaveSetting, AuthorizeAdmin]
     public async Task<IActionResult> Configure(ConfigurationModel model, CommerceSettings settings)
     {
+        // Outside India this page has no form (nothing here applies to the shop's country): never overwrite settings from an empty post.
+        if (!(await GateAsync()).AnyIndiaCommerce) return RedirectToAction(nameof(Configure));
         if (model.UpiId.HasValue() && !Upi.IsValidVpa(model.UpiId)) NotifyWarning("UPI ID looks wrong. It should look like shopname@okicici.");
         if (model.Gstin.HasValue() && !Gstin.IsValid(model.Gstin)) NotifyWarning("GSTIN is not valid (15 characters, checksum). Invoices will be a Bill of Supply until it is fixed.");
         if (model.OriginPincode.HasValue() && !Pincode.IsValid(model.OriginPincode)) NotifyWarning("Pickup pincode must have 6 digits.");
@@ -101,6 +108,8 @@ public class CommerceAdminController : ModuleController
     [HttpPost, AuthorizeAdmin]
     public async Task<IActionResult> SwitchOn(string what)
     {
+        var gate = await GateAsync();
+        if ((what == "upi" && !gate.Upi) || (what == "cod" && !gate.CodAllowed) || (what == "shipping" && !gate.Pincode)) return RedirectToAction(nameof(Configure));
         if (what is "upi" or "cod")
         {
             var pay = await Services.SettingFactory.LoadSettingsAsync<PaymentSettings>(StoreId);
@@ -144,6 +153,7 @@ public class CommerceAdminController : ModuleController
     [Permission(Permissions.Order.Read)]
     public async Task<IActionResult> Invoice(int id, bool html = false)
     {
+        if (!(await GateAsync()).Gst) return NotFound();
         var order = await _gst.LoadOrderAsync(orderId: id);
         if (order == null) return NotFound();
         var model = await _gst.BuildAsync(order, await InvoiceHelper.PaymentNameAsync(HttpContext.RequestServices.GetService(typeof(Smartstore.Engine.Modularity.ModuleManager)) as Smartstore.Engine.Modularity.ModuleManager, _paymentService, order), Services.StoreContext.CurrentStore.Name);
@@ -179,6 +189,7 @@ public class CommerceAdminController : ModuleController
     [HttpPost, Permission(Permissions.Order.EditShipment)]
     public async Task<IActionResult> BookCourier(int id)
     {
+        if (!(await GateAsync()).Shiprocket) return NotFound();
         var order = await _gst.LoadOrderAsync(orderId: id);
         if (order == null) return NotFound();
         if (order.GenericAttributes.Get<string>(Events.CodStateKey) == "awaiting")

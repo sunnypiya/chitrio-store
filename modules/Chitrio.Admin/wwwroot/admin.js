@@ -168,6 +168,7 @@
 
     // ---------- one-tap language switch (English / Hindi) on the home screen ----------
     function langToggle() {
+        if (C.hindiOk === false) return;
         var other = document.querySelector('#language-selector a[data-lang-id]:not(.disabled)');
         var opts = document.querySelector('.dashboard-page #content .section-header .options');
         if (!other || !opts || document.querySelector('.chx-lang')) return;

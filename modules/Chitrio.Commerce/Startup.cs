@@ -20,6 +20,7 @@ internal class Startup : StarterBase
         services.AddScoped<GstInvoiceService>();
         services.AddScoped<CourierService>();
         services.AddScoped<CodShieldService>();
+        services.AddScoped<ChPack>();
     }
 
     public override void ConfigureContainer(ContainerBuilder builder, IApplicationContext appContext)

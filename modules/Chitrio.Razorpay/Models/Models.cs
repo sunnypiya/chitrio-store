@@ -14,6 +14,8 @@ public class ConfigurationModel : ModelBase
     [LocalizedDisplay("*ThemeColor")] public string ThemeColor { get; set; }
     [LocalizedDisplay("*AdditionalFee")] public decimal AdditionalFee { get; set; }
     [LocalizedDisplay("*AdditionalFeePercentage")] public bool AdditionalFeePercentage { get; set; }
+    /// <summary>Country gate: false outside India (the gateway settles in INR only).</summary>
+    public bool ForThisCountry { get; set; } = true;
     public bool IsConfigured { get; set; }
     public bool IsLive { get; set; }
     public bool HasWebhookSecret { get; set; }

@@ -21,8 +21,11 @@ public class CheckoutOptInFilter : IAsyncActionFilter
     private readonly ChitrioWaSettings _settings;
     private readonly IWorkContext _work;
 
-    public CheckoutOptInFilter(IWidgetProvider widgets, ChitrioWaSettings settings, IWorkContext work)
+    private readonly Services.ChPack _pack;
+
+    public CheckoutOptInFilter(IWidgetProvider widgets, ChitrioWaSettings settings, IWorkContext work, Services.ChPack pack)
     {
+        _pack = pack;
         _widgets = widgets;
         _settings = settings;
         _work = work;
@@ -36,7 +39,9 @@ public class CheckoutOptInFilter : IAsyncActionFilter
             string controller = context.ActionDescriptor.RouteValues.TryGetValue("controller", out var c) ? c : "";
             string area = context.ActionDescriptor.RouteValues.TryGetValue("area", out var a) ? a : null;
             if (_settings.Enabled && _settings.BuyerUpdates && HttpMethods.IsGet(req.Method) && area.IsEmpty()
-                && controller.Contains("Checkout", StringComparison.OrdinalIgnoreCase) && !req.IsAjax())
+                && controller.Contains("Checkout", StringComparison.OrdinalIgnoreCase) && !req.IsAjax()
+                // Country gate: no WhatsApp opt-in box where the country pack has it off (US, Canada: updates go by email).
+                && (await _pack.GetAsync()).WhatsAppOptIn)
             {
                 var customer = _work.CurrentCustomer;
                 bool on = customer.GenericAttributes.Get<string>(Services.WaStage.GaCustomerOptIn).HasValue();

@@ -65,7 +65,7 @@
   }, true);
   document.addEventListener('DOMContentLoaded', function(){
     if (window.jQuery) jQuery(document).on('ajaxComplete', function(){ setTimeout(function(){ clearBusy(cartSel); }, 150); });
-    // Pincode check: busy while the answer is loading (the result box gets class ok/no when done).
+    // Postal code check: busy while the answer is loading (the result box gets class ok/no when done).
     var pins = document.querySelectorAll('.ch-pin');
     for (var i = 0; i < pins.length; i++) (function(box){
       var btn = box.querySelector('button'), out = box.querySelector('.ch-pin-out'); if (!btn || !out) return;

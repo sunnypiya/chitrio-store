@@ -7,6 +7,7 @@ using Chitrio.Commerce.Services;
 using Chitrio.Commerce.Settings;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Smartstore.Core.Checkout.Orders;
 using Smartstore.Core.Checkout.Payment;
 using Smartstore.Core.Data;
@@ -47,6 +48,9 @@ public class CommerceController : PublicController
 
     bool IsHindi => Services.WorkContext.WorkingLanguage?.UniqueSeoCode == "hi";
 
+    /// <summary>Country gate for this request (India shops: everything on).</summary>
+    Task<PackGate> GateAsync() => HttpContext.RequestServices.GetRequiredService<ChPack>().GetAsync();
+
     // ------------------------------------------------------------------ pincode
 
     /// <summary>
@@ -56,6 +60,7 @@ public class CommerceController : PublicController
     [HttpGet, Route("chitrio/pincode/{pin}")]
     public async Task<IActionResult> Pincode(string pin, decimal w = 0, decimal sub = 0)
     {
+        if (!(await GateAsync()).Pincode) return NotFound();
         var storeId = Services.StoreContext.CurrentStore.Id;
         var s = await Services.SettingFactory.LoadSettingsAsync<CommerceSettings>(storeId);
         // COD limit and free delivery follow the buyer's real cart total (not the list price, not a client value).
@@ -137,6 +142,7 @@ public class CommerceController : PublicController
     [HttpGet, Route("upi/pay/{id}")]
     public async Task<IActionResult> UpiPay(string id, string t = null)
     {
+        if (!(await GateAsync()).Upi) return NotFound();
         var order = await FindOwnOrderAsync(id, UpiQrProvider.SystemName, t);
         if (order == null) return NotFound();
         var s = await Services.SettingFactory.LoadSettingsAsync<CommerceSettings>(order.StoreId);
@@ -163,6 +169,7 @@ public class CommerceController : PublicController
     [HttpPost, Route("upi/paid"), ValidateAntiForgeryToken]
     public async Task<IActionResult> UpiPaid(string orderGuid, string utr, string t = null)
     {
+        if (!(await GateAsync()).Upi) return NotFound();
         var order = await FindOwnOrderAsync(orderGuid, UpiQrProvider.SystemName, t);
         if (order == null) return NotFound();
         utr = (utr ?? "").Trim().Replace(" ", "");
@@ -187,6 +194,7 @@ public class CommerceController : PublicController
     [HttpGet, Route("cod/confirm/{id}")]
     public async Task<IActionResult> CodConfirm(string id, string t, string a = null)
     {
+        if (!(await GateAsync()).CodShield) return NotFound();
         var order = await FindByTokenAsync(id, t);
         if (order == null) return NotFound();
         var ga = order.GenericAttributes;
@@ -224,6 +232,7 @@ public class CommerceController : PublicController
     [HttpPost, Route("cod/confirm"), ValidateAntiForgeryToken]
     public async Task<IActionResult> CodConfirmPost(string orderGuid, string t, string answer)
     {
+        if (!(await GateAsync()).CodShield) return NotFound();
         var order = await FindByTokenAsync(orderGuid, t);
         if (order == null) return NotFound();
         var ga = order.GenericAttributes;
@@ -278,6 +287,7 @@ public class CommerceController : PublicController
     [HttpGet, Route("gst-invoice/{id}")]
     public async Task<IActionResult> Invoice(string id, bool html = false)
     {
+        if (!(await GateAsync()).Gst) return NotFound();
         if (!Guid.TryParse(id, out var guid)) return NotFound();
         var order = await _gst.LoadOrderAsync(guid: guid);
         if (order == null || order.CustomerId != Services.WorkContext.CurrentCustomer.Id) return NotFound();
@@ -299,6 +309,7 @@ public class CommerceController : PublicController
     [HttpPost, Route("courier/webhook"), WebhookEndpoint, IgnoreAntiforgeryToken]
     public async Task<IActionResult> ShiprocketWebhook()
     {
+        if (!(await GateAsync()).Shiprocket) return NotFound();
         var s = await Services.SettingFactory.LoadSettingsAsync<CommerceSettings>(Services.StoreContext.CurrentStore.Id);
         var token = Request.Headers["x-api-key"].ToString();
         if (s.ShiprocketWebhookToken.IsEmpty() || !RazorFree.FixedEquals(s.ShiprocketWebhookToken, token)) return Unauthorized();
