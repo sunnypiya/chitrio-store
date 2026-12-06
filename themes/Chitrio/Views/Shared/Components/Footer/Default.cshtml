@@ -17,6 +17,16 @@
     var waText = Uri.EscapeDataString(L("Hello " + Model.StoreName + ", I want to place an order.", "नमस्ते " + Model.StoreName + ", मुझे ऑर्डर करना है।"));
     var path = Context.Request.Path.Value.EmptyNull().ToLowerInvariant();
     var noTabbar = path.StartsWith("/checkout") || path.StartsWith("/cart") || path.StartsWith("/razorpay") || path.StartsWith("/login") || path.StartsWith("/register");
+    // "Made with Chitrio Vyapar Saathi" (GTM step 7): a plain link, no tracking script. Slug = ChitrioStoreSettings.ShopSlug,
+    // else the first label of <slug>.shop.chitrio.com. Hidden ONLY when the shop is on the Pro plan (PlanKey, written by
+    // Chitrio provisioning) AND the owner chose HidePromoFooter. All referral / funnel logic lives on chitrio.com.
+    var promoSlug = (await SettingService.GetSettingByKeyAsync<string>("ChitrioStoreSettings.ShopSlug", "")).EmptyNull().Trim().ToLowerInvariant();
+    var reqHost = Context.Request.Host.Host.EmptyNull().ToLowerInvariant();
+    if (promoSlug.Length == 0 && reqHost.EndsWith(".shop.chitrio.com")) { promoSlug = reqHost.Substring(0, reqHost.IndexOf('.')); }
+    if (!System.Text.RegularExpressions.Regex.IsMatch(promoSlug, "^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$")) { promoSlug = ""; }
+    var promoPlan = (await SettingService.GetSettingByKeyAsync<string>("ChitrioStoreSettings.PlanKey", "")).EmptyNull().Trim().ToLowerInvariant();
+    var promoHide = promoPlan == "pro" && await SettingService.GetSettingByKeyAsync<bool>("ChitrioStoreSettings.HidePromoFooter", false);
+    var promoUrl = "https://chitrio.com/vyapar-saathi?src=shop" + (promoSlug.Length > 0 ? "&s=" + promoSlug : "");
     
     if (showLinks && Assets.JsonLd.TryGetFragment("Organization", out var org))
     {
@@ -223,7 +233,10 @@
 
                 <div>
                     @Html.Raw(T("Content.CopyrightNotice", DateTime.Now.Year.ToString(), Model.StoreName))
-                    <span class="ch-powered">&middot; Powered by <a href="https://chitrio.com/" target="_blank" rel="noopener">Chitrio</a></span>
+                    @if (!promoHide)
+                    {
+                        <span class="ch-powered">&middot; <a href="@promoUrl" target="_blank" rel="noopener" data-ch-promo="footer">@L("Made with Chitrio Vyapar Saathi", "Chitrio Vyapar Saathi से बनी दुकान")</a></span>
+                    }
                 </div>
             </div>
         </div>
