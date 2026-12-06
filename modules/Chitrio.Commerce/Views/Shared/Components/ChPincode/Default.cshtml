@@ -42,6 +42,8 @@
                 out.appendChild(t);
             }
             try { localStorage.setItem('chPin', pin); } catch (e) { }
+            // Cart: the server now uses this pincode for the delivery fee; reload once so the totals show the same fee as checkout.
+            if (box.classList.contains('ch-pin-cart') && d.valid && d.pincode && d.pincode !== box.getAttribute('data-saved')) { box.setAttribute('data-saved', d.pincode); location.reload(); return; }
             document.dispatchEvent(new CustomEvent('chitrio:pincode', { detail: d }));
         }).catch(function () { out.className = 'ch-pin-out no'; out.textContent = hi ? 'अभी जांच नहीं हो पाई, दोबारा कोशिश करें।' : 'Could not check right now. Please try again.'; });
     }

@@ -532,8 +532,15 @@ h1, h2, h3, .h1, .h2, .h3, .heading-title, .page-title h1 {
     .footer-bottom { font-size: .78rem; }
     .ch-powered a { color: inherit; text-decoration: underline; }
 }
+// Shop phone / FSSAI line (Chitrio.Checkout) sits between the link columns and the legal line.
+.ch-trustline {
+    background: darken($footer-bg, 3%); border-top: 1px solid rgba(255, 255, 255, .08);
+    color: rgba(255, 255, 255, .85); font-size: .8125rem; line-height: 1.4; padding: .7rem 0;
+    a { color: inherit; text-decoration: underline; }
+}
 @include media-breakpoint-down(md) {
-    #footer { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+    // Phone: room for the bottom tab bar (58px) AND the WhatsApp button above it, so no footer text is ever covered.
+    #footer { padding-bottom: calc(136px + env(safe-area-inset-bottom)); }
 }
 #scroll-top { display: none !important; }
 

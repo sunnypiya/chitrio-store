@@ -28,14 +28,18 @@ public class PwaIncludeFilter : IAsyncActionFilter
         _storeContext = storeContext;
     }
 
+    const string DefaultDemoNotice = "Demo store: sample products, orders are not delivered";
+    const string DefaultDemoNoticeHi = "डेमो दुकान: सैंपल प्रोडक्ट, ऑर्डर डिलीवर नहीं होते";
+
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var hi = string.Equals(_workContext.WorkingLanguage?.UniqueSeoCode, "hi", StringComparison.OrdinalIgnoreCase);
 
         // Announcement bar: one compact line, messages rotate (demo notice first).
         var msgs = new List<string>();
-        if (_settings.DemoNotice.HasValue()) msgs.Add(_settings.DemoNotice);
-        var ann = _settings.Announcement.NullEmpty()
+        var notice = hi ? _settings.DemoNoticeHi.NullEmpty() ?? (_settings.DemoNotice == DefaultDemoNotice ? DefaultDemoNoticeHi : _settings.DemoNotice) : _settings.DemoNotice;
+        if (notice.HasValue()) msgs.Add(notice);
+        var ann = (hi ? _settings.AnnouncementHi.NullEmpty() : null) ?? _settings.Announcement.NullEmpty()
             ?? (hi ? "कैश ऑन डिलीवरी उपलब्ध|UPI, कार्ड या कैश से भुगतान करें" : "Cash on Delivery available|Pay by UPI, cards or cash");
         msgs.AddRange(ann.Split('|', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
         if (msgs.Count > 0)
@@ -54,9 +58,9 @@ public class PwaIncludeFilter : IAsyncActionFilter
             var mimg = WebUtility.HtmlEncode(_settings.HeroMobileImageUrl.NullEmpty() ?? _settings.HeroImageUrl);
             var link = WebUtility.HtmlEncode(_settings.HeroLink.NullEmpty() ?? "#top-categories-title");
             var storeName = System.Text.RegularExpressions.Regex.Replace(_storeContext.CurrentStore?.Name ?? _settings.AppName ?? "", @"\s*\(Demo\)\s*$", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-            var title = WebUtility.HtmlEncode(_settings.HeroTitle.NullEmpty() ?? storeName);
-            var sub = WebUtility.HtmlEncode(_settings.HeroSubtitle.NullEmpty() ?? (hi ? "ऑनलाइन ऑर्डर करें. UPI या कैश ऑन डिलीवरी से भुगतान करें." : "Order online. Pay by UPI or Cash on Delivery."));
-            var cta = WebUtility.HtmlEncode(_settings.HeroCta.NullEmpty() ?? (hi ? "अभी खरीदें" : "Shop now"));
+            var title = WebUtility.HtmlEncode((hi ? _settings.HeroTitleHi.NullEmpty() : null) ?? _settings.HeroTitle.NullEmpty() ?? storeName);
+            var sub = WebUtility.HtmlEncode((hi ? _settings.HeroSubtitleHi.NullEmpty() : null) ?? _settings.HeroSubtitle.NullEmpty() ?? (hi ? "ऑनलाइन ऑर्डर करें. UPI या कैश ऑन डिलीवरी से भुगतान करें." : "Order online. Pay by UPI or Cash on Delivery."));
+            var cta = WebUtility.HtmlEncode((hi ? _settings.HeroCtaHi.NullEmpty() : null) ?? _settings.HeroCta.NullEmpty() ?? (hi ? "अभी खरीदें" : "Shop now"));
             var eyebrow = WebUtility.HtmlEncode(storeName);
             _widgetProvider.RegisterHtml("home_page_top", new HtmlString(
                 $"<section class=\"ch-hero\"><a href=\"{link}\" class=\"ch-hero-link\">" +

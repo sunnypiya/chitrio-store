@@ -19,7 +19,9 @@ public class ChPincodeViewComponent : SmartViewComponent
         var s = await Services.SettingFactory.LoadSettingsAsync<CommerceSettings>(Services.StoreContext.CurrentStore.Id);
         if (place == "product" && !s.PincodeBoxOnProduct) return Empty();
         if (place == "cart" && !s.PincodeBoxOnCart) return Empty();
-        var pin = Services.WorkContext.CurrentCustomer?.ShippingAddress?.ZipPostalCode;
+        var me = Services.WorkContext.CurrentCustomer;
+        var pin = me?.ShippingAddress?.ZipPostalCode;
+        if (!Pincode.IsValid(pin)) pin = me?.GenericAttributes.Get<string>(PincodeShippingProvider.SavedPinKey);
         return View(new PincodeWidgetModel { Place = place, SavedPin = Pincode.IsValid(pin) ? Pincode.Normalize(pin) : null });
     }
 }

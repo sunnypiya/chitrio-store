@@ -17,7 +17,7 @@
     var waText = Uri.EscapeDataString(L("Hello " + Model.StoreName + ", I want to place an order.", "नमस्ते " + Model.StoreName + ", मुझे ऑर्डर करना है।"));
     var path = Context.Request.Path.Value.EmptyNull().ToLowerInvariant();
     var noTabbar = path.StartsWith("/checkout") || path.StartsWith("/cart") || path.StartsWith("/razorpay") || path.StartsWith("/login") || path.StartsWith("/register");
-    // "Made with Chitrio Vyapar Saathi" (GTM step 7): a plain link, no tracking script. Slug = ChitrioStoreSettings.ShopSlug,
+    // "Made with Chitrio Store AI" (GTM step 7): a plain link, no tracking script. Slug = ChitrioStoreSettings.ShopSlug,
     // else the first label of <slug>.shop.chitrio.com. Hidden ONLY when the shop is on the Pro plan (PlanKey, written by
     // Chitrio provisioning) AND the owner chose HidePromoFooter. All referral / funnel logic lives on chitrio.com.
     var promoSlug = (await SettingService.GetSettingByKeyAsync<string>("ChitrioStoreSettings.ShopSlug", "")).EmptyNull().Trim().ToLowerInvariant();
@@ -227,15 +227,16 @@
                     {
                         <span>GSTIN: @gstin</span><span class="mx-1">|</span>
                     }
-                    <span>Store software &copy; SmartStore AG and contributors, licensed under the <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">GNU AGPL v3</a>.</span>
-                    <a href="@sourceUrl" target="_blank" rel="noopener">Source code</a>
+                    @* AGPL section 13: every shop links to the source code of the store software it runs (licence: GNU AGPL v3). *@
+                    <a href="@sourceUrl" target="_blank" rel="noopener">@L("Source code", "सोर्स कोड")</a>
+                    <span>(<a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPL</a>)</span>
                 </div>
 
                 <div>
                     @Html.Raw(T("Content.CopyrightNotice", DateTime.Now.Year.ToString(), Model.StoreName))
                     @if (!promoHide)
                     {
-                        <span class="ch-powered">&middot; <a href="@promoUrl" target="_blank" rel="noopener" data-ch-promo="footer">@L("Made with Chitrio Vyapar Saathi", "Chitrio Vyapar Saathi से बनी दुकान")</a></span>
+                        <span class="ch-powered">&middot; <a href="@promoUrl" target="_blank" rel="noopener" data-ch-promo="footer">@L("Made with Chitrio Store AI", "Chitrio Store AI से बनी दुकान")</a></span>
                     }
                 </div>
             </div>

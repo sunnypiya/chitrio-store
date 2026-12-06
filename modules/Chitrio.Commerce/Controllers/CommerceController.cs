@@ -67,6 +67,13 @@ public class CommerceController : PublicController
             if (w <= 0) w = cartWeight;
         }
         var q = await _delivery.QuoteAsync(s, storeId, pin, w, sub);
+        // Remember the pincode on the buyer's own session so the cart estimate uses the same delivery fee as checkout.
+        var me = Services.WorkContext.CurrentCustomer;
+        if (q.Valid && me != null && !me.IsSystemAccount && me.GenericAttributes.Get<string>(PincodeShippingProvider.SavedPinKey) != q.Pincode)
+        {
+            me.GenericAttributes.Set(PincodeShippingProvider.SavedPinKey, q.Pincode);
+            await _db.SaveChangesAsync();
+        }
         string codBlock = q.Valid && q.Serviceable && q.Cod && s.CodRulesEnabled && sub > 0 ? CodRules.Check(sub, s.CodMinOrderTotal, s.CodMaxOrderTotal, null) : null;
         if (codBlock != null) q.Cod = false;
         int? stateId = null;

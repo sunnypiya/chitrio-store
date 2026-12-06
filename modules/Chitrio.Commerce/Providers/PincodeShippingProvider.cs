@@ -20,6 +20,8 @@ namespace Chitrio.Commerce.Providers;
 public class PincodeShippingProvider : IShippingRateComputationMethod, IConfigurable
 {
     public const string SystemName = "Shipping.ChitrioPincode";
+    /// <summary>Customer generic attribute: the last pincode the buyer checked (product/cart box).</summary>
+    public const string SavedPinKey = "ChitrioPincode";
 
     private readonly IShippingService _shippingService;
     private readonly ISettingFactory _settingFactory;
@@ -57,6 +59,8 @@ public class PincodeShippingProvider : IShippingRateComputationMethod, IConfigur
         var s = await _settingFactory.LoadSettingsAsync<CommerceSettings>(request.StoreId);
         var methods = await _shippingService.GetAllShippingMethodsAsync(request.StoreId, request.MatchRules);
         var pin = request.ShippingAddress?.ZipPostalCode;
+        // Cart estimate (no address yet): use the pincode the buyer already checked, so cart and checkout show the same fee.
+        if (!pin.HasValue()) pin = request.Customer?.GenericAttributes.Get<string>(SavedPinKey);
 
         // Free delivery uses the real cart total (discounts, attributes, tax included), not list prices.
         var cart = new Smartstore.Core.Checkout.Cart.ShoppingCart(request.Customer, request.StoreId, request.Items);

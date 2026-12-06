@@ -31,6 +31,13 @@ public class ChitrioStoreSettings : ISettings
     /// <summary>Announcement bar messages, separated by "|". Empty = COD/UPI defaults.</summary>
     public string Announcement { get; set; }
 
+    /// <summary>Hindi versions shown when the buyer picks Hindi (empty = the English text above).</summary>
+    public string DemoNoticeHi { get; set; }
+    public string HeroTitleHi { get; set; }
+    public string HeroSubtitleHi { get; set; }
+    public string HeroCtaHi { get; set; }
+    public string AnnouncementHi { get; set; }
+
     /// <summary>WhatsApp number for the chat button (10 digits or with 91). Empty = button hidden.</summary>
     public string WhatsAppNumber { get; set; }
 
