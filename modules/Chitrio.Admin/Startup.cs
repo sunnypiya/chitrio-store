@@ -22,6 +22,11 @@ internal class Startup : StarterBase
         services.Configure<MvcOptions>(o =>
         {
             o.Filters.AddEndpointFilter<AdminShellFilter, AdminController>().WhenNonAjaxGet();
+            // Module admin pages (Configure of payment, AI, WhatsApp and other modules) derive from ModuleController, not
+            // AdminController: without this they showed the stock logo and look. Admin area only, so /easy is untouched.
+            o.Filters.AddEndpointFilter<AdminShellFilter, Smartstore.Web.Controllers.ModuleController>().When(c =>
+                c.HttpContext.Request.IsNonAjaxGet()
+                && string.Equals(c.RouteData.Values["area"] as string, "Admin", StringComparison.OrdinalIgnoreCase));
             o.Filters.AddEndpointFilter<AdminLoginBrandFilter, IdentityController>().WhenNonAjaxGet();
         });
     }
