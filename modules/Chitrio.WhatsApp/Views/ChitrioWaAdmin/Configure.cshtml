@@ -80,6 +80,17 @@
             <div class="adminData"><input asp-for="CartCoupon" class="form-control" style="max-width:220px" /></div>
         </div>
         <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="AiReplies" /></div>
+            <div class="adminData wide">
+                <input asp-for="AiReplies" type="checkbox" />
+                <div class="form-text text-muted">@T("Plugins.Chitrio.WhatsApp.AiReplies.Note")</div>
+            </div>
+        </div>
+        <div class="adminRow">
+            <div class="adminTitle"><smart-label asp-for="ShopHours" /></div>
+            <div class="adminData wide"><input asp-for="ShopHours" class="form-control" maxlength="300" placeholder="@T("Plugins.Chitrio.WhatsApp.ShopHours.Placeholder")" /></div>
+        </div>
+        <div class="adminRow">
             <div class="adminTitle"><smart-label asp-for="ApiBaseUrl" /></div>
             <div class="adminData wide"><input asp-for="ApiBaseUrl" class="form-control" placeholder="https://chitrio.com" /></div>
         </div>

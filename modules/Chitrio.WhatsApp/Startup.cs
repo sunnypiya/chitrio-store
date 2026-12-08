@@ -17,6 +17,7 @@ internal class Startup : StarterBase
         services.AddHttpClient(ChitrioWaClient.HttpClientName, c => c.Timeout = TimeSpan.FromSeconds(20))
             .ConfigurePrimaryHttpMessageHandler(() => new System.Net.Http.HttpClientHandler { AllowAutoRedirect = false });
         services.AddScoped<ChitrioWaClient>();
+        services.AddScoped<WaCatalogService>();
         services.AddScoped<WaEventService>();
         services.AddScoped<ChPack>();
 

@@ -36,6 +36,14 @@ public class ChitrioWaSettings : ISettings
     /// <summary>The WhatsApp updates box at checkout starts ticked. Off by default: consent must be the buyer's own tick.</summary>
     public bool OptInPreChecked { get; set; }
 
+    /// <summary>
+    /// "Answer customer questions on WhatsApp from my catalogue (AI)". Off by default. On = the shop's products and the
+    /// facts below are sent to Chitrio (POST catalog), which answers buyers only from them and asks the owner when unsure.
+    /// </summary>
+    public bool AiReplies { get; set; }
+    /// <summary>Optional free text, e.g. "Mon to Sat, 10 am to 8 pm". Sent as the "hours" fact only when filled.</summary>
+    public string ShopHours { get; set; }
+
     /// <summary>Signs the one-tap links (owner order page, buyer tracking page, cart link). Made at install, never shown.</summary>
     public string LinkSecret { get; set; }
 }

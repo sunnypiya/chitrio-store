@@ -76,25 +76,9 @@ public static class WaCod
         return sb.Append("</div>").ToString();
     }
 
-    // ------------------------------------------------------------------ buyer message (template drafts, see TEMPLATE_DRAFTS)
+    // ------------------------------------------------------------------ buyer message
 
-    /// <summary>
-    /// The buyer's COD message as the WhatsApp template will show it. kind: confirm | prepaid | advance | reminder.
-    /// Params: {{1}} name, {{2}} order no, {{3}} total, {{4}} shop, {{5}} saving or advance.
-    /// </summary>
+    /// <summary>The buyer's COD message as the WhatsApp template will show it: see <see cref="Core.WaCodMessage.Render"/>.</summary>
     public static (string Template, string Text, string[] Buttons) Render(string kind, bool hi, string name, string number, string total, string shop, string amount)
-    {
-        name = name.HasValue() ? name : (hi ? "जी" : "there");
-        return (kind, hi) switch
-        {
-            ("prepaid", false) => ("chitrio_store_cod_prepaid", $"Hi {name}, your Cash on Delivery order #{number} of {total} from {shop} is ready to confirm.\nPay online now and save {amount}, or confirm Cash on Delivery.", new[] { "Pay online and save", "Confirm COD" }),
-            ("prepaid", true) => ("chitrio_store_cod_prepaid", $"नमस्ते {name}, {shop} से आपका कैश ऑन डिलीवरी ऑर्डर #{number} ({total}) पक्का करना है.\nअभी ऑनलाइन भुगतान करें और {amount} बचाएं, या कैश ऑन डिलीवरी पक्का करें.", new[] { "ऑनलाइन दें, बचत पाएं", "COD पक्का करें" }),
-            ("advance", false) => ("chitrio_store_cod_advance", $"Hi {name}, to send your Cash on Delivery order #{number} of {total} from {shop}, please pay a small advance of {amount}.\nPay the rest in cash at delivery.", new[] { "Pay advance", "Cancel order" }),
-            ("advance", true) => ("chitrio_store_cod_advance", $"नमस्ते {name}, {shop} से आपका कैश ऑन डिलीवरी ऑर्डर #{number} ({total}) भेजने के लिए {amount} का छोटा एडवांस दें.\nबाकी डिलीवरी पर नकद दें.", new[] { "एडवांस दें", "ऑर्डर रद्द करें" }),
-            ("reminder", false) => ("chitrio_store_cod_reminder", $"Hi {name}, a reminder: your Cash on Delivery order #{number} of {total} from {shop} is waiting for your answer.\nTap below to confirm it, or it may be cancelled.", new[] { "Open order" }),
-            ("reminder", true) => ("chitrio_store_cod_reminder", $"नमस्ते {name}, याद दिला रहे हैं: {shop} से आपका कैश ऑन डिलीवरी ऑर्डर #{number} ({total}) आपके जवाब का इंतज़ार कर रहा है.\nनीचे टैप करके पक्का करें, वरना ऑर्डर रद्द हो सकता है.", new[] { "ऑर्डर देखें" }),
-            (_, true) => ("chitrio_store_cod_confirm", $"नमस्ते {name}, {shop} से आपका कैश ऑन डिलीवरी ऑर्डर #{number} ({total}) आया है.\nपक्का करें दबाएं, हम इसे भेज देंगे. यह ऑर्डर आपका नहीं है? रद्द करें दबाएं.", new[] { "पक्का करें", "रद्द करें" }),
-            _ => ("chitrio_store_cod_confirm", $"Hi {name}, we got your Cash on Delivery order #{number} of {total} from {shop}.\nTap Confirm and we will send it. Not your order? Tap Cancel.", new[] { "Confirm order", "Cancel order" }),
-        };
-    }
+        => Core.WaCodMessage.Render(kind, hi, name, number, total, shop, amount);
 }

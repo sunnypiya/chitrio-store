@@ -238,40 +238,100 @@ public class CommerceController : PublicController
         var ga = order.GenericAttributes;
         var state = ga.Get<string>(Events.CodStateKey);
         var action = ga.Get<string>(CodShieldService.ActionKey);
-        if (state == "awaiting" && order.OrderStatus != OrderStatus.Cancelled)
+        if (state == "awaiting" && order.OrderStatus != OrderStatus.Cancelled && answer == "prepay" && action == CodRisk.ActPrepaid)
         {
             var s = await Services.SettingFactory.LoadSettingsAsync<CommerceSettings>(order.StoreId);
             var shield = HttpContext.RequestServices.GetService(typeof(CodShieldService)) as CodShieldService;
-            if (answer == "prepay" && action == CodRisk.ActPrepaid)
-            {
-                var route = await shield.SwitchToPrepaidAsync(order, s);
-                var g = order.OrderGuid.ToString("N"); var te = Uri.EscapeDataString(t);
-                if (route == "razorpay") return Redirect(Url.Content($"~/razorpay/pay/{g}?t={te}"));
-                if (route == "upi") return Redirect(Url.Content($"~/upi/pay/{g}?t={te}"));
-            }
-            else if (answer == "yes" && action == CodRisk.ActAdvance)
-            {
-                // COD stays possible only with the advance: the yes button is the pay button here.
-                return RedirectToAction(nameof(CodConfirm), new { id = orderGuid, t });
-            }
-            else if (answer is "yes" or "no")
-            {
-                var yes = answer == "yes";
-                ga.Set(Events.CodStateKey, yes ? "confirmed" : "declined");
-                if (action.HasValue()) ga.Set(CodShieldService.DecidedKey, DateTime.UtcNow.ToString("o"));
-                _db.OrderNotes.Add(order, yes ? "COD order confirmed by the buyer (link)." : "Buyer said NO to this COD order (link)."
-                    + (!yes && !s.CodShieldEnabled ? " Please cancel it." : ""));
-                await _db.SaveChangesAsync();
-                if (!yes && s.CodShieldEnabled && order.OrderStatus == OrderStatus.Pending)
-                {
-                    var orders = HttpContext.RequestServices.GetService(typeof(IOrderProcessingService)) as IOrderProcessingService;
-                    await orders.CancelOrderAsync(order, false);
-                    _db.OrderNotes.Add(order, "COD shield: cancelled because the buyer said no.", false);
-                    await _db.SaveChangesAsync();
-                }
-            }
+            var route = await shield.SwitchToPrepaidAsync(order, s);
+            var g = order.OrderGuid.ToString("N"); var te = Uri.EscapeDataString(t);
+            if (route == "razorpay") return Redirect(Url.Content($"~/razorpay/pay/{g}?t={te}"));
+            if (route == "upi") return Redirect(Url.Content($"~/upi/pay/{g}?t={te}"));
+        }
+        else
+        {
+            // yes / no. With the advance action a yes changes nothing: the page shows the pay button (COD only after the advance).
+            await ApplyCodAnswerAsync(order, answer, CodAnswer.ViaLink);
         }
         return RedirectToAction(nameof(CodConfirm), new { id = orderGuid, t });
+    }
+
+    // Wrong-token tries on the answer endpoint: 8 per order in 10 minutes, then 429 for that order (no token guessing).
+    // Per order and not per caller address: all real calls come from Chitrio's one address, and nobody else may slow those down.
+    static readonly FailBrake AnswerOrderBrake = new(8, TimeSpan.FromMinutes(10));
+
+    /// <summary>
+    /// POST /cod/answer/{order guid}?t={token}, answer = yes | no (form field, or JSON {"answer":"yes"}).
+    /// Server to server: the buyer replied 1 (confirm) or 2 (cancel) to the shop's WhatsApp COD question and Chitrio passes
+    /// the answer on. Same gate, same per-order token and same rule as the buyer's confirm page. Always answers JSON.
+    /// </summary>
+    [HttpPost, Route("cod/answer/{id}"), IgnoreAntiforgeryToken]
+    public async Task<IActionResult> CodAnswerPost(string id, string t, string answer = null)
+    {
+        static JsonResult Out(int status, object body) => new(body) { StatusCode = status };
+        if (!(await GateAsync()).CodShield) return Out(404, new { ok = false });
+
+        var now = DateTime.UtcNow;
+        string orderKey = Guid.TryParse(id, out var orderGuid) ? orderGuid.ToString("N") : null;
+        if (orderKey == null) return Out(404, new { ok = false });
+        if (AnswerOrderBrake.Blocked(orderKey, now)) return Out(429, new { ok = false, reason = "slow-down" });
+
+        var order = await FindByTokenAsync(id, t);
+        if (order == null)
+        {
+            AnswerOrderBrake.Fail(orderKey, now);
+            return Out(404, new { ok = false });
+        }
+
+        if (answer.IsEmpty() && (Request.ContentType ?? "").Contains("json", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                using var doc = await JsonDocument.ParseAsync(Request.Body, default, HttpContext.RequestAborted);
+                if (doc.RootElement.ValueKind == JsonValueKind.Object && doc.RootElement.TryGetProperty("answer", out var a) && a.ValueKind == JsonValueKind.String)
+                    answer = a.GetString();
+            }
+            catch (JsonException) { }
+        }
+
+        var step = await ApplyCodAnswerAsync(order, answer, CodAnswer.ViaWhatsApp);
+        string state = CodAnswer.StateOrNone(order.GenericAttributes.Get<string>(Events.CodStateKey));
+        string number = order.GetOrderNumber();
+        bool cancelled = order.OrderStatus == OrderStatus.Cancelled;
+        return step switch
+        {
+            CodAnswer.Step.BadAnswer => Out(400, new { ok = false, state, reason = "bad-answer" }),
+            CodAnswer.Step.AdvanceRequired => Out(409, new { ok = false, state, reason = "advance-required" }),
+            CodAnswer.Step.NotWaiting => Out(200, new { ok = true, state, changed = false, order = number, cancelled }),
+            _ => Out(200, new { ok = true, state, changed = true, order = number, cancelled }),
+        };
+    }
+
+    /// <summary>
+    /// The one place where a buyer's yes / no changes a waiting COD order (confirm page and WhatsApp reply).
+    /// yes: confirmed. no: declined, and with the COD shield on a still pending order is cancelled.
+    /// Nothing changes when the order does not wait any more, or when a yes needs the advance payment first.
+    /// </summary>
+    async Task<CodAnswer.Step> ApplyCodAnswerAsync(Order order, string answer, string via)
+    {
+        var ga = order.GenericAttributes;
+        var action = ga.Get<string>(CodShieldService.ActionKey);
+        var step = CodAnswer.Decide(ga.Get<string>(Events.CodStateKey), order.OrderStatus == OrderStatus.Cancelled, action, answer);
+        if (step is not (CodAnswer.Step.Confirm or CodAnswer.Step.Decline)) return step;
+
+        var s = await Services.SettingFactory.LoadSettingsAsync<CommerceSettings>(order.StoreId);
+        var yes = step == CodAnswer.Step.Confirm;
+        ga.Set(Events.CodStateKey, yes ? "confirmed" : "declined");
+        if (action.HasValue()) ga.Set(CodShieldService.DecidedKey, DateTime.UtcNow.ToString("o"));
+        _db.OrderNotes.Add(order, CodAnswer.Note(yes, via, !s.CodShieldEnabled));
+        await _db.SaveChangesAsync();
+        if (!yes && s.CodShieldEnabled && order.OrderStatus == OrderStatus.Pending)
+        {
+            var orders = HttpContext.RequestServices.GetService(typeof(IOrderProcessingService)) as IOrderProcessingService;
+            await orders.CancelOrderAsync(order, false);
+            _db.OrderNotes.Add(order, "COD shield: cancelled because the buyer said no.", false);
+            await _db.SaveChangesAsync();
+        }
+        return step;
     }
 
     async Task<Order> FindByTokenAsync(string id, string t)

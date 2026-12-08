@@ -26,6 +26,7 @@ public class WaEventService
     private readonly ILogger<WaEventService> _logger;
 
     private readonly ChPack _pack;
+    private readonly WaCatalogService _catalog;
     private PackGate _gate = PackGate.India;
 
     /// <summary>Owner alerts in English when the owner picked it, and always where the country pack has no Hindi.</summary>
@@ -33,16 +34,18 @@ public class WaEventService
     /// <summary>The shop's own currency for amounts that are not on an order (cart total, COD saving).</summary>
     private string ShopCurrency => _gate.Currency.NullEmpty() ?? _storeContext.CurrentStore?.DefaultCurrency?.CurrencyCode ?? "INR";
 
-    public WaEventService(SmartDbContext db, ChitrioWaClient client, IStoreContext storeContext, ILogger<WaEventService> logger, ChPack pack)
+    public WaEventService(SmartDbContext db, ChitrioWaClient client, IStoreContext storeContext, ILogger<WaEventService> logger, ChPack pack, WaCatalogService catalog)
     {
         _pack = pack;
+        _catalog = catalog;
         _db = db;
         _client = client;
         _storeContext = storeContext;
         _logger = logger;
     }
 
-    public sealed record RunResult(int Placed, int Stages, int Carts, List<string> Errors);
+    /// <param name="Catalog">The catalogue for AI replies in this run: null (off / not due), unchanged, sent, not-on, or "error: ...".</param>
+    public sealed record RunResult(int Placed, int Stages, int Carts, List<string> Errors, string Catalog = null);
 
     /// <summary>The shop's public https address: Url when it is https (SecureUrl can be stale after a domain move).</summary>
     public static string BaseUrl(Store store)
@@ -126,7 +129,8 @@ public class WaEventService
         return v.HasValue();
     }
 
-    public async Task<RunResult> RunAsync(ChitrioWaSettings s, CancellationToken ct)
+    /// <param name="catalogNow">Look at the catalogue for AI replies now (admin "Check now"), not only every few minutes.</param>
+    public async Task<RunResult> RunAsync(ChitrioWaSettings s, CancellationToken ct, bool catalogNow = false)
     {
         var errors = new List<string>();
         int placed = 0, stages = 0, carts = 0;
@@ -240,8 +244,13 @@ public class WaEventService
         // 4. COD shield: risky COD buyers confirm on the shop's own WhatsApp (and get one reminder when the shop reminds).
         if (s.CodConfirmMessages && buyerOk && _gate.CodShield) await CodAsksAsync(s, store, now, errors, ct);
 
+        // 5. AI replies: the shop's catalogue and facts, when the owner switched it on (sent on change, or every 6 hours).
+        //    Country gate as above: this line is never reached where the country pack has WhatsApp off.
+        string catalog = s.AiReplies ? await _catalog.PushIfDueAsync(s, store, _gate, catalogNow, ct) : null;
+        if (catalog != null && catalog.StartsWith("error", StringComparison.Ordinal)) errors.Add("catalog: " + catalog);
+
         if (errors.Count > 0) _logger.LogWarning("Chitrio WhatsApp: {Count} event(s) not reported: {First}", errors.Count, errors[0]);
-        return new RunResult(placed, stages, carts, errors);
+        return new RunResult(placed, stages, carts, errors, catalog);
     }
 
     public const string GaCodAsk = "ChitrioWa.CodAskSent", GaCodRemind = "ChitrioWa.CodRemindSent", GaCodDry = "ChitrioWa.CodAskDryRun";
@@ -289,14 +298,15 @@ public class WaEventService
                 ["cancel"] = link + "&a=no",
             };
             if (kind is "prepaid" or "advance") links["pay"] = link;
+            // The buyer may also answer by replying 1 / 2 on WhatsApp: Chitrio posts that answer to this address of the shop.
+            if (Core.WaCodMessage.AnswerLink(link) is { } answerLink) links["answer"] = answerLink;
             var (template, text, buttons) = WaCod.Render(kind, lang == "hi", addr?.FirstName, o.GetOrderNumber(), total, store.Name, amount);
 
             if (s.CodConfirmDryRun || !optIn)
             {
                 // Test mode, or the buyer did not tick WhatsApp updates: nothing is sent. The owner can still use "Ask on WhatsApp".
                 string why = !optIn ? "buyer did not opt in to WhatsApp, not sent" : "test mode, not sent";
-                var urls = kind switch { "reminder" => new[] { link }, "prepaid" => new[] { link, links["confirm"] }, "advance" => new[] { link, links["cancel"] }, _ => new[] { links["confirm"], links["cancel"] } };
-                var btn = string.Join(" | ", buttons.Select((b, i) => $"[{b}] {(i < urls.Length ? urls[i] : link)}"));
+                var btn = Core.WaCodMessage.ButtonsNote(kind, buttons, link, links["confirm"], links["cancel"]);
                 _db.OrderNotes.Add(o, $"WhatsApp COD {kind} ({why}): template {template} ({lang}) to {Mask(addr?.PhoneNumber, _gate.Dial)}: " + text + " " + btn, false);
                 ga.Set(GaCodDry, $"{template}|{lang}|{(optIn ? "opted-in" : "no-opt-in")}");
             }

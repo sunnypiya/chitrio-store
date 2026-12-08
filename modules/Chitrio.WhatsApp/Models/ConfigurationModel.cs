@@ -15,6 +15,8 @@ public class ConfigurationModel : ModelBase
     [LocalizedDisplay("*CartFirstHours")] public int CartFirstHours { get; set; }
     [LocalizedDisplay("*CartSecondHours")] public int CartSecondHours { get; set; }
     [LocalizedDisplay("*CartCoupon")] public string CartCoupon { get; set; }
+    [LocalizedDisplay("*AiReplies")] public bool AiReplies { get; set; }
+    [LocalizedDisplay("*ShopHours")] public string ShopHours { get; set; }
     [LocalizedDisplay("*ApiBaseUrl")] public string ApiBaseUrl { get; set; }
     /// <summary>Write-only: blank on save keeps the stored key.</summary>
     [LocalizedDisplay("*ApiKey")] public string ApiKey { get; set; }

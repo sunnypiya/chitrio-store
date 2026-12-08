@@ -24,6 +24,12 @@
 			<LocaleResource Name="CartSecondHours"><Value>Last reminder after (hours)</Value></LocaleResource>
 			<LocaleResource Name="CartCoupon"><Value>Discount code in the last reminder</Value></LocaleResource>
 			<LocaleResource Name="CartCoupon.Hint"><Value>Optional. Create the code under Promotions first.</Value></LocaleResource>
+			<LocaleResource Name="AiReplies"><Value>Answer customer questions on WhatsApp from my catalogue (AI)</Value></LocaleResource>
+			<LocaleResource Name="AiReplies.Hint"><Value>Customers who message your shop on WhatsApp get answers about products, prices, stock, delivery and shop hours.</Value></LocaleResource>
+			<LocaleResource Name="AiReplies.Note"><Value>Prices and stock come only from your catalogue. When the assistant is not sure, it asks you first and does not guess.</Value></LocaleResource>
+			<LocaleResource Name="ShopHours"><Value>Shop hours</Value></LocaleResource>
+			<LocaleResource Name="ShopHours.Hint"><Value>Optional. Customers are told these hours when they ask. Leave empty if you do not want to say.</Value></LocaleResource>
+			<LocaleResource Name="ShopHours.Placeholder"><Value>Mon to Sat, 10 am to 8 pm</Value></LocaleResource>
 			<LocaleResource Name="ApiBaseUrl"><Value>Chitrio API URL</Value></LocaleResource>
 			<LocaleResource Name="ApiBaseUrl.Hint"><Value>Leave empty to use the Chitrio AI module's.</Value></LocaleResource>
 			<LocaleResource Name="ApiKey"><Value>API key</Value></LocaleResource>

@@ -36,6 +36,7 @@ public class ChitrioWaAdminController : ModuleController
             OwnerLanguage = settings.OwnerLanguage ?? "hi", BuyerUpdates = settings.BuyerUpdates, OptInPreChecked = settings.OptInPreChecked,
             CartReminder = settings.CartReminder, CartFirstHours = settings.CartFirstHours, CartSecondHours = settings.CartSecondHours,
             CartCoupon = settings.CartCoupon, ApiBaseUrl = settings.ApiBaseUrl,
+            AiReplies = settings.AiReplies, ShopHours = settings.ShopHours,
             ApiKeyMasked = Mask(settings.ApiKey), UsesAiKey = !settings.ApiKey.HasValue(),
         };
         var gate = HttpContext.RequestServices.GetRequiredService<ChPack>().Get();
@@ -47,7 +48,7 @@ public class ChitrioWaAdminController : ModuleController
     }
 
     [HttpPost, SaveSetting, AuthorizeAdmin]
-    public IActionResult Configure(ConfigurationModel model, ChitrioWaSettings settings)
+    public async Task<IActionResult> Configure(ConfigurationModel model, ChitrioWaSettings settings)
     {
         var gate = HttpContext.RequestServices.GetRequiredService<ChPack>().Get();
         if (!gate.WhatsAppOrder && !gate.WhatsAppOptIn) return RedirectToAction(nameof(Configure));
@@ -69,6 +70,15 @@ public class ChitrioWaAdminController : ModuleController
         settings.CartSecondHours = Math.Clamp(model.CartSecondHours, settings.CartFirstHours + 1, 72);
         settings.CartCoupon = model.CartCoupon?.Trim();
         settings.ApiBaseUrl = model.ApiBaseUrl?.Trim().TrimEnd('/');
+        string hours = (model.ShopHours ?? "").Trim();
+        if (model.AiReplies != settings.AiReplies || hours != (settings.ShopHours ?? ""))
+        {
+            // Switched on / off or the hours changed: the next run looks at the catalogue again and asks Chitrio afresh.
+            await HttpContext.RequestServices.GetRequiredService<WaCatalogService>()
+                .ResetAsync(Services.StoreContext.CurrentStore.Id, forgetLastPush: !model.AiReplies, HttpContext.RequestAborted);
+        }
+        settings.AiReplies = model.AiReplies;
+        settings.ShopHours = hours.Length > 300 ? hours[..300] : hours;
         if (model.ApiKey.HasValue()) settings.ApiKey = model.ApiKey.Trim();
         if (!settings.LinkSecret.HasValue()) settings.LinkSecret = WaLinks.NewSecret();
         ModelState.Clear();
@@ -126,8 +136,8 @@ public class ChitrioWaAdminController : ModuleController
     {
         var s = await Services.SettingFactory.LoadSettingsAsync<ChitrioWaSettings>(Services.StoreContext.CurrentStore.Id);
         if (!s.Enabled) return Json(new { ok = false, message = "Switch it on and save first." });
-        var r = await _events.RunAsync(s, HttpContext.RequestAborted);
-        return Json(new { ok = r.Errors.Count == 0, placed = r.Placed, updates = r.Stages, carts = r.Carts, errors = r.Errors.Take(5) });
+        var r = await _events.RunAsync(s, HttpContext.RequestAborted, catalogNow: true);
+        return Json(new { ok = r.Errors.Count == 0, placed = r.Placed, updates = r.Stages, carts = r.Carts, catalog = r.Catalog, errors = r.Errors.Take(5) });
     }
 
     private static string Mask(string key) => !key.HasValue() ? null : key.Length <= 12 ? "****" : key[..10] + "..." + key[^4..];
