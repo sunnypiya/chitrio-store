@@ -45,6 +45,7 @@ internal class Module : ModuleBase
         await DeleteLanguageResourcesAsync();
         await DeleteSettingsAsync<EasySettings>();
         await DeleteSettingsAsync<EasySeasonLimitSettings>();
+        await DeleteSettingsAsync<EasyCartCapSettings>();
         // The role is kept on purpose: deleting it would silently drop the owner's account out of every group.
         await base.UninstallAsync();
     }

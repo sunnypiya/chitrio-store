@@ -46,6 +46,27 @@ public static class SeasonRule
     /// <summary>True when ordered + in cart would go over the limit.</summary>
     public static bool Over(int max, int alreadyOrdered, int inCart) => inCart > 0 && alreadyOrdered + inCart > max;
 
+    public const string CapDefaultHi = "एक बुकिंग में कुल अधिकतम {0}। कृपया मात्रा कम करें या अलग बुकिंग करें।";
+    public const string CapDefaultEn = "Maximum {0} in total per booking. Please reduce the quantity or make a separate booking.";
+
+    /// <summary>The whole-cart cap is active: switched on with a cap above 0. Scope = listed ids, or null = all products.</summary>
+    public static bool CapActive(EasyCartCapSettings s, out HashSet<int> ids)
+    {
+        ids = null;
+        if (s == null || !s.Enabled || s.MaxQuantity <= 0) return false;
+        var parsed = ParseIds(s.ProductIds);
+        ids = parsed.Count > 0 ? parsed : null;
+        return true;
+    }
+
+    public static string CapMessage(EasyCartCapSettings s, bool hindi, int inCart)
+    {
+        var custom = hindi ? s.MessageHi.NullEmpty() ?? s.MessageEn.NullEmpty() : s.MessageEn.NullEmpty() ?? s.MessageHi.NullEmpty();
+        var text = custom ?? (hindi ? CapDefaultHi : CapDefaultEn);
+        try { return string.Format(CultureInfo.InvariantCulture, text, s.MaxQuantity, inCart); }
+        catch (FormatException) { return text; }
+    }
+
     public static string Message(EasySeasonLimitSettings s, bool hindi, int alreadyOrdered)
     {
         var custom = hindi ? s.MessageHi.NullEmpty() ?? s.MessageEn.NullEmpty() : s.MessageEn.NullEmpty() ?? s.MessageHi.NullEmpty();
@@ -117,6 +138,29 @@ public class SeasonLimitService
         }
     }
 
+    /// <summary>
+    /// Whole-cart cap per booking. Returns the refusal message, or null when allowed. <paramref name="cartQty"/> gets the
+    /// product scope (null = all products) and returns the pieces the cart would hold. Never throws.
+    /// </summary>
+    public async Task<string> CheckCapAsync(int storeId, Func<HashSet<int>, int> cartQty)
+    {
+        try
+        {
+            if (IsAdminRequest()) return null;
+            var s = await _settingFactory.LoadSettingsAsync<EasyCartCapSettings>(storeId);
+            if (!SeasonRule.CapActive(s, out var ids)) return null;
+            int inCart = cartQty(ids);
+            if (inCart <= s.MaxQuantity) return null;
+            bool hindi = string.Equals(_workContext.WorkingLanguage?.UniqueSeoCode, "hi", StringComparison.OrdinalIgnoreCase);
+            return SeasonRule.CapMessage(s, hindi, inCart);
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Chitrio.Easy cart cap check failed; the cart is not blocked.");
+            return null;
+        }
+    }
+
     /// <summary>Admin pages (order edit: Admin > order > add product) are the manager override and are never blocked.</summary>
     private bool IsAdminRequest()
     {
@@ -127,7 +171,7 @@ public class SeasonLimitService
             || ctx.Request.Path.StartsWithSegments("/admin", StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>Pieces of in-scope products in a cart (active shopping-cart lines), optionally with one line replaced.</summary>
+    /// <summary>Pieces of in-scope products (ids null = all products) in a cart (active shopping-cart lines), optionally with one line replaced.</summary>
     public static int CartQuantity(IEnumerable<OrganizedShoppingCartItem> items, HashSet<int> ids, ShoppingCartItem changed = null)
     {
         int n = 0;
@@ -136,9 +180,9 @@ public class SeasonLimitService
             var it = x.Item;
             if (it == null || it.ShoppingCartType != ShoppingCartType.ShoppingCart || !x.Active) continue;
             if (changed != null && (ReferenceEquals(it, changed) || (changed.Id != 0 && it.Id == changed.Id))) continue;
-            if (ids.Contains(it.ProductId)) n += it.Quantity;
+            if (ids == null || ids.Contains(it.ProductId)) n += it.Quantity;
         }
-        if (changed != null && changed.ShoppingCartType == ShoppingCartType.ShoppingCart && ids.Contains(changed.ProductId)) n += changed.Quantity;
+        if (changed != null && changed.ShoppingCartType == ShoppingCartType.ShoppingCart && (ids == null || ids.Contains(changed.ProductId))) n += changed.Quantity;
         return n;
     }
 }
@@ -165,8 +209,10 @@ internal class SeasonLimitCartValidator : IShoppingCartValidator
         var customer = ctx.Customer ?? cartItem.Customer;
         var storeId = ctx.StoreId ?? cartItem.StoreId;
         var warn = await _limit.CheckAsync(customer, storeId, ids => SeasonLimitService.CartQuantity(cartItems, ids, cartItem));
-        if (warn == null) return ok;
-        if (!ctx.Warnings.Contains(warn)) ctx.Warnings.Add(warn);
+        var cap = await _limit.CheckCapAsync(storeId, ids => SeasonLimitService.CartQuantity(cartItems, ids, cartItem));
+        if (warn == null && cap == null) return ok;
+        if (warn != null && !ctx.Warnings.Contains(warn)) ctx.Warnings.Add(warn);
+        if (cap != null && !ctx.Warnings.Contains(cap)) ctx.Warnings.Add(cap);
         return false;
     }
 
@@ -200,7 +246,7 @@ internal class SeasonLimitCartValidator : IShoppingCartValidator
         => _inner.ValidateRequiredProductsQuantityAsync(cartItem, cart, warnings);
 }
 
-/// <summary>Cart page, checkout and place-order (ValidateCartAsync): the whole cart against the season limit.</summary>
+/// <summary>Cart page, checkout and place-order (ValidateCartAsync): the whole cart against the season limit and the per-booking cap.</summary>
 public class SeasonLimitCartConsumer : IConsumer
 {
     public async Task HandleEventAsync(ValidatingCartEvent message, SeasonLimitService limit)
@@ -209,5 +255,7 @@ public class SeasonLimitCartConsumer : IConsumer
         if (cart == null || !cart.HasItems || cart.CartType != ShoppingCartType.ShoppingCart) return;
         var warn = await limit.CheckAsync(cart.Customer, cart.StoreId, ids => SeasonLimitService.CartQuantity(cart.Items, ids));
         if (warn != null && !message.Warnings.Contains(warn)) message.Warnings.Add(warn);
+        var cap = await limit.CheckCapAsync(cart.StoreId, ids => SeasonLimitService.CartQuantity(cart.Items, ids));
+        if (cap != null && !message.Warnings.Contains(cap)) message.Warnings.Add(cap);
     }
 }
