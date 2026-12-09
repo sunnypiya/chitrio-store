@@ -91,6 +91,14 @@ public class EasyController : ModuleController
                 context.Result = View("Denied", m);
                 return;
             }
+            // Each action also needs its core permission (products, orders, settings) - see EasyAccess.
+            var need = EasyAccess.Required(false, action, context.ActionArguments, HttpMethods.IsPost(Request.Method));
+            if (need.Length > 0 && !await EasyAccess.AllowedAsync(Services.Permissions, need))
+            {
+                Flash("no_perm", "err");
+                context.Result = LocalRedirect(EasyAccess.BackUrl(Request));
+                return;
+            }
         }
         await next();
     }
@@ -120,6 +128,7 @@ public class EasyController : ModuleController
             Tab = tab,
             StoreClosed = info.StoreClosed,
             CanFullAdmin = await Services.Permissions.AuthorizeAsync(Permissions.System.AccessBackend),
+            Can = await EasyAccess.LoadAsync(HttpContext, Services.Permissions),
         };
         EasyCountry.Apply(m, HttpContext, Services);
         m.Title = m.T(titleKey);

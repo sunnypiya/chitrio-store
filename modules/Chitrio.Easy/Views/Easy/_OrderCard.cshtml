@@ -21,7 +21,7 @@
             </span>
         </span>
     </a>
-    @if (o.Next != EasyStep.None)
+    @if (o.Next != EasyStep.None && P.Can.OrderUpdate)
     {
         <form method="post" action="/easy/orders/@o.Id/next">
             @Html.AntiForgeryToken()

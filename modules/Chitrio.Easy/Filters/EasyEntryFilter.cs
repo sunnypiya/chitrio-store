@@ -51,11 +51,13 @@ public class EasyEntryFilter : IAsyncActionFilter
                 }
                 else
                 {
-                    // A Shop Owner (not admin) coming straight from the login page goes to the owner app.
+                    // A Shop Owner (not admin) coming straight from the login page goes to the owner app. So does a person
+                    // whose role a shop gave "chitrioeasyentry" (e.g. a counter role); nobody has that unless a shop grants it.
                     bool home = "Home".Equals(rv["controller"] as string, StringComparison.OrdinalIgnoreCase) && "Index".Equals(rv["action"] as string, StringComparison.OrdinalIgnoreCase);
                     var referer = req.Headers.Referer.ToString();
-                    if (home && !customer.IsAdmin() && customer.IsInRole(EasyPermissionProvider.ShopOwnerRole)
-                        && referer.Contains("/login", StringComparison.OrdinalIgnoreCase) && Uri.TryCreate(referer, UriKind.Absolute, out var r) && r.Host == req.Host.Host)
+                    if (home && !customer.IsAdmin()
+                        && referer.Contains("/login", StringComparison.OrdinalIgnoreCase) && Uri.TryCreate(referer, UriKind.Absolute, out var r) && r.Host == req.Host.Host
+                        && (customer.IsInRole(EasyPermissionProvider.ShopOwnerRole) || await _permissions.AuthorizeAsync(EasyPermissions.Entry, customer)))
                     {
                         context.Result = new RedirectResult("/easy");
                         return;

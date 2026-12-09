@@ -13,6 +13,8 @@ public class EasyPage
     public string FlashTone { get; set; } = "ok";
     public bool StoreClosed { get; set; }
     public bool CanFullAdmin { get; set; }
+    /// <summary>What this person may do (role permissions); pages hide buttons they cannot use.</summary>
+    public EasyCan Can { get; set; } = EasyCan.All;
     public int Waiting { get; set; }
     // ---- country gate (international build). India shops: defaults, nothing changes.
     public PackGate Gate { get; set; } = PackGate.India;

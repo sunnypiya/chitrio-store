@@ -11,7 +11,7 @@
     @Html.AntiForgeryToken()
     @foreach (var id in Model.Ids) { <input type="hidden" name="ids" value="@id" /> }
     <div class="cz-whats" role="radiogroup">
-        @foreach (var (k, label) in new[] { ("price", Model.T("bulk_price")), ("stock", Model.T("bulk_stock")), ("category", Model.T("category")), ("show", Model.T("bulk_show")), ("hide", Model.T("bulk_hide")), ("delete", Model.T("bulk_delete")) })
+        @foreach (var (k, label) in new[] { ("price", Model.T("bulk_price")), ("stock", Model.T("bulk_stock")), ("category", Model.T("category")), ("show", Model.T("bulk_show")), ("hide", Model.T("bulk_hide")) }.Concat(Model.Can.ProductDelete ? new[] { ("delete", Model.T("bulk_delete")) } : Array.Empty<(string, string)>()))
         {
             <label><input type="radio" name="what" value="@k" @(k == "price" ? "checked" : "") /><span>@label</span></label>
         }

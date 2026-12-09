@@ -70,6 +70,16 @@ public class EasyCatalogController : ModuleController
             context.Result = json ? StatusCode(403) : Redirect("/easy");
             return;
         }
+        // Each action also needs its core permission (products read/create/update/delete) - see EasyAccess.
+        var action = context.ActionDescriptor.RouteValues.TryGetValue("action", out var a) ? a : "";
+        var need = EasyAccess.Required(true, action, context.ActionArguments, HttpMethods.IsPost(Request.Method));
+        if (need.Length > 0 && !await EasyAccess.AllowedAsync(Services.Permissions, need))
+        {
+            if (json) { context.Result = StatusCode(403); return; }
+            Flash("no_perm", "err");
+            context.Result = LocalRedirect(EasyAccess.BackUrl(Request));
+            return;
+        }
         await next();
     }
 
@@ -92,6 +102,7 @@ public class EasyCatalogController : ModuleController
             Tab = "products",
             StoreClosed = info.StoreClosed,
             CanFullAdmin = await Services.Permissions.AuthorizeAsync(Permissions.System.AccessBackend),
+            Can = await EasyAccess.LoadAsync(HttpContext, Services.Permissions),
         };
         EasyCountry.Apply(m, HttpContext, Services);
         m.Title = m.T(titleKey);
