@@ -20,6 +20,7 @@ using Smartstore.Core.Content.Media;
 using Smartstore.Core.Data;
 using Smartstore.Core.Identity;
 using Smartstore.Core.Localization;
+using Smartstore.Core.Messaging;
 using Smartstore.Core.Security;
 using Smartstore.Core.Seo;
 using Smartstore.Web.Controllers;
@@ -46,6 +47,7 @@ public class EasyController : ModuleController
     private readonly ISettingService _settingService;
     private readonly EasySettings _settings;
     private readonly CatalogService _catalog;
+    private readonly IMessageFactory _messageFactory;
 
     public EasyController(
         SmartDbContext db,
@@ -55,9 +57,11 @@ public class EasyController : ModuleController
         IOrderProcessingService orders,
         ISettingService settingService,
         EasySettings settings,
-        CatalogService catalog)
+        CatalogService catalog,
+        IMessageFactory messageFactory)
     {
         _catalog = catalog;
+        _messageFactory = messageFactory;
         _db = db;
         _media = media;
         _urlService = urlService;
@@ -424,30 +428,80 @@ public class EasyController : ModuleController
         return BackTo(back, id);
     }
 
+    internal const int CancelReasonMin = 5, CancelReasonMax = 500;
+
+    /// <summary>
+    /// Cancels the order. A reason (5-500 characters) is required: it is kept as an order note and sent to the buyer
+    /// with the "Order cancelled" mail (model part OrderNote.Text). The mail is queued here exactly once, so the core
+    /// cancel runs with notifyCustomer: false.
+    /// </summary>
     [HttpPost, Route("easy/orders/{id:int}/cancel")]
-    public async Task<IActionResult> Cancel(int id)
+    public async Task<IActionResult> Cancel(int id, string reason = null)
     {
-        var o = await _db.Orders.Include(x => x.OrderItems).ThenInclude(i => i.Product).FirstOrDefaultAsync(x => x.Id == id && !x.Deleted);
+        var o = await _db.Orders
+            .Include(x => x.Customer)
+            .Include(x => x.OrderItems).ThenInclude(i => i.Product)
+            .FirstOrDefaultAsync(x => x.Id == id && !x.Deleted);
         if (o == null) return RedirectToAction(nameof(Orders));
         if (!EasyOrderFlow.CanCancel(o.OrderStatus, o.ShippingStatus))
         {
             Flash("stale_step", "info");
             return BackTo(null, id);
         }
+
+        reason = CleanReason(reason);
+        if (reason.Length < CancelReasonMin)
+        {
+            Flash("cancel_reason_short", "err");
+            return BackTo(null, id);
+        }
+        if (reason.Length > CancelReasonMax)
+        {
+            Flash("cancel_reason_long", "err");
+            return BackTo(null, id);
+        }
+
+        var who = Services.WorkContext.CurrentCustomer;
         try
         {
-            await _orders.CancelOrderAsync(o, true);
-            o.AddOrderNote("Cancelled in Easy mode.");
-            await _db.SaveChangesAsync();
-            Flash("done_cancel");
+            await _orders.CancelOrderAsync(o, false);
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Easy mode cancel failed for order {OrderId}", id);
             Flash("step_failed", "err");
+            return BackTo(null, id);
         }
+
+        // Notes are rendered as HTML (admin + buyer order page), so the free text is encoded.
+        var enc = System.Net.WebUtility.HtmlEncode(reason);
+        o.AddOrderNote($"रद्द करने की वजह / Cancel reason: {enc} (Easy mode, by {System.Net.WebUtility.HtmlEncode(who.Email ?? who.Username)})", false);
+        try
+        {
+            // Transient note: only feeds {{ OrderNote.Text }} in the mail template, never saved.
+            var mailNote = new OrderNote { OrderId = o.Id, Note = enc, DisplayToCustomer = true, CreatedOnUtc = DateTime.UtcNow };
+            var msg = await _messageFactory.CreateMessageAsync(
+                MessageContext.Create(MessageTemplateNames.OrderCancelledCustomer, o.CustomerLanguageId, o.StoreId, o.Customer),
+                true,
+                o,
+                mailNote);
+            if (msg?.Email?.Id != null)
+            {
+                o.AddOrderNote(T("Admin.OrderNotice.CustomerCancelledEmailQueued", msg.Email.Id));
+            }
+        }
+        catch (Exception ex)
+        {
+            // The order is cancelled already; a mail problem must not look like a failed cancel.
+            Logger.LogError(ex, "Easy mode cancel mail failed for order {OrderId}", id);
+        }
+        await _db.SaveChangesAsync();
+        Flash("done_cancel");
         return BackTo(null, id);
     }
+
+    internal static string CleanReason(string reason)
+        => new string((reason ?? "").Select(c => char.IsControl(c) ? ' ' : c).ToArray()).Trim();
 
     private IActionResult BackTo(string back, int id)
         => back.HasValue() && back.StartsWith("/easy", StringComparison.OrdinalIgnoreCase) && !back.StartsWith("//")

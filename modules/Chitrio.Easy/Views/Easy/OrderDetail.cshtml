@@ -75,6 +75,10 @@
 {
     <form method="post" action="/easy/orders/@o.Id/cancel" style="margin-top:18px" data-confirm="@Model.T("cancel_confirm")">
         @Html.AntiForgeryToken()
+        <div class="ez-field">
+            <label for="CancelReason">@Model.T("cancel_reason")</label>
+            <textarea id="CancelReason" name="reason" required minlength="5" maxlength="500" placeholder="@Model.T("cancel_reason_ph")"></textarea>
+        </div>
         <button type="submit" class="ez-btn danger block">@Model.T("cancel_order")</button>
     </form>
 }
