@@ -169,6 +169,8 @@ public static class EasyText
         // access
         ["denied_title"] = "This page is for the shop owner",
         ["denied_text"] = "Your account cannot open the shop app. Ask the shop owner to add you.",
+        ["no_perm"] = "Your account cannot do this. Ask the shop owner.",
+        ["view_only"] = "Only the shop owner can change these.",
         ["go_shop"] = "Go to shop",
     };
 
@@ -315,6 +317,8 @@ public static class EasyText
         ["err_phone"] = "फ़ोन नंबर 10 अंकों का होना चाहिए.",
         ["denied_title"] = "ये पेज दुकान के मालिक के लिए है",
         ["denied_text"] = "आपका खाता दुकान ऐप नहीं खोल सकता. दुकान के मालिक से जुड़वाएँ.",
+        ["no_perm"] = "आपके खाते से ये काम नहीं हो सकता. दुकान के मालिक से कहें.",
+        ["view_only"] = "इन्हें सिर्फ़ दुकान के मालिक बदल सकते हैं.",
         ["go_shop"] = "दुकान पर जाएँ",
     };
 }

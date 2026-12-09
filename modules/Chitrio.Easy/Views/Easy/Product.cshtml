@@ -185,14 +185,20 @@
 @if (Model.Id > 0)
 {
     <div class="cz-prodact">
-        <form method="post" action="/easy/products/@Model.Id/copy">
-            @Html.AntiForgeryToken()
-            <button type="submit" class="ez-btn ghost block" data-busy>@Model.T("copy_product")</button>
-        </form>
-        <form method="post" action="/easy/products/@Model.Id/delete" data-confirm="@Model.T("delete_q")">
-            @Html.AntiForgeryToken()
-            <button type="submit" class="ez-btn danger block" data-busy>@Model.T("delete_product")</button>
-        </form>
+        @if (Model.Can.ProductCreate)
+        {
+            <form method="post" action="/easy/products/@Model.Id/copy">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="ez-btn ghost block" data-busy>@Model.T("copy_product")</button>
+            </form>
+        }
+        @if (Model.Can.ProductDelete)
+        {
+            <form method="post" action="/easy/products/@Model.Id/delete" data-confirm="@Model.T("delete_q")">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="ez-btn danger block" data-busy>@Model.T("delete_product")</button>
+            </form>
+        }
     </div>
 }
 @await Html.PartialAsync("_ScanSheet", Model)

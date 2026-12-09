@@ -5,8 +5,10 @@ global using System.Threading.Tasks;
 global using Smartstore;
 global using Microsoft.Extensions.Logging;
 using System.Security.Cryptography;
+using Chitrio.Easy.Services;
 using Chitrio.Easy.Settings;
 using Microsoft.EntityFrameworkCore;
+using Smartstore.Core.Configuration;
 using Smartstore.Core.Data;
 using Smartstore.Core.Identity;
 using Smartstore.Core.Security;
@@ -20,16 +22,15 @@ namespace Chitrio.Easy;
 /// </summary>
 internal class Module : ModuleBase
 {
-    // Core permissions a Shop Owner needs besides /easy (Chitrio AI photo button checks these).
-    private static readonly string[] OwnerCorePermissions =
-    {
-        Permissions.Catalog.Product.Read, Permissions.Catalog.Product.Update, Permissions.Catalog.Product.Create,
-        Permissions.Order.Read, Permissions.Order.Update,
-    };
-
     private readonly SmartDbContext _db;
 
-    public Module(SmartDbContext db) => _db = db;
+    private readonly ISettingService _settingService;
+
+    public Module(SmartDbContext db, ISettingService settingService)
+    {
+        _db = db;
+        _settingService = settingService;
+    }
 
     public override async Task InstallAsync(ModuleInstallationContext context)
     {
@@ -43,6 +44,8 @@ internal class Module : ModuleBase
     {
         await DeleteLanguageResourcesAsync();
         await DeleteSettingsAsync<EasySettings>();
+        await DeleteSettingsAsync<EasySeasonLimitSettings>();
+        await DeleteSettingsAsync<EasyCartCapSettings>();
         // The role is kept on purpose: deleting it would silently drop the owner's account out of every group.
         await base.UninstallAsync();
     }
@@ -60,13 +63,10 @@ internal class Module : ModuleBase
         role.IsSystemRole = false;
         await _db.SaveChangesAsync();
 
-        var wanted = OwnerCorePermissions.Append(EasyPermissions.Self).ToArray();
-        var perms = await _db.PermissionRecords.Where(x => wanted.Contains(x.SystemName)).ToListAsync();
-        var have = await _db.PermissionRoleMappings.Where(x => x.CustomerRoleId == role.Id).Select(x => x.PermissionRecordId).ToListAsync();
-        foreach (var p in perms.Where(p => !have.Contains(p.Id)))
-        {
-            _db.PermissionRoleMappings.Add(new PermissionRoleMapping { CustomerRoleId = role.Id, PermissionRecordId = p.Id, Allow = true });
-        }
+        // Core permissions a Shop Owner needs besides /easy: every Easy action checks them (see EasyAccess), and the
+        // Chitrio AI photo button checks the product ones.
+        await EasyOwnerGrants.EnsureAsync(_db, role, EasyOwnerGrants.OwnerCorePermissions.Append(EasyPermissions.Self));
+        await _settingService.ApplySettingAsync(EasyOwnerGrants.VersionKey, EasyOwnerGrants.Version);
         await _db.SaveChangesAsync();
     }
 }

@@ -54,19 +54,28 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg>
                 <span>@P.T("nav_home")</span>
             </a>
-            <a href="/easy/orders" class="@(P.Tab == "orders" ? "on" : "")">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12l2 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/><path d="M4 6h16"/><path d="M9 11h6M9 15h6"/></svg>
-                <span>@P.T("nav_orders")</span>
-                @if (P.Waiting > 0) { <i class="ez-badge">@P.Waiting</i> }
-            </a>
-            <a href="/easy/products/new" class="ez-fab" aria-label="@P.T("add_product")">
-                <span class="ez-fab-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
-                <span>@P.T("add_product")</span>
-            </a>
-            <a href="/easy/products" class="@(P.Tab == "products" ? "on" : "")">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>
-                <span>@P.T("nav_products")</span>
-            </a>
+            @if (P.Can.OrderRead)
+            {
+                <a href="/easy/orders" class="@(P.Tab == "orders" ? "on" : "")">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12l2 4v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6z"/><path d="M4 6h16"/><path d="M9 11h6M9 15h6"/></svg>
+                    <span>@P.T("nav_orders")</span>
+                    @if (P.Waiting > 0) { <i class="ez-badge">@P.Waiting</i> }
+                </a>
+            }
+            @if (P.Can.ProductCreate)
+            {
+                <a href="/easy/products/new" class="ez-fab" aria-label="@P.T("add_product")">
+                    <span class="ez-fab-c"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>
+                    <span>@P.T("add_product")</span>
+                </a>
+            }
+            @if (P.Can.ProductRead)
+            {
+                <a href="/easy/products" class="@(P.Tab == "products" ? "on" : "")">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>
+                    <span>@P.T("nav_products")</span>
+                </a>
+            }
             <a href="/easy/shop" class="@(P.Tab == "shop" ? "on" : "")">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9 4.5 4h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v9h14v-9"/><path d="M10 21v-5h4v5"/></svg>
                 <span>@P.T("nav_shop")</span>

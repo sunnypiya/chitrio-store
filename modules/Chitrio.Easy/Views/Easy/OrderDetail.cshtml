@@ -53,7 +53,7 @@
     <div class="ez-card ez-pad">@Model.BuyerNote</div>
 }
 
-@if (o.Next != EasyStep.None)
+@if (o.Next != EasyStep.None && Model.Can.OrderUpdate)
 {
     <div class="ez-sticky">
         <form method="post" action="/easy/orders/@o.Id/next">
@@ -63,7 +63,7 @@
         </form>
     </div>
 }
-@if (Model.CanCancel)
+@if (Model.CanCancel && Model.Can.OrderUpdate)
 {
     <form method="post" action="/easy/orders/@o.Id/cancel" style="margin-top:18px" data-confirm="@Model.T("cancel_confirm")">
         @Html.AntiForgeryToken()

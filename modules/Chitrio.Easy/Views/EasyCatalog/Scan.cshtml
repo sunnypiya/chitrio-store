@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="/Modules/Chitrio.Easy/catalog.css?v=1" />
 <div class="ez-tabs">
     <a href="/easy/scan" class="@(Model.Mode == "find" ? "on" : "")">@Model.T("scan_find")</a>
-    <a href="/easy/scan?mode=count" class="@(Model.Mode == "count" ? "on" : "")">@Model.T("count_title")</a>
+    @if (Model.Can.ProductUpdate) { <a href="/easy/scan?mode=count" class="@(Model.Mode == "count" ? "on" : "")">@Model.T("count_title")</a> }
 </div>
 <div id="cz-scanpage" data-mode="@Model.Mode"
      data-t-nocam="@Model.T("scan_nocam")" data-t-loading="@Model.T("scan_loading")" data-t-point="@Model.T("scan_point")"

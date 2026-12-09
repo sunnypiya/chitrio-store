@@ -7,46 +7,64 @@
 
 <div class="ez-h"><h2>@Model.T("cat_add_many")</h2></div>
 <div class="cz-tools">
-    <a class="ez-card cz-tool" href="/easy/photos">
-        <span class="cz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m17 17-4.5-4.5L5 19"/></svg></span>
-        <span><b>@Model.T("ph_title")</b><small>@Model.T("ph_sub")</small></span>
-        @if (Model.Drafts > 0) { <i class="cz-count">@Model.Drafts</i> }
-    </a>
-    <a class="ez-card cz-tool" href="/easy/import">
-        <span class="cz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></span>
-        <span><b>@Model.T("imp_title")</b><small>@Model.T("imp_sub")</small></span>
-    </a>
+    @if (Model.Can.ProductCreate)
+    {
+        <a class="ez-card cz-tool" href="/easy/photos">
+            <span class="cz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/><circle cx="8.5" cy="10.5" r="1.5"/><path d="m17 17-4.5-4.5L5 19"/></svg></span>
+            <span><b>@Model.T("ph_title")</b><small>@Model.T("ph_sub")</small></span>
+            @if (Model.Drafts > 0) { <i class="cz-count">@Model.Drafts</i> }
+        </a>
+    }
+    @if (Model.Can.Import)
+    {
+        <a class="ez-card cz-tool" href="/easy/import">
+            <span class="cz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg></span>
+            <span><b>@Model.T("imp_title")</b><small>@Model.T("imp_sub")</small></span>
+        </a>
+    }
     <a class="ez-card cz-tool" href="/easy/scan">
         <span class="cz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg></span>
         <span><b>@Model.T("scan_title")</b><small>@Model.T("scan_sub")</small></span>
     </a>
-    <a class="ez-card cz-tool" href="/easy/scan?mode=count">
-        <span class="cz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="10"/></svg></span>
-        <span><b>@Model.T("count_title")</b><small>@Model.T("count_sub")</small></span>
-    </a>
-    <a class="ez-card cz-tool" href="/easy/products?sel=1">
-        <span class="cz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11 3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
-        <span><b>@Model.T("bulk_title")</b><small>@Model.T("bulk_sub")</small></span>
-    </a>
-    <a class="ez-card cz-tool" href="/easy/trash">
-        <span class="cz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></span>
-        <span><b>@Model.T("trash_title")</b><small>@Model.T("trash_sub")</small></span>
-        @if (Model.Deleted > 0) { <i class="cz-count mute">@Model.Deleted</i> }
-    </a>
+    @if (Model.Can.ProductUpdate)
+    {
+        <a class="ez-card cz-tool" href="/easy/scan?mode=count">
+            <span class="cz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/><circle cx="12" cy="12" r="10"/></svg></span>
+            <span><b>@Model.T("count_title")</b><small>@Model.T("count_sub")</small></span>
+        </a>
+    }
+    @if (Model.Can.ProductUpdate)
+    {
+        <a class="ez-card cz-tool" href="/easy/products?sel=1">
+            <span class="cz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11 3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span>
+            <span><b>@Model.T("bulk_title")</b><small>@Model.T("bulk_sub")</small></span>
+        </a>
+    }
+    @if (Model.Can.ProductDelete)
+    {
+        <a class="ez-card cz-tool" href="/easy/trash">
+            <span class="cz-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></span>
+            <span><b>@Model.T("trash_title")</b><small>@Model.T("trash_sub")</small></span>
+            @if (Model.Deleted > 0) { <i class="cz-count mute">@Model.Deleted</i> }
+        </a>
+    }
 </div>
 
-<div class="ez-h"><h2>@Model.T("stock_rules")</h2></div>
-<form class="ez-form" method="post" action="/easy/catalog/settings" style="margin-top:0">
-    @Html.AntiForgeryToken()
-    <div class="ez-field">
-        <label for="lowStock">@Model.T("low_alert_at")</label>
-        <input type="number" id="lowStock" name="lowStock" value="@Model.LowStockThreshold" min="1" max="1000" inputmode="numeric" />
-        <div class="ez-hint">@Model.T("low_alert_hint")</div>
-    </div>
-    <div class="ez-card ez-switch">
-        <span><b>@Model.T("auto_hide")</b><small>@Model.T("auto_hide_hint")</small></span>
-        <input type="checkbox" name="autoHide" value="true" @Chk(Model.AutoHide) aria-label="@Model.T("auto_hide")" />
-        <input type="hidden" name="autoHide" value="false" />
-    </div>
-    <button type="submit" class="ez-btn pri block" data-busy="@Model.T("saving")">@Model.T("save")</button>
-</form>
+@if (Model.Can.ProductUpdate)
+{
+    <div class="ez-h"><h2>@Model.T("stock_rules")</h2></div>
+    <form class="ez-form" method="post" action="/easy/catalog/settings" style="margin-top:0">
+        @Html.AntiForgeryToken()
+        <div class="ez-field">
+            <label for="lowStock">@Model.T("low_alert_at")</label>
+            <input type="number" id="lowStock" name="lowStock" value="@Model.LowStockThreshold" min="1" max="1000" inputmode="numeric" />
+            <div class="ez-hint">@Model.T("low_alert_hint")</div>
+        </div>
+        <div class="ez-card ez-switch">
+            <span><b>@Model.T("auto_hide")</b><small>@Model.T("auto_hide_hint")</small></span>
+            <input type="checkbox" name="autoHide" value="true" @Chk(Model.AutoHide) aria-label="@Model.T("auto_hide")" />
+            <input type="hidden" name="autoHide" value="false" />
+        </div>
+        <button type="submit" class="ez-btn pri block" data-busy="@Model.T("saving")">@Model.T("save")</button>
+    </form>
+}

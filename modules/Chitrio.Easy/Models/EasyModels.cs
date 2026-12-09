@@ -13,6 +13,8 @@ public class EasyPage
     public string FlashTone { get; set; } = "ok";
     public bool StoreClosed { get; set; }
     public bool CanFullAdmin { get; set; }
+    /// <summary>What this person may do (role permissions); pages hide buttons they cannot use.</summary>
+    public EasyCan Can { get; set; } = EasyCan.All;
     public int Waiting { get; set; }
     public string T(string key) => EasyText.T(Lang, key);
     public string T(string key, params object[] args) => EasyText.T(Lang, key, args);

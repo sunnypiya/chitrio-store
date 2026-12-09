@@ -6,7 +6,7 @@
         $"<a href=\"/easy/products?f={key}{(Model.Q.HasValue() ? "&q=" + Uri.EscapeDataString(Model.Q) : "")}{(Model.Select ? "&sel=1" : "")}\" class=\"{(Model.Filter == key ? "on" : "")}\">{System.Net.WebUtility.HtmlEncode(label)}{(n > 0 ? $"<i>{n}</i>" : "")}</a>";
 }
 <link rel="stylesheet" href="/Modules/Chitrio.Easy/catalog.css?v=1" />
-@if (Model.Undo.HasValue())
+@if (Model.Undo.HasValue() && Model.Can.ProductUpdate)
 {
     <form method="post" action="/easy/bulk/undo" class="cz-undo">
         @Html.AntiForgeryToken()
@@ -20,16 +20,16 @@
     <input type="hidden" name="f" value="@Model.Filter" />
     @if (Model.Select) { <input type="hidden" name="sel" value="1" /> }
     <a class="ez-btn soft cz-scanq" href="/easy/scan" aria-label="@Model.T("scan_title")"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><path d="M7 8v8M10 8v8M13 8v8M16 8v8"/></svg></a>
-    <a class="ez-btn acc" href="/easy/products/new" aria-label="@Model.T("add_product")">+</a>
+    @if (Model.Can.ProductCreate) { <a class="ez-btn acc" href="/easy/products/new" aria-label="@Model.T("add_product")">+</a> }
 </form>
 <div class="cz-quick">
-    <a href="/easy/photos">@Model.T("q_photos")</a>
-    <a href="/easy/import">@Model.T("q_excel")</a>
-    <a href="/easy/scan?mode=count">@Model.T("q_count")</a>
-    @if (Model.Select) { <a href="/easy/products?f=@Model.Filter" class="on">@Model.T("q_select_done")</a> } else { <a href="@(here + "&sel=1")">@Model.T("q_select")</a> }
+    @if (Model.Can.ProductCreate) { <a href="/easy/photos">@Model.T("q_photos")</a> }
+    @if (Model.Can.Import) { <a href="/easy/import">@Model.T("q_excel")</a> }
+    @if (Model.Can.ProductUpdate) { <a href="/easy/scan?mode=count">@Model.T("q_count")</a> }
+    @if (!Model.Can.ProductUpdate) { } else if (Model.Select) { <a href="/easy/products?f=@Model.Filter" class="on">@Model.T("q_select_done")</a> } else { <a href="@(here + "&sel=1")">@Model.T("q_select")</a> }
     <a href="/easy/catalog">@Model.T("q_more")</a>
 </div>
-@if (Model.Drafts > 0)
+@if (Model.Drafts > 0 && Model.Can.ProductCreate)
 {
     <a class="ez-warnbar cz-draftbar" href="/easy/photos">@Model.T("ph_waiting", Model.Drafts)</a>
 }
@@ -59,7 +59,7 @@ else
                 {
                     <label class="cz-check"><input type="checkbox" name="ids" value="@p.Id" form="cz-sel" aria-label="@p.Name" /></label>
                 }
-                <a class="ez-prod-main" href="/easy/products/@p.Id">
+                <a class="ez-prod-main" href="@(Model.Can.ProductUpdate ? "/easy/products/" + p.Id : null)">
                     @if (p.Thumb.HasValue()) { <img class="ez-thumb" src="@p.Thumb" alt="" loading="lazy" width="56" height="56" /> } else { <span class="ez-thumb"></span> }
                     <span class="ez-prod-n">
                         <b>@p.Name</b>
@@ -73,7 +73,7 @@ else
                         </span>
                     </span>
                 </a>
-                @if (!Model.Select)
+                @if (!Model.Select && Model.Can.ProductUpdate)
                 {
                     @if (p.Variants > 0)
                     {
