@@ -13,6 +13,7 @@ Chitrio Store is built on [Smartstore](https://github.com/smartstore/Smartstore)
 - `modules/Chitrio.WhatsApp`: WhatsApp order alerts and cart reminders.
 - `modules/Chitrio.AI`: product descriptions and photos through the Chitrio API.
 - `modules/Chitrio.Easy`: simple phone-first admin for shop owners.
+- `modules/Chitrio.ReviewCard`: Google review card for the shop's own customers (QR counter card and table tent, WhatsApp message and image, optional "review us" link). Honest reviews only.
 - `modules/Chitrio.Admin`: Chitrio look for the full admin (logo, colours, phone app shell with bottom tabs, simple menu, Hindi labels, About page with this source link).
 
 ## Build

@@ -1,0 +1,11 @@
+@model ReviewLinkWidgetModel
+@* "Review us on Google" block on the shop pages (Chitrio.ReviewCard). Plain link to the shop's own Google page, nothing tracked. *@
+<div class="ch-review-us container my-3">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;padding:1rem 1.25rem;border:1px solid #f1e2d2;border-radius:14px;background:#fff6ec">
+        <div>
+            <div style="font-weight:600;color:#3a1d10">@Model.Line</div>
+            <div style="font-size:.85rem;color:#76695f">@Model.Note</div>
+        </div>
+        <a href="@Model.Url" target="_blank" rel="noopener nofollow" class="btn btn-primary btn-sm" style="border-radius:999px;white-space:nowrap">@Model.Button</a>
+    </div>
+</div>

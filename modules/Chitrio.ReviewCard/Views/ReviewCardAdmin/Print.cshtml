@@ -1,0 +1,95 @@
+@model PrintModel
+@{
+    Layout = null;
+    var hi = Model.Hindi;
+    string L(string en, string h) => hi ? h : en;
+    var size = Model.Size;
+    var paper = size == "a5" || size == "tent" ? "A5" : "A6";
+    var w = paper == "A5" ? "148mm" : "105mm";
+    var h = paper == "A5" ? "210mm" : "148mm";
+    var title = size == "tent" ? L("Table tent (A5)", "टेबल टेंट (A5)") : L(paper + " counter card", paper + " काउंटर कार्ड");
+    var json = System.Text.Json.JsonSerializer.Serialize(Model.Card ?? new CardData(), new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase });
+    var ok = Model.Card?.Url != null && Model.Card?.QrPath != null;
+}
+<!DOCTYPE html>
+<html lang="@(hi ? "hi" : "en")">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>@title - @(Model.Card?.Shop)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;700&display=swap" />
+    <style>
+        @@page { size: @w @h; margin: 0; } @* explicit mm: Chrome does not know the A6 keyword *@
+        html, body { margin: 0; padding: 0; background: #faf6f1; font-family: Mukta, "DM Sans", system-ui, "Segoe UI", Roboto, Arial, sans-serif; color: #3a1d10; }
+        .bar { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .75rem 1rem; background: #3a1d10; color: #fff; }
+        .bar b { margin-right: auto; }
+        .bar button, .bar a { font: inherit; font-weight: 600; border: 0; border-radius: 999px; padding: .5rem 1rem; cursor: pointer; text-decoration: none; }
+        .bar .main { background: #d4600a; color: #fff; }
+        .bar .alt { background: #fff6ec; color: #3a1d10; }
+        .tip { max-width: 640px; margin: 1rem auto; padding: 0 1rem; font-size: .9rem; color: #76695f; }
+        .sheet { width: @w; height: @h; margin: 1rem auto 2rem; background: #fff; box-shadow: 0 6px 24px rgba(58,29,16,.18); }
+        .sheet img { display: block; width: 100%; height: 100%; }
+        .empty { max-width: 520px; margin: 3rem auto; padding: 1.5rem; background: #fff6ec; border: 1px solid #f1e2d2; border-radius: 14px; }
+        @@media print {
+            html, body { background: #fff; }
+            .bar, .tip { display: none !important; }
+            .sheet { margin: 0; box-shadow: none; width: @w; height: @h; page-break-after: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bar">
+        <b>@title</b>
+        @if (ok)
+        {
+            <button type="button" class="main" id="rc-print" disabled>@L("Print / Save as PDF", "प्रिंट / PDF सेव करें")</button>
+            <button type="button" class="alt" id="rc-png" disabled>@L("Download PNG", "PNG डाउनलोड")</button>
+        }
+        <a class="alt" href="@Url.Action("Configure")">@L("Back", "वापस")</a>
+    </div>
+    @if (!ok)
+    {
+        <div class="empty">
+            <h3 style="margin-top:0">@L("Add your Google review link first", "पहले अपना Google रिव्यू लिंक डालें")</h3>
+            <p>@L("Open the review card page, paste your Google review link and press Save. Then come back here.", "रिव्यू कार्ड पेज खोलें, अपना Google रिव्यू लिंक डालें और सेव करें। फिर यहाँ वापस आएँ।")</p>
+            <a href="@Url.Action("Configure")">@L("Open the review card page", "रिव्यू कार्ड पेज खोलें")</a>
+        </div>
+    }
+    else
+    {
+        <div class="tip">
+            @L("In the print window pick your printer or \"Save as PDF\". Paper: " + paper + ", margins: none, scale: 100%.",
+               "प्रिंट विंडो में प्रिंटर या \"Save as PDF\" चुनें। पेपर: " + paper + ", margins: none, scale: 100%।")
+            @if (size == "tent")
+            {
+                <br />@L("Fold along the dashed line. The card stands on the table and reads from both sides.", "बिंदु वाली लाइन पर मोड़ें। कार्ड टेबल पर खड़ा रहेगा और दोनों तरफ़ से पढ़ा जा सकेगा।")
+            }
+        </div>
+        <div class="sheet"><img id="rc-img" alt="@title" /></div>
+    }
+
+    <script type="application/json" id="rc-data">@Html.Raw(json)</script>
+    <script src="~/Modules/Chitrio.ReviewCard/reviewcard.js?v=1"></script>
+    <script>
+    (function () {
+        var d = {};
+        try { d = JSON.parse(document.getElementById("rc-data").textContent || "{}"); } catch (e) { }
+        var rc = window.ChitrioReviewCard, img = document.getElementById("rc-img");
+        if (!rc || !img || !d.url) return;
+        var kind = "@size";
+        rc.render(d, kind).then(function (canvas) {
+            img.src = canvas.toDataURL("image/png");
+            img.onload = function () {
+                document.body.setAttribute("data-rc-ready", "1");
+                var p = document.getElementById("rc-print"), g = document.getElementById("rc-png");
+                if (p) { p.disabled = false; p.onclick = function () { window.print(); }; }
+                if (g) { g.disabled = false; g.onclick = function () { rc.download(d, kind); }; }
+            };
+        });
+    })();
+    </script>
+</body>
+</html>

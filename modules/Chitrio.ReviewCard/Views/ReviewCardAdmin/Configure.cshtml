@@ -1,0 +1,241 @@
+@model ConfigurationModel
+@{
+    Layout = "_ConfigureModule";
+    var hi = Model.Hindi;
+    string L(string en, string h) => hi ? h : en;
+    var card = ViewBag.Card as CardData;
+    var hasCard = card != null && card.Url != null && card.QrPath != null;
+    var json = System.Text.Json.JsonSerializer.Serialize(card ?? new CardData(), new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase });
+    var savedLink = ReviewLink.Resolve(Model.ReviewInput);
+}
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;700&display=swap" />
+<style>
+    .rc-wrap { max-width: 1100px; }
+    .rc-step { display:inline-flex; align-items:center; justify-content:center; width:28px; height:28px; border-radius:50%; background:#d4600a; color:#fff; font-weight:700; margin-right:.5rem; font-size:.9rem; }
+    .rc-rules { background:#fff6ec; border:1px solid #f1e2d2; border-radius:14px; }
+    .rc-rules li { margin-bottom:.35rem; }
+    .rc-preview { width:100%; max-width:310px; height:auto; border-radius:12px; box-shadow:0 6px 24px rgba(58,29,16,.15); background:#fff6ec; }
+    .rc-wa { width:100%; min-height:120px; font-size:.9rem; }
+    .rc-btns { display:flex; flex-wrap:wrap; gap:.5rem; }
+    .rc-muted { color:#76695f; }
+    .rc-howto summary { cursor:pointer; color:#b8530a; }
+</style>
+
+<div class="rc-wrap">
+
+<div class="rc-rules p-3 mb-4">
+    <h5 class="mb-2">@L("Honest reviews only (Google rules)", "सिर्फ़ सच्चे रिव्यू (Google के नियम)")</h5>
+    <ul class="mb-2 ps-3">
+        <li>@L("Ask every customer, not only happy ones. Do not filter or pick who gets the card or the message (no \"review gating\").",
+               "हर ग्राहक से पूछें, सिर्फ़ ख़ुश ग्राहकों से नहीं। कार्ड या मैसेज किसे मिले, यह छाँटें नहीं (\"review gating\" मना है)।")</li>
+        <li>@L("No reward for a review: no discount, gift, cashback, coupon or lucky draw, and no \"give 5 stars\" wording.",
+               "रिव्यू के बदले कुछ न दें: कोई छूट, गिफ़्ट, कैशबैक, कूपन या लकी ड्रॉ नहीं, और \"5 स्टार दें\" जैसे शब्द नहीं।")</li>
+        <li>@L("No fake reviews: never write reviews for your own shop, never ask family, staff or paid people to post them, never buy reviews.",
+               "नकली रिव्यू नहीं: अपनी दुकान का रिव्यू ख़ुद न लिखें, परिवार, स्टाफ़ या पैसे देकर किसी से न लिखवाएँ, रिव्यू न ख़रीदें।")</li>
+        <li>@L("Send the WhatsApp message only to your own customers who bought from you, from your own WhatsApp. Chitrio does not send anything.",
+               "WhatsApp मैसेज सिर्फ़ अपने उन ग्राहकों को भेजें जिन्होंने आपसे ख़रीदा है, अपने WhatsApp से। Chitrio कुछ नहीं भेजता।")</li>
+    </ul>
+    <div class="small rc-muted">@L("Breaking these rules can get reviews removed or your Google listing restricted. Wording with rewards or \"only happy customers\" is blocked on this page.",
+        "इन नियमों को तोड़ने पर Google रिव्यू हटा सकता है या आपकी लिस्टिंग पर रोक लगा सकता है। इनाम या \"सिर्फ़ ख़ुश ग्राहक\" वाले शब्द इस पेज पर सेव नहीं होंगे।")</div>
+</div>
+
+<widget target-zone="admin_button_toolbar_before">
+    <button id="SaveConfigButton" type="submit" form="rc-form" name="save" class="btn btn-primary" value="save">
+        <icon name="check" />
+        <span>@T("Admin.Common.Save")</span>
+    </button>
+</widget>
+
+<form asp-action="Configure" method="post" id="rc-form">
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <h5 class="mt-2 mb-3"><span class="rc-step">1</span>@L("Your Google review link", "आपका Google रिव्यू लिंक")</h5>
+    <div class="mb-3">
+        <label class="form-label fw-semibold" for="ReviewInput">@L("Google review link, Google Maps link, or shop name with area", "Google रिव्यू लिंक, Google Maps लिंक, या दुकान का नाम और इलाका")</label>
+        <input type="text" class="form-control" id="ReviewInput" name="ReviewInput" value="@Model.ReviewInput" maxlength="500" autocomplete="off"
+               placeholder="https://g.page/r/.../review" />
+        <span asp-validation-for="ReviewInput" class="text-danger small"></span>
+        <details class="rc-howto mt-2 small">
+            <summary>@L("How do I get my review link?", "रिव्यू लिंक कैसे मिलेगा?")</summary>
+            <ol class="mt-2 mb-0 ps-3 rc-muted">
+                <li>@L("Best: open Google Search or Google Maps on the phone where you manage your shop's Google Business Profile, open your shop, tap \"Ask for reviews\" (or \"Get more reviews\"), then \"Copy link\". It looks like https://g.page/r/.../review.",
+                       "सबसे अच्छा: जिस फ़ोन से आप अपनी दुकान की Google Business Profile चलाते हैं, उस पर Google Search या Google Maps में अपनी दुकान खोलें, \"Ask for reviews\" (या \"Get more reviews\") दबाएँ, फिर \"Copy link\"। लिंक ऐसा दिखेगा: https://g.page/r/.../review")</li>
+                <li>@L("Or: find your shop on Google Maps, tap Share, Copy link (maps.app.goo.gl/...). Customers then tap \"Reviews\" and \"Write a review\".",
+                       "या: Google Maps पर अपनी दुकान ढूँढें, Share दबाएँ, Copy link (maps.app.goo.gl/...)। ग्राहक फिर \"Reviews\" और \"Write a review\" दबाएँगे।")</li>
+                <li>@L("No link yet? Type your shop name, area and city. The QR then opens a Google Maps search for your shop.",
+                       "अभी लिंक नहीं है? दुकान का नाम, इलाका और शहर लिखें। तब QR Google Maps पर आपकी दुकान की खोज खोलेगा।")</li>
+                <li>@L("Not on Google yet? Add your shop free at business.google.com first.", "Google पर दुकान नहीं है? पहले business.google.com पर मुफ़्त में जोड़ें।")</li>
+            </ol>
+        </details>
+    </div>
+
+    @if (Model.ReviewInput.HasValue() && savedLink.Ok)
+    {
+        <div class="mb-3 small">
+            @if (savedLink.OneTap)
+            {
+                <span class="badge bg-success">@L("READY", "तैयार")</span> <span>@L("The QR opens your shop on Google in one tap.", "QR एक टैप में Google पर आपकी दुकान खोलेगा।")</span>
+            }
+            else
+            {
+                <span class="badge bg-warning text-dark">@L("WORKS, NOT ONE TAP", "चलेगा, पर एक टैप में नहीं")</span>
+                <span>@L("The QR opens a Google Maps search. Customers must tap your shop, then \"Write a review\". A review link from your Business Profile is better.",
+                         "QR Google Maps की खोज खोलेगा। ग्राहक को आपकी दुकान और फिर \"Write a review\" दबाना होगा। Business Profile का रिव्यू लिंक बेहतर है।")</span>
+            }
+            <a class="ms-2" href="@savedLink.Url" target="_blank" rel="noopener">@L("Test the link", "लिंक जाँचें")</a>
+        </div>
+    }
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <label class="form-label fw-semibold" for="ShopName">@L("Shop name on the card", "कार्ड पर दुकान का नाम")</label>
+            <input type="text" class="form-control" id="ShopName" name="ShopName" value="@Model.ShopName" maxlength="@ReviewText.MaxShopName" placeholder="@Model.CardShopName" />
+            <div class="form-text">@L("Empty = your shop name.", "ख़ाली = आपकी दुकान का नाम।")</div>
+        </div>
+    </div>
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <label class="form-label fw-semibold" for="HindiLine">@L("Hindi line", "हिंदी लाइन")</label>
+            <input type="text" class="form-control" id="HindiLine" name="HindiLine" value="@Model.HindiLine" maxlength="@ReviewText.MaxLine" />
+            <div class="form-text">
+                <a href="#" data-rc-fill="HindiLine" data-rc-text="@ReviewText.HindiLineRoman">Roman</a> ·
+                <a href="#" data-rc-fill="HindiLine" data-rc-text="@ReviewText.HindiLineDevanagari">देवनागरी</a> ·
+                <a href="#" data-rc-fill="HindiLine" data-rc-text="">@L("none", "कोई नहीं")</a>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label fw-semibold" for="EnglishLine">@L("English line", "अंग्रेज़ी लाइन")</label>
+            <input type="text" class="form-control" id="EnglishLine" name="EnglishLine" value="@Model.EnglishLine" maxlength="@ReviewText.MaxLine" />
+            <div class="form-text">
+                <a href="#" data-rc-fill="EnglishLine" data-rc-text="@ReviewText.EnglishLine">@L("default", "डिफ़ॉल्ट")</a> ·
+                <a href="#" data-rc-fill="EnglishLine" data-rc-text="">@L("none", "कोई नहीं")</a>
+            </div>
+        </div>
+    </div>
+
+    <h5 class="mt-4 mb-3"><span class="rc-step">2</span>@L("\"Review us\" block on your shop pages (optional)", "दुकान के पेज पर \"रिव्यू दें\" ब्लॉक (वैकल्पिक)")</h5>
+    <div class="form-check form-switch mb-2">
+        <input class="form-check-input" type="checkbox" role="switch" id="ShowOnStore" name="ShowOnStore" value="true" @(Model.ShowOnStore ? "checked" : null) />
+        <input type="hidden" name="ShowOnStore" value="false" />
+        <label class="form-check-label" for="ShowOnStore">@L("Show a small \"Review us on Google\" block with your link", "आपके लिंक के साथ छोटा \"Google पर रिव्यू दें\" ब्लॉक दिखाएँ")</label>
+    </div>
+    <div class="mb-3" style="max-width:420px">
+        <select class="form-select" name="StorePlace" id="StorePlace" aria-label="@L("Where", "कहाँ")">
+            <option value="footer" selected="@(Model.StorePlace != "orders")">@L("Above the footer, on every page", "हर पेज पर, सबसे नीचे")</option>
+            <option value="orders" selected="@(Model.StorePlace == "orders")">@L("Only on the customer's own order page", "सिर्फ़ ग्राहक के अपने ऑर्डर पेज पर")</option>
+        </select>
+        <div class="form-text">@L("Every visitor sees the same block. Nothing is hidden from anyone.", "हर विज़िटर को एक जैसा ब्लॉक दिखता है। किसी से कुछ छिपाया नहीं जाता।")</div>
+    </div>
+
+    <button type="submit" class="btn btn-primary">@L("Save and make my card", "सेव करें और कार्ड बनाएँ")</button>
+</form>
+
+<hr class="my-4" />
+
+<h5 class="mb-3"><span class="rc-step">3</span>@L("Counter card and table tent", "काउंटर कार्ड और टेबल टेंट")</h5>
+@if (!hasCard)
+{
+    <div class="alert alert-info">@L("Add your Google review link above and press Save. Your card appears here.", "ऊपर अपना Google रिव्यू लिंक डालें और सेव करें। आपका कार्ड यहाँ दिखेगा।")</div>
+}
+else
+{
+    <div class="row g-4 align-items-start">
+        <div class="col-sm-5 col-lg-4">
+            <canvas id="rc-preview" class="rc-preview" width="620" height="874" aria-label="@L("Card preview", "कार्ड का प्रीव्यू")"></canvas>
+        </div>
+        <div class="col-sm-7 col-lg-8">
+            <p class="rc-muted">@L("Print it and keep it on the counter, the billing desk or the table. Open a print page, then choose your printer or \"Save as PDF\" (paper size as shown, margins none, scale 100%).",
+                "प्रिंट करके काउंटर, बिलिंग डेस्क या टेबल पर रखें। प्रिंट पेज खोलें, फिर प्रिंटर या \"Save as PDF\" चुनें (पेपर साइज़ जैसा लिखा है, margins none, scale 100%)।")</p>
+            <div class="rc-btns mb-3">
+                <a class="btn btn-primary" target="_blank" href="@Url.Action("Print", new { size = "a6" })">@L("Print A6 card", "A6 कार्ड प्रिंट करें")</a>
+                <a class="btn btn-primary" target="_blank" href="@Url.Action("Print", new { size = "a5" })">@L("Print A5 card", "A5 कार्ड प्रिंट करें")</a>
+                <a class="btn btn-outline-primary" target="_blank" href="@Url.Action("Print", new { size = "tent" })">@L("Print table tent (A5, fold in half)", "टेबल टेंट प्रिंट करें (A5, बीच से मोड़ें)")</a>
+            </div>
+            <div class="rc-btns mb-2">
+                <button type="button" class="btn btn-light" data-rc-png="a6">@L("Download A6 PNG", "A6 PNG डाउनलोड")</button>
+                <button type="button" class="btn btn-light" data-rc-png="a5">@L("Download A5 PNG", "A5 PNG डाउनलोड")</button>
+                <button type="button" class="btn btn-light" data-rc-png="tent">@L("Download tent PNG", "टेंट PNG डाउनलोड")</button>
+            </div>
+            <div class="small rc-muted">@L("PNG files are 300 dpi, good for a print shop.", "PNG 300 dpi की हैं, प्रिंटिंग की दुकान के लिए ठीक।")</div>
+        </div>
+    </div>
+}
+
+<hr class="my-4" />
+
+<h5 class="mb-2"><span class="rc-step">4</span>@L("WhatsApp message for your customers", "ग्राहकों के लिए WhatsApp मैसेज")</h5>
+<p class="rc-muted small">@L("After an order is delivered, send this from your own WhatsApp to the customer who bought it. Send it to every customer the same way, happy or not. Chitrio does not send any message for you.",
+    "ऑर्डर पहुँचने के बाद, यह मैसेज अपने WhatsApp से उस ग्राहक को भेजें जिसने ख़रीदा। हर ग्राहक को एक जैसा भेजें, ख़ुश हो या न हो। Chitrio आपकी तरफ़ से कोई मैसेज नहीं भेजता।")</p>
+@if (!hasCard || Model.WaEnglish == null)
+{
+    <div class="alert alert-info">@L("Save your Google review link first.", "पहले अपना Google रिव्यू लिंक सेव करें।")</div>
+}
+else
+{
+    var msgs = new List<(string Title, string Text, string Id)>();
+    if (Model.IsIndia || Model.HindiLine.HasValue())
+    {
+        msgs.Add(("Hindi (Roman)", Model.WaHindi, "rc-wa-hi"));
+        msgs.Add(("हिंदी (देवनागरी)", Model.WaHindiDeva, "rc-wa-hd"));
+    }
+    msgs.Add(("English", Model.WaEnglish, "rc-wa-en"));
+    <div class="row g-3 mb-3">
+        @foreach (var m in msgs)
+        {
+            <div class="col-lg-4">
+                <label class="form-label fw-semibold" for="@m.Id">@m.Title</label>
+                <textarea class="form-control rc-wa" id="@m.Id" rows="6" readonly>@m.Text</textarea>
+                <div class="rc-btns mt-2">
+                    <button type="button" class="btn btn-sm btn-primary" data-rc-copy="@m.Id" data-done="@L("Copied", "कॉपी हो गया")">@L("Copy", "कॉपी")</button>
+                    <a class="btn btn-sm btn-outline-primary" target="_blank" rel="noopener" href="https://wa.me/?text=@Uri.EscapeDataString(m.Text)">@L("Open in my WhatsApp", "मेरे WhatsApp में खोलें")</a>
+                </div>
+            </div>
+        }
+    </div>
+    <div class="rc-btns mb-2">
+        <button type="button" class="btn btn-light" data-rc-png="wa">@L("Download WhatsApp image (square PNG)", "WhatsApp फ़ोटो डाउनलोड (चौकोर PNG)")</button>
+    </div>
+    <div class="small rc-muted mb-4">@L("\"Open in my WhatsApp\" opens WhatsApp on this phone or computer with the text filled in. You pick the customer and press send yourself.",
+        "\"मेरे WhatsApp में खोलें\" इसी फ़ोन या कंप्यूटर पर WhatsApp में मैसेज भर देता है। ग्राहक आप चुनें और भेजें भी आप ही।")</div>
+}
+
+</div>
+
+<script type="application/json" id="rc-data">@Html.Raw(json)</script>
+<script src="~/Modules/Chitrio.ReviewCard/reviewcard.js?v=1"></script>
+<script>
+(function () {
+    var el = document.getElementById("rc-data"), d = {};
+    try { d = JSON.parse(el.textContent || "{}"); } catch (e) { d = {}; }
+    var rc = window.ChitrioReviewCard;
+    document.querySelectorAll("[data-rc-fill]").forEach(function (a) {
+        a.addEventListener("click", function (e) {
+            e.preventDefault();
+            var input = document.getElementById(a.getAttribute("data-rc-fill"));
+            if (input) { input.value = a.getAttribute("data-rc-text") || ""; input.focus(); }
+        });
+    });
+    document.querySelectorAll("[data-rc-copy]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            var ta = document.getElementById(b.getAttribute("data-rc-copy"));
+            if (ta && rc) rc.copy(ta.value, b);
+        });
+    });
+    if (!rc || !d.url) return;
+    var cv = document.getElementById("rc-preview");
+    if (cv) {
+        rc.ready().then(function () {
+            var big = rc.draw(document.createElement("canvas"), d, "a6");
+            var ctx = cv.getContext("2d");
+            ctx.drawImage(big, 0, 0, cv.width, cv.height);
+        });
+    }
+    document.querySelectorAll("[data-rc-png]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            b.disabled = true;
+            rc.download(d, b.getAttribute("data-rc-png")).then(function () { b.disabled = false; }, function () { b.disabled = false; });
+        });
+    });
+})();
+</script>

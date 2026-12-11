@@ -1,0 +1,12 @@
+{
+  "$schema": "../module.schema.json",
+  "Author": "Chitrio",
+  "Group": "Marketing",
+  "SystemName": "Chitrio.ReviewCard",
+  "FriendlyName": "Google review card (QR counter card, WhatsApp message)",
+  "Description": "Printable A5/A6 counter card and table tent with a QR code to the shop's own Google review page, a WhatsApp message and image the shop sends to its own customers, and an optional 'review us' link on the shop pages. Honest reviews only: no fake reviews, no asking only happy customers, no rewards for reviews.",
+  "Version": "7.0.0",
+  "MinAppVersion": "7.0.0",
+  "Order": 20,
+  "ResourceRootKey": "Plugins.Chitrio.ReviewCard"
+}

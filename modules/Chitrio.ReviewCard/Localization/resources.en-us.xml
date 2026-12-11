@@ -1,0 +1,9 @@
+<Language Name="English" IsDefault="false" IsRightToLeft="false">
+	<LocaleResource Name="Plugins.FriendlyName.Chitrio.ReviewCard" AppendRootKey="false"><Value>Google review card (QR counter card, WhatsApp message)</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Description.Chitrio.ReviewCard" AppendRootKey="false"><Value>Printable A5/A6 counter card and table tent with a QR code to your Google review page, a WhatsApp message and image for your own customers, and an optional "review us" link on your shop pages. Honest reviews only.</Value></LocaleResource>
+	<LocaleResource Name="Plugins.Chitrio.ReviewCard" AppendRootKey="false">
+		<Children>
+			<LocaleResource Name="Title"><Value>Google review card</Value></LocaleResource>
+		</Children>
+	</LocaleResource>
+</Language>
