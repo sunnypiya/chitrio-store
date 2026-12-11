@@ -25,16 +25,37 @@ public static class ReviewText
         @"\bdiscount", @"\bcoupon", @"\bcash\s?back", @"\bfree\b", @"\bgift", @"\breward", @"\bprize", @"\boffer",
         @"\blucky\s?draw", @"%\s?off\b", @"\b\d+\s?%", @"\b(5|five)\s?-?\s?star", @"\bonly\s+if\b", @"\bif\s+you\s+(are|were)\s+happy",
         @"\bhappy\s+customers?\s+only", @"\bgood\s+review", @"\bpositive\s+review", @"\binaa?m\b", @"\bmuft\b", @"\bmufat\b",
-        @"\bchh?oo?t\b", @"\bupa?haa?r\b", @"\bkhush\s+hain\s+to\b", @"\bagar\s+pasand",
-        "इनाम", "मुफ्त", "मुफ़्त", "छूट", "उपहार", "कैशबैक", "ऑफर", "ऑफ़र", "डिस्काउंट", "गिफ्ट", "5 स्टार", "पाँच स्टार", "अगर पसंद", "खुश हैं तो"
-    }.Select(p => (new Regex(p, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), p)).ToArray();
+        @"\bchh?oo?t\b", @"\bchh?u+t\b", @"\bmu(f|ph)a?t\b", @"\btohfa", @"\bbonus", @"\bupa?haa?r\b",
+        @"\bkhush\s+(hain|hai|ho|hon)\s+to\b", @"\bsirf\s+khush", @"\bagar\s+pasand", @"\bpasand\s+aa?(ye|e|ya)\s+to\b",
+        @"\bac+h*a\s+laga\s+to\b", @"\d+\s*(rs\.?|rupa?ye?|rupees?|₹)?\s*off\b", @"(\brs\.?|₹)\s*\d+", "⭐",
+        "इनाम", "ईनाम", "मुफ्त", "मुफत", "छूट", "उपहार", "तोहफा", "बोनस", "कैशबैक", "ऑफर", "डिस्काउंट", "कूपन", "गिफ्ट", "फ्री",
+        "लकी ड्रॉ", "5 स्टार", "पांच स्टार", "अगर पसंद", "पसंद आए तो", "पसंद आये तो", "खुश हैं तो", "खुश हो तो", "सिर्फ खुश"
+    }.Select(p => (new Regex(Fold(p), RegexOptions.IgnoreCase | RegexOptions.CultureInvariant), p)).ToArray();
+
+    /// <summary>
+    /// Folds spelling variants before matching: nukta dropped (फ़ = फ), chandrabindu = anusvara (पाँच = पांच),
+    /// Devanagari digits = ASCII digits. Applied to the patterns and to the owner's text alike.
+    /// </summary>
+    private static string Fold(string s)
+    {
+        var d = s.Normalize(System.Text.NormalizationForm.FormD);
+        var sb = new System.Text.StringBuilder(d.Length);
+        foreach (var c in d)
+        {
+            if (c == '\u093C') continue;                                   // nukta
+            if (c == '\u0901') { sb.Append('\u0902'); continue; }         // chandrabindu -> anusvara
+            if (c >= '\u0966' && c <= '\u096F') { sb.Append((char)('0' + (c - '\u0966'))); continue; } // ० - ९
+            sb.Append(c);
+        }
+        return sb.ToString().Normalize(System.Text.NormalizationForm.FormC);
+    }
 
     /// <summary>Returns the problem words found in the text (empty = OK).</summary>
     public static IReadOnlyList<string> FindPolicyProblems(string text)
     {
         var found = new List<string>();
         if (string.IsNullOrWhiteSpace(text)) return found;
-        var t = Regex.Replace(text.ToLowerInvariant(), @"\bfeel\s+free\b", " ");
+        var t = Regex.Replace(Fold(text).ToLowerInvariant(), @"\bfeel\s+free\b", " ");
         foreach (var (rx, _) in Banned)
         {
             var m = rx.Match(t);
